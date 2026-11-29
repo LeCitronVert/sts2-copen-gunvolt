@@ -209,6 +209,10 @@ public static class RestChat
         root.Modulate = new Color(1, 1, 1, 0);
         tree.Root.AddChild(layer);
 
+        // The Talk theme plays while the chat is open, however it goes away
+        TalkMusic.Play();
+        layer.TreeExiting += TalkMusic.Stop;
+
         // ── Line sequencing ───────────────────────────────────────────────
         var index = -1;
         var closing = false;
