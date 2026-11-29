@@ -1,3 +1,12 @@
 {
-  
+  "STSGUNVOLTCOPEN-CERBERUS_STRIKE.title": "Cerberus Strike",
+  "STSGUNVOLTCOPEN-CERBERUS_STRIKE.description": "[gold]Tags-In[/gold] Gunvolt and deal {Damage:diff()} damage.\nRecover {EpGain:diff()} [gold]EP[/gold].",
+  "STSGUNVOLTCOPEN-RAZOR_STRIKE.title": "Razor Strike",
+  "STSGUNVOLTCOPEN-RAZOR_STRIKE.description": "[gold]Tags-In[/gold] Copen and deal {Damage:diff()} [gold]Razor[/gold] damage.",
+  "STSGUNVOLTCOPEN-DUO_DEFEND.title": "Defend",
+  "STSGUNVOLTCOPEN-DUO_DEFEND.description": "Gain {Block:diff()} [gold]Block[/gold].",
+  "STSGUNVOLTCOPEN-FLASHFIELD.title": "Flashfield",
+  "STSGUNVOLTCOPEN-FLASHFIELD.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]EP[/gold] {EP:diff()}: Gain {Block:diff()} [gold]Block[/gold]. Apply {Tags:diff()} [gold]Tag[/gold] to ALL enemies.\nIf not in [gold]Overheat[/gold], return this to your hand.",
+  "STSGUNVOLTCOPEN-BULLIT_DASH.title": "Bullit Dash",
+  "STSGUNVOLTCOPEN-BULLIT_DASH.description": "[gold]Tags-In[/gold] Copen.\n[gold]ApeX[/gold] {Apex}: Deal {Damage:diff()} damage.\nYour next [gold]Razor[/gold] damage applies [gold]Razor Sliced[/gold] twice."
 }

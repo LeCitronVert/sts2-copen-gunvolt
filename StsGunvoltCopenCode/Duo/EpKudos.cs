@@ -1,0 +1,192 @@
+using BaseLib.Utils;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
+using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+
+namespace StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+
+/// <summary>
+/// Per-combat state of a player. Every player has one (anyone can end up with EP or ApeX cards), but only the duo
+/// shows the gauges. Reset by <see cref="Singletons.DuoRunSingleton.BeforeCombatStart"/>.
+/// </summary>
+public sealed class DuoCombatState
+{
+    public int Ep;
+
+    public int Kudos;
+
+    public int MaxKudos;
+
+    /// <summary>Unblocked attack hits taken since Kudos were last lost (3 = Kudos lost).</summary>
+    public int KudosHits;
+
+    /// <summary>The partner's buffs while they're Tagged out, as the same power instances.</summary>
+    public readonly List<PowerModel> PartnerBuffs = new();
+
+    /// <summary>True while Tag-In moves powers around, so it doesn't count as gaining buffs.</summary>
+    public bool Swapping;
+
+    /// <summary>What <see cref="DuoTagIn.DecideOnDeath"/> picked, for <see cref="DuoTagIn.AfterDeathPrevented"/>.</summary>
+    public DuoTagIn.DeathOutcome PendingDeath;
+}
+
+/// <summary>
+/// Gunvolt's EP and Copen's Kudos.
+/// <list type="bullet">
+/// <item>EP: max <see cref="MaxEp"/>, +<see cref="EpPerTurn"/> every turn (from turn 2). "EP X:" cards spend X EP; with
+/// less, they spend what's left and you Overheat after the card. While Overheated, EP cards can't be played until EP is
+/// full again. Other characters always have enough EP but Overheat for 1 turn per <see cref="EpPerTurn"/> EP used.</item>
+/// <item>Kudos: +<see cref="KudosPerDamage"/> per unblocked damage dealt, +<see cref="KudosPerDebuff"/> per debuff
+/// applied to an enemy, +<see cref="KudosPerBuff"/> per buff gained. All lost on the 3rd unblocked attack hit taken.
+/// "ApeX X:" cards need X Kudos and don't spend them. Max = the higher of (Act number) x 300 and the highest ApeX
+/// in the deck.</item>
+/// </list>
+/// </summary>
+public static class EpKudos
+{
+    public const int MaxEp = 100;
+    public const int EpPerTurn = 20;
+    public const int KudosPerDamage = 10;
+    public const int KudosPerDebuff = 20;
+    public const int KudosPerBuff = 20;
+    public const int KudosHitsAllowed = 3;
+    public const int MaxKudosPerAct = 300;
+    public const int TalkGunvoltEp = 10;
+    public const int TalkCopenKudos = 50;
+
+    public static readonly SpireField<Player, DuoCombatState> State = new(() => new DuoCombatState());
+
+    public static DuoCombatState Get(Player player) => State[player]!;
+
+    /// <summary>Raised whenever EP, Kudos, Overheat or the Kudos hits change (visual listeners only).</summary>
+    public static event Action<Player>? Changed;
+
+    public static void NotifyChanged(Player player) => Changed?.Invoke(player);
+
+    // ── Setup ────────────────────────────────────────────────────────────────
+
+    public static void ResetForCombat(Player player)
+    {
+        var state = new DuoCombatState
+        {
+            Ep = Math.Min(MaxEp, StartingEp(player)),
+        };
+        state.MaxKudos = ComputeMaxKudos(player);
+        state.Kudos = Math.Min(state.MaxKudos, StartingKudos(player));
+        State[player] = state;
+        NotifyChanged(player);
+    }
+
+    private static int StartingEp(Player player) =>
+        player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingEp)
+        + TalkGunvoltEp * DuoSave.TalkGunvolt[player];
+
+    private static int StartingKudos(Player player) =>
+        player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingKudos)
+        + TalkCopenKudos * DuoSave.TalkCopen[player];
+
+    /// <summary>The higher of (Act number) x 300 (+50 per Talk with Copen) and the highest ApeX in the deck.</summary>
+    public static int ComputeMaxKudos(Player player)
+    {
+        var fromAct = (player.RunState.CurrentActIndex + 1) * MaxKudosPerAct + TalkCopenKudos * DuoSave.TalkCopen[player];
+        var fromDeck = player.Deck.Cards.OfType<GvcCard>().Select(c => c.ApexRequirement).DefaultIfEmpty(0).Max();
+        return Math.Max(fromAct, fromDeck);
+    }
+
+    // ── EP ───────────────────────────────────────────────────────────────────
+
+    public static bool IsOverheated(Player player) => player.Creature.HasPower<OverheatPower>();
+
+    /// <summary>Whether playing an "EP <paramref name="cost"/>:" card now would Overheat afterwards.</summary>
+    public static bool WillOverheat(Player player, int cost) =>
+        !DuoSave.IsDuo(player) || Get(player).Ep < cost;
+
+    /// <summary>
+    /// Pays an EP cost. Returns how many Overheat turns to apply after the card (0 = none, see
+    /// <see cref="EnterOverheat"/>).
+    /// </summary>
+    public static int PayEp(Player player, int cost)
+    {
+        if (cost <= 0) return 0;
+        if (!DuoSave.IsDuo(player))
+        {
+            // Always enough EP, but Overheat for a time proportional to the EP "used"
+            return Math.Max(1, (cost + EpPerTurn - 1) / EpPerTurn);
+        }
+
+        var state = Get(player);
+        var overheat = state.Ep < cost;
+        state.Ep = Math.Max(0, state.Ep - cost);
+        NotifyChanged(player);
+        return overheat ? 1 : 0;
+    }
+
+    public static async Task EnterOverheat(PlayerChoiceContext choiceContext, Player player, int turns)
+    {
+        if (turns <= 0 || IsOverheated(player)) return;
+        await PowerCmd.Apply<OverheatPower>(choiceContext, player.Creature, turns, player.Creature, null);
+        NotifyChanged(player);
+    }
+
+    public static async Task GainEp(Player player, int amount)
+    {
+        if (amount <= 0 || !DuoSave.IsDuo(player)) return;
+        var state = Get(player);
+        state.Ep = Math.Min(MaxEp, state.Ep + amount);
+        if (state.Ep >= MaxEp && player.Creature.GetPower<OverheatPower>() is { } overheat)
+        {
+            await PowerCmd.Remove(overheat);
+        }
+        NotifyChanged(player);
+    }
+
+    /// <summary>Start of the player's turn: +20 EP for the duo, other characters' Overheat counts down.</summary>
+    public static async Task OnTurnStart(Player player, int roundNumber)
+    {
+        if (DuoSave.IsDuo(player))
+        {
+            if (roundNumber > 1) await GainEp(player, EpPerTurn);
+            return;
+        }
+        if (player.Creature.GetPower<OverheatPower>() is { } overheat)
+        {
+            await PowerCmd.Decrement(overheat);
+            NotifyChanged(player);
+        }
+    }
+
+    // ── Kudos ────────────────────────────────────────────────────────────────
+
+    public static void GainKudos(Player player, int amount)
+    {
+        if (amount <= 0) return;
+        var state = Get(player);
+        state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
+        NotifyChanged(player);
+    }
+
+    /// <summary>An unblocked attack hit: the 3rd one loses all Kudos.</summary>
+    public static void TakeKudosHit(Player player)
+    {
+        var state = Get(player);
+        state.KudosHits++;
+        if (state.KudosHits >= KudosHitsAllowed)
+        {
+            state.Kudos = 0;
+            state.KudosHits = 0;
+        }
+        NotifyChanged(player);
+    }
+
+    public static bool HasKudos(Player player, int requirement) => Get(player).Kudos >= requirement;
+}
+
+/// <summary>Relics that give EP or Kudos at the start of each combat (Indigo Duo, Indigo Destiny).</summary>
+public interface IGvcCombatStartBonus
+{
+    int StartingEp { get; }
+    int StartingKudos { get; }
+}

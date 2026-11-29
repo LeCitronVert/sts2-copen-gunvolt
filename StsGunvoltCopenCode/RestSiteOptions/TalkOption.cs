@@ -1,0 +1,44 @@
+using BaseLib.Abstracts;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Localization;
+using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
+
+namespace StsGunvoltCopen.StsGunvoltCopenCode.RestSiteOptions;
+
+/// <summary>
+/// Talk (Gunvolt): +10 EP at the start of every fight from now on. Talk (Copen): +50 starting Kudos and +50 max Kudos.
+/// Both: +10% chance (stacking) for that character's Anthem to revive them. Plays the next rest site chat
+/// (<see cref="RestChat"/>), only on the talking player's screen.
+/// </summary>
+public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(owner)
+{
+    public DuoMember Member { get; } = member;
+
+    public override string OptionId => Member == DuoMember.Gunvolt ? "GVC_TALK_GUNVOLT" : "GVC_TALK_COPEN";
+
+    public override string? CustomIconPath =>
+        Path.Join(MainFile.ResPath, "images", "ui", Member == DuoMember.Gunvolt ? "head_gunvolt.png" : "head_copen.png");
+
+    public override LocString Description
+    {
+        get
+        {
+            var description = base.Description;
+            description.Add("Anthem", (DuoSave.TalkCount(Owner, Member) + 1) * 10);
+            return description;
+        }
+    }
+
+    public override Task<bool> OnSelect()
+    {
+        var talks = DuoSave.TalkCount(Owner, Member);
+        if (Member == DuoMember.Gunvolt) DuoSave.TalkGunvolt[Owner] = talks + 1;
+        else DuoSave.TalkCopen[Owner] = talks + 1;
+
+        // Cosmetic, local only: never awaited by the game logic
+        if (LocalContext.IsMe(Owner)) RestChat.Play(Member, talks);
+        return Task.FromResult(true);
+    }
+}

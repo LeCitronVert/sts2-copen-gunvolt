@@ -4,10 +4,9 @@ using Godot;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Character;
 
-public class StsGunvoltCopenPotionPool : CustomPotionPoolModel
+public class CopenGunvoltRelicPool : CustomRelicPoolModel
 {
-    public override Color LabOutlineColor => StsGunvoltCopen.Color;
-
+    public override Color LabOutlineColor => CopenGunvolt.Color;
 
     public override string BigEnergyIconPath => "charui/big_energy.png".ImagePath();
     public override string TextEnergyIconPath => "charui/text_energy.png".ImagePath();

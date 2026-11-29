@@ -4,9 +4,9 @@ using Godot;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Character;
 
-public class StsGunvoltCopenCardPool : CustomCardPoolModel
+public class CopenGunvoltCardPool : CustomCardPoolModel
 {
-    public override string Title => StsGunvoltCopen.CharacterId; //This is not a display name.
+    public override string Title => CopenGunvolt.CharacterId; //This is not a display name.
 
     public override string BigEnergyIconPath => "charui/big_energy.png".ImagePath();
     public override string TextEnergyIconPath => "charui/text_energy.png".ImagePath();

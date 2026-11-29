@@ -1,5 +1,29 @@
 ﻿<Project Sdk="Godot.NET.Sdk/4.5.1" InitialTargets="CheckDependencyPaths">
     <Import Project=".\Sts2PathDiscovery.props"/>
+    <Import Project=".\Sts2Branches.props"/>
+
+    <!--
+      Game branch (see Sts2Branches.props): auto-detected from the game install; force with -p:Sts2Beta=true / false
+      (the CI refs in ci/game-refs are live's and have no release_info.json, so they default to live).
+      Once the beta ships to live, drop the #else branches and this block.
+    -->
+    <PropertyGroup>
+        <Sts2Beta Condition="'$(Sts2Beta)' == ''">$(Sts2InstallIsBeta)</Sts2Beta>
+        <DefineConstants Condition="'$(Sts2Beta)' == 'true'">$(DefineConstants);STS2_BETA</DefineConstants>
+    </PropertyGroup>
+
+    <!--
+      Universal build (driven by Loader/StsGunvoltCopen.Loader.csproj, -p:Sts2Universal=true): this project is built once per
+      branch as StsGunvoltCopen.Live.dll / StsGunvoltCopen.Beta.dll with separate obj/bin dirs, and the loader
+      (shipped as StsGunvoltCopen.dll) loads the one matching the running game. A plain build is unchanged.
+    -->
+    <PropertyGroup Condition="'$(Sts2Universal)' == 'true'">
+        <Sts2BranchName Condition="'$(Sts2Beta)' == 'true'">Beta</Sts2BranchName>
+        <Sts2BranchName Condition="'$(Sts2Beta)' != 'true'">Live</Sts2BranchName>
+        <AssemblyName>$(MSBuildProjectName).$(Sts2BranchName)</AssemblyName>
+        <IntermediateOutputPath>$(BaseIntermediateOutputPath)universal/$(Sts2BranchName)/$(Configuration)/</IntermediateOutputPath>
+        <OutputPath>$(BaseOutputPath)universal/$(Sts2BranchName)/$(Configuration)/</OutputPath>
+    </PropertyGroup>
     <PropertyGroup>
         <TargetFramework>net9.0</TargetFramework>
         <ImplicitUsings>true</ImplicitUsings>
@@ -9,6 +33,9 @@
         <AppOutputBase>$(MSBuildProjectDirectory)\</AppOutputBase>
         <PathMap>$(AppOutputBase)=.\</PathMap>
         <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+        <!-- An un-awaited command (PowerCmd.Apply, CardCmd.Exhaust...) resolves at a time that depends on
+             each client's Fast Mode setting, which desyncs multiplayer. Only fires inside async methods. -->
+        <WarningsAsErrors>$(WarningsAsErrors);CS4014</WarningsAsErrors>
     </PropertyGroup>
 
     <PropertyGroup>
@@ -46,10 +73,13 @@
         <Compile Remove="materials/**"/>
         <Compile Remove="shaders/**"/>
         <Compile Remove="images/**"/>
+        <Compile Remove="Loader/**"/>
         <EmbeddedResource Remove="StsGunvoltCopen/**"/>
         <EmbeddedResource Remove="materials/**"/>
         <EmbeddedResource Remove="shaders/**"/>
         <EmbeddedResource Remove="images/**"/>
+        <EmbeddedResource Remove="Loader/**"/>
+        <None Remove="Loader/**"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -99,8 +129,19 @@
     <Target Name="CopyToModsFolderOnBuild" AfterTargets="PostBuildEvent">
         <Message Text="Copying .dll .pdb and .json to mods folder." Importance="high"/>
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
-        <Copy SourceFiles="$(AssemblyName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
+        <!-- Universal builds leave the manifest to the loader. -->
+        <Copy Condition="'$(Sts2Beta)' != 'true' and '$(Sts2Universal)' != 'true'" SourceFiles="$(MSBuildProjectName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
         <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
+        <!-- A beta build doesn't run on main: raise min_game_version in the copied manifest so the game refuses it
+             cleanly instead of failing on missing methods. -->
+        <PropertyGroup Condition="'$(Sts2Beta)' == 'true' and '$(Sts2Universal)' != 'true'">
+            <BetaManifest>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectName).json')), '("min_game_version":\s*")[^"]*', '${1}$(Sts2BetaMinVersion)'))</BetaManifest>
+        </PropertyGroup>
+        <WriteLinesToFile Condition="'$(Sts2Beta)' == 'true' and '$(Sts2Universal)' != 'true'"
+                          File="$(ModsPath)$(MSBuildProjectName)/$(AssemblyName).json"
+                          Lines="$(BetaManifest)" Overwrite="true" Encoding="UTF-8"/>
+        <Message Condition="'$(Sts2Beta)' == 'true'" Text="Built for the STS2 beta branch (STS2_BETA) $(Sts2GameVersion)" Importance="high"/>
+        <Message Condition="'$(Sts2Beta)' != 'true'" Text="Built for the STS2 live branch $(Sts2GameVersion)" Importance="high"/>
     </Target>
 
     <Target Name="CopyQuickPck" AfterTargets="PackPck" Condition="Exists('$(PckPackerOutputPath)') And '$(PckPackerSkipped)' != 'true'">

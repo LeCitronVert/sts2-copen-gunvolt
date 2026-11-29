@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="SpriteFrames" path="res://StsGunvoltCopen/scenes/copen_frames.tres" id="1_copen"]
+[ext_resource type="SpriteFrames" path="res://StsGunvoltCopen/scenes/gunvolt_frames.tres" id="2_gunvolt"]
+
+[node name="CopenGunvoltRest" type="Node2D"]
+
+[node name="ControlRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Gunvolt" type="AnimatedSprite2D" parent="ControlRoot"]
+texture_filter = 1
+position = Vector2(95, 58)
+scale = Vector2(3.5, 3.5)
+sprite_frames = ExtResource("2_gunvolt")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Copen" type="AnimatedSprite2D" parent="ControlRoot"]
+texture_filter = 1
+position = Vector2(-55, 47)
+scale = Vector2(3.5, 3.5)
+sprite_frames = ExtResource("1_copen")
+animation = &"idle"
+autoplay = "idle"
+flip_h = true
+
+[node name="Hitbox" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = -150.0
+offset_top = -170.0
+offset_right = 200.0
+offset_bottom = 160.0
+
+[node name="ThoughtBubbleRight" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 40.0
+offset_top = -170.0
+offset_right = 40.0
+offset_bottom = -170.0
+
+[node name="ThoughtBubbleLeft" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = -150.0
+offset_top = -130.0
+offset_right = -150.0
+offset_bottom = -130.0

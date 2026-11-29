@@ -1,3 +1,17 @@
 {
-  
+  "STSGUNVOLTCOPEN-RAZOR_SLICED_POWER.title": "Razor Sliced",
+  "STSGUNVOLTCOPEN-RAZOR_SLICED_POWER.description": "Every [blue]3[/blue] stacks are consumed to apply [blue]1[/blue] [gold]Vulnerable[/gold].",
+  "STSGUNVOLTCOPEN-RAZOR_SLICED_POWER.smartDescription": "Has [blue]{Amount}[/blue] [gold]Razor Sliced[/gold]. Every [blue]3[/blue] stacks are consumed to apply [blue]1[/blue] [gold]Vulnerable[/gold].",
+  "STSGUNVOLTCOPEN-TAG_POWER.title": "Tag",
+  "STSGUNVOLTCOPEN-TAG_POWER.description": "Deals [blue]1[/blue] less attack damage per [gold]Tag[/gold] (up to [blue]3[/blue]).\n[gold]Oversurge[/gold] Attacks and Skills consume all Tags.",
+  "STSGUNVOLTCOPEN-TAG_POWER.smartDescription": "Deals [blue]{Amount}[/blue] less attack damage (up to [blue]3[/blue] Tags).\n[gold]Oversurge[/gold] Attacks and Skills consume all Tags.",
+  "STSGUNVOLTCOPEN-BULLIT_DASH_POWER.title": "Bullit Dash",
+  "STSGUNVOLTCOPEN-BULLIT_DASH_POWER.description": "Your next [gold]Razor[/gold] damage applies [gold]Razor Sliced[/gold] twice.",
+  "STSGUNVOLTCOPEN-BULLIT_DASH_POWER.smartDescription": "Your next [blue]{Amount}[/blue] [gold]Razor[/gold] {Amount:plural:attack applies|attacks apply} [gold]Razor Sliced[/gold] twice.",
+  "STSGUNVOLTCOPEN-OVERHEAT_POWER.title": "Overheat",
+  "STSGUNVOLTCOPEN-OVERHEAT_POWER.description": "[gold]EP[/gold] cards can't be played until [gold]EP[/gold] is full again.",
+  "STSGUNVOLTCOPEN-OVERHEAT_POWER.smartDescription": "[gold]EP[/gold] cards can't be played until [gold]EP[/gold] is full again (other characters: for [blue]{Amount}[/blue] {Amount:plural:turn|turns}).",
+  "STSGUNVOLTCOPEN-ANTHEM_POWER.title": "Anthem",
+  "STSGUNVOLTCOPEN-ANTHEM_POWER.description": "Revived by a song! Invincible for a few turns, or until Tagged out.",
+  "STSGUNVOLTCOPEN-ANTHEM_POWER.smartDescription": "Revived by a song! Invincible for [blue]{Amount}[/blue] more enemy {Amount:plural:turn|turns}, or until Tagged out."
 }

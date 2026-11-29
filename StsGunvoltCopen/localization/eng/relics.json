@@ -1,3 +1,8 @@
 {
-  
+  "STSGUNVOLTCOPEN-INDIGO_DUO.title": "Indigo Duo",
+  "STSGUNVOLTCOPEN-INDIGO_DUO.description": "Gunvolt starts battles with {EP:diff()} [gold]EP[/gold].\nCopen starts battles with {Kudos:diff()} [gold]Kudos[/gold].\nYou can take {Actions:diff()} additional actions at rest sites.",
+  "STSGUNVOLTCOPEN-INDIGO_DUO.flavor": "The combination between the strongest Adept and the strongest Minos is one to be fearful of!",
+  "STSGUNVOLTCOPEN-INDIGO_DESTINY.title": "Indigo Destiny",
+  "STSGUNVOLTCOPEN-INDIGO_DESTINY.description": "Gunvolt starts battles with {EP:diff()} [gold]EP[/gold].\nCopen starts battles with {Kudos:diff()} [gold]Kudos[/gold].\nYou can take {Actions:diff()} additional actions at rest sites.",
+  "STSGUNVOLTCOPEN-INDIGO_DESTINY.flavor": "Having bonded over this fateful occasion, the indigo duo has nothing to fear!"
 }

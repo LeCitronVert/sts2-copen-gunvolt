@@ -1,0 +1,115 @@
+# Beta test checklist: Copen & Gunvolt (proof of concept)
+
+Everything compiles (`dotnet build`, 0 errors, every localization key present). **Nothing has been tested in game yet.**
+
+Tick a box once it behaves as described; write a short note under it if not. **⚠️ todo** = a value or rule I picked because the sheet didn't say.
+
+---
+
+## 0. Setup & smoke test
+
+- [ ] Re-export the `.pck` with MegaDot (new: sprites, cut-ins, portraits, songs, `scenes/*.tscn`, `scenes/*.tres`, `scenes/gvc_visuals.gd`, `rest_site_ui.json`, `settings_ui.json`). The `.png`/`.mp3` files need importing first (opening the project in MegaDot does it).
+- [ ] **Copen and Gunvolt** appear on character select, with the combined cut-in as the select screen background and the cut-in crop as the portrait.
+- [ ] 3 energy, #4B0082 name, card backs and map drawing (card back HSV in `CopenGunvoltCardPool.cs` is still the template's 1/1/1).
+- [ ] Copen starts Tagged-In with 40 HP; Gunvolt has 30 HP.
+- [ ] Starting deck: 2 Cerberus Strike, 2 Razor Strike, 4 Defend, 1 Flashfield, 1 Bullit Dash. Starter relic: Indigo Duo.
+- [ ] Known: card rewards and shops throw, since there are no Common/Uncommon/Rare cards yet (fine for the proof of concept).
+- [ ] Merchant: Copen and Gunvolt both stand idling (Gunvolt a bit behind, to the right). Rest site: both stand idling next to the log, Copen closest to it (positions guessed from Shion's rest art, tune in `scenes/copen_gunvolt_rest.tscn`). The sheets have no separate idle loops, so both use their combat idle.
+- [ ] The energy counter still borrows the Silent's.
+
+## 0.5 Publishing (same setup as Shion)
+
+- [ ] Pushing to `main` runs `.github/workflows/build-release.yml`: MegaDot 4.5.1-m.13 exports the `.pck`, the loader builds `StsGunvoltCopen.Live.dll` + `.Beta.dll`, and a `build-N` release gets `StsGunvoltCopen-universal.zip`.
+- [ ] Locally: `dotnet build Loader/StsGunvoltCopen.Loader.csproj -c Release` deploys the universal build (both branches compile as of now).
+- [ ] `ci/game-refs` (live v0.111.1) and `ci/game-refs-beta` are copies of Shion's; refresh them after game updates.
+- [ ] Manifest `min_game_version` raised to 0.111.1 (was the template's 0.107.0), like Shion's.
+
+## 1. Tag-In
+
+- [ ] "Tags-In X" cards switch to X *before* their effect; the sprite swaps with a white flash.
+- [ ] HP and max HP swap with the partner. Block and debuffs stay (shared); buffs stay with their owner and come back on the next Tag-In with the same amounts.
+- [ ] Tag-In doesn't give Kudos for the buffs coming back.
+- [ ] When the Tagged-In character hits 0 HP, the partner Tags-In immediately (no death animation). Cards that Tag-In the KO'd one can't be played.
+- [ ] Both KO'd = run over.
+- [ ] After combat, a KO'd partner gets back up with 1 HP. Who's Tagged-In carries over to the next fight.
+- [ ] Other characters playing a Tag-In card (e.g. given by a colorless effect) just play it.
+- [ ] ⚠️ todo: damage previews in hand use the *current* character's buffs, not the ones of the character the card will Tag-In.
+- [ ] ⚠️ todo: no Tag-In voicelines yet (no audio provided).
+
+## 2. HP out of combat
+
+- [ ] Out of combat, heals, HP loss and max HP changes apply to both (partner can't drop below 1). In combat only the Tagged-In one is affected.
+- [ ] ⚠️ todo: rest heals are scaled on the combined max HP (30% of 70 = 21) and then applied to *both* (literal reading of "scaled on combined max HP, applied to both"). Might be too strong.
+- [ ] ⚠️ todo: losing max HP out of combat while the active one is at full also removes that HP from the partner's current HP.
+
+## 3. EP (Gunvolt)
+
+- [ ] Starts each fight at 50 (Indigo Duo) + 10 per Talk with Gunvolt; max 100; +20 at the start of every turn from turn 2.
+- [ ] "EP X:" cards spend X. With less than X: they spend what's left, resolve, then you enter Overheat.
+- [ ] Overheat: EP cards can't be played until EP is full again (Overheat power on the creature).
+- [ ] Other characters always have enough EP but Overheat for 1 turn per 20 EP (rounded up).
+- [ ] Gauge: curved arc under the feet, blue > 50%, yellow > 20%, red below or while Overheated; brighter while Gunvolt is Tagged-In.
+
+## 4. Kudos (Copen)
+
+- [ ] Starts each fight at 100 (Indigo Duo) + 50 per Talk with Copen.
+- [ ] +10 per unblocked damage dealt, +20 per debuff applied to an enemy, +20 per buff gained (any Tagged-In character).
+- [ ] The 3rd unblocked attack hit taken loses all Kudos. Squares under the counter: 3 pink, 2 yellow, 1 red.
+- [ ] Max Kudos = the higher of (Act number) x 300 (+50 per Talk with Copen) and the highest ApeX in the deck.
+- [ ] "ApeX X:" cards can't be played with fewer than X Kudos, and don't spend them.
+
+## 5. Cards
+
+- [ ] **Cerberus Strike**: Tags-In Gunvolt, 6 (9) damage, +10 EP.
+- [ ] **Razor Strike**: Tags-In Copen, 6 (9) Razor damage. Razor Sliced = unblocked damage; every 3 stacks become 1 Vulnerable.
+- [ ] **Defend**: 5 (8) Block, no Tag-In.
+- [ ] **Flashfield**: 0 cost, Oversurge, Tags-In Gunvolt, EP 20: 7 Block + 1 Tag to ALL enemies; back to hand unless the play Overheated. Each level: +2 Block **and +2 EP cost**.
+- [ ] **Bullit Dash**: Tags-In Copen, ApeX 100: 3 (6) damage; the next Razor card applies Razor Sliced twice.
+
+## 6. Oversurge & Tag
+
+- [ ] Oversurge cards can be upgraded any number of times (capped at 99, the save format's limit) and show "Name Lv.X".
+- [ ] ⚠️ todo: naming is base = no suffix, first upgrade = "Lv.2" (base counts as Lv.1).
+- [ ] Gaining a second copy of an Oversurge card upgrades the one in your deck instead (a pre-upgraded copy gives its levels too).
+- [ ] Playing an Oversurge card shows Gunvolt's cut-in with the skill name (setting below).
+- [ ] Oversurge Attacks/Skills consume every Tag on the enemies *before* their effect (so Flashfield re-applies 1 Tag).
+- [ ] Tag: -1 attack damage per Tag, max 3 Tags.
+
+## 7. Indigo Duo / Indigo Destiny, rest sites
+
+- [ ] 2 additional rest site actions (Indigo Destiny: 4, plus 100 EP and 300 Kudos). Touch of Orobas upgrades Indigo Duo into Indigo Destiny.
+- [ ] Rest sites offer **Talk (Gunvolt)** and **Talk (Copen)**, with the gains above and +10% Anthem chance each (stacking).
+- [ ] Talk plays the next chat line from the sheet in a dark band with the speaker's portrait (click or wait 7 s). Lines loop after the 7th.
+- [ ] ⚠️ todo: only the Fast Mode chats exist. The "Fast mode rest site chats" setting falls back to them when off.
+
+## 8. Anthem
+
+- [ ] When a character would die: roll 10% per Talk with them. Success: revived with 1 HP, invincible for 3 enemy turns or until Tagged out, singer's cut-in (Lola for Copen, Lumen for Gunvolt), their song replaces the music (Igniter / Reincarnation).
+- [ ] Lola floats next to the duo; she switches to her idol sprite during Copen's Anthem. Lumen appears behind Gunvolt during his.
+- [ ] The song stops when Anthem ends, on Tag out and at the end of combat; the run music comes back.
+- [ ] ⚠️ todo: "three turns" = counts down at the end of each enemy turn.
+
+## 9. Settings (Mod Configuration)
+
+- [ ] Skill cut-ins: Always / Cinematic / Once per skill and run / Never.
+- [ ] ⚠️ todo: Cinematic only covers "always in Elites and Bosses". The "if it kills a normal encounter" case isn't done (the kill isn't known before the cut-in).
+
+## 10. Visuals to tune
+
+- [ ] Sprite scale (x4), feet position and hitbox (`scenes/copen_gunvolt_character.tscn`).
+- [ ] Frame choice and order per animation (picked from the packed atlases and sorted by similarity, `idle`/`attack`/`cast`/`hit`; `die` reuses `hit`). Copen's sprites are mirrored (they face left in the sheet).
+- [ ] HUD positions in `Visuals/DuoVisuals.cs`: Kudos above the head, EP arc under the feet, both heads + partner HP around the health bar, Lola, Lumen.
+- [ ] Cut-in and rest chat layouts (`Visuals/CutinOverlay.cs`, `Visuals/RestChat.cs`).
+
+## Not done yet (spec items without content)
+
+- Song and Image Pulse mechanics (keywords and hover tips exist; no cards use them). Only Anthem is in.
+- Tag-In voicelines, energy counter art, top-bar HP with both heads (only the combat HUD shows both).
+- Relic and power icons (see `MISSING_IMAGES.tsv`).
+
+## Decisions I made
+
+- One player creature for the duo; Tag-In swaps HP/buffs with the stored partner. Block and **all** debuffs are shared (the sheet says "certain" debuffs).
+- Kudos are tracked for every player (anyone can get ApeX cards); the gauges only show for the duo.
+- Anthem is rolled before the partner Tags-In, so it can save the first KO too.
+- The Kudos-loss hit counter persists through the fight and resets when Kudos are lost.

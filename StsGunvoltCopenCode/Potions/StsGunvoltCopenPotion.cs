@@ -4,5 +4,5 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Character;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Potions;
 
-[Pool(typeof(StsGunvoltCopenPotionPool))]
+[Pool(typeof(CopenGunvoltPotionPool))]
 public abstract class StsGunvoltCopenPotion : CustomPotionModel;

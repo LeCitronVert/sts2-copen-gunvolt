@@ -1,0 +1,162 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
+
+namespace StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+
+/// <summary>Powers that stay on the creature through Tag-In, whatever their type (system powers).</summary>
+public interface IDuoSharedPower;
+
+/// <summary>
+/// Tag-In: the player creature switches to the other character.
+/// <list type="bullet">
+/// <item>HP and max HP swap with the partner's (<see cref="DuoSave.PartnerHp"/>).</item>
+/// <item>Buffs swap too: the outgoing character's buffs are taken off as they are (same instances, same amounts) and
+/// the incoming character's come back. Anthem is lost on Tag out.</item>
+/// <item>Block, debuffs and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
+/// </list>
+/// KO: when the Tagged-In character would die, Anthem may revive them (10% per Talk with them), else the partner
+/// Tags-In immediately if alive, else the run ends.
+/// </summary>
+public static class DuoTagIn
+{
+    public const decimal AnthemChancePerTalk = 0.1m;
+
+    /// <summary>Raised after every Tag-In, for visuals.</summary>
+    public static event Action<Player>? Swapped;
+
+    /// <summary>Raised when Anthem revives someone (visuals and music).</summary>
+    public static event Action<Player, DuoMember>? AnthemStarted;
+
+    public enum DeathOutcome
+    {
+        None,
+        Anthem,
+        PartnerTagsIn,
+    }
+
+    public static bool IsKnockedOut(Player player, DuoMember member)
+    {
+        var (hp, _) = DuoSave.GetHp(player, member);
+        return hp <= 0;
+    }
+
+    /// <summary>Whether a "Tags-In <paramref name="member"/>" card can be played (always true for other characters).</summary>
+    public static bool CanTagIn(Player player, DuoMember member) =>
+        !DuoSave.IsDuo(player) || !IsKnockedOut(player, member);
+
+    public static async Task TagIn(PlayerChoiceContext choiceContext, Player player, DuoMember member)
+    {
+        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member || IsKnockedOut(player, member)) return;
+        Swap(player);
+        await Cmd.CustomScaledWait(0.05f, 0.15f);
+    }
+
+    /// <summary>The swap itself. Synchronous on purpose: nothing can run in the middle of it.</summary>
+    private static void Swap(Player player)
+    {
+        DuoSave.EnsureInitialized(player);
+        var creature = player.Creature;
+        var state = EpKudos.Get(player);
+        state.Swapping = true;
+        try
+        {
+            var outgoing = creature.Powers
+                .Where(p => p.Type == PowerType.Buff && p is not IDuoSharedPower)
+                .ToList();
+            foreach (var power in outgoing) power.RemoveInternal();
+            // Anthem only lasts until its character is Tagged out
+            outgoing.RemoveAll(p => p is AnthemPower);
+
+            var incoming = state.PartnerBuffs.ToList();
+            state.PartnerBuffs.Clear();
+            state.PartnerBuffs.AddRange(outgoing);
+
+            var (outHp, outMax) = (creature.CurrentHp, creature.MaxHp);
+            creature.SetMaxHpInternal(DuoSave.PartnerMaxHp[player]);
+            creature.SetCurrentHpInternal(DuoSave.PartnerHp[player]);
+            DuoSave.PartnerHp[player] = outHp;
+            DuoSave.PartnerMaxHp[player] = outMax;
+            DuoSave.GunvoltActive[player] = !DuoSave.GunvoltActive[player];
+
+            foreach (var power in incoming)
+            {
+                if (power.Amount != 0) power.ApplyInternal(creature, power.Amount, silent: true);
+            }
+        }
+        finally
+        {
+            state.Swapping = false;
+        }
+
+        Swapped?.Invoke(player);
+        EpKudos.NotifyChanged(player);
+    }
+
+    // ── KO ───────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Called from ShouldDie (only on the real kill path, so the Anthem roll is deterministic). Picks what happens and
+    /// keeps it for <see cref="AfterDeathPrevented"/>.
+    /// </summary>
+    public static DeathOutcome DecideOnDeath(Player player)
+    {
+        var state = EpKudos.Get(player);
+        var active = DuoSave.Active(player);
+        var outcome = DeathOutcome.None;
+
+        var chance = AnthemChancePerTalk * DuoSave.TalkCount(player, active);
+        if (chance > 0m && !player.Creature.HasPower<AnthemPower>()
+            && (decimal)player.RunState.Rng.Niche.NextFloat() < chance)
+        {
+            outcome = DeathOutcome.Anthem;
+        }
+        else if (!IsKnockedOut(player, active.Other()))
+        {
+            outcome = DeathOutcome.PartnerTagsIn;
+        }
+
+        state.PendingDeath = outcome;
+        return outcome;
+    }
+
+    public static async Task AfterDeathPrevented(Player player)
+    {
+        var state = EpKudos.Get(player);
+        var outcome = state.PendingDeath;
+        state.PendingDeath = DeathOutcome.None;
+
+        switch (outcome)
+        {
+            case DeathOutcome.Anthem:
+            {
+                var member = DuoSave.Active(player);
+                AnthemStarted?.Invoke(player, member);
+                await CutinOverlay.PlayAnthem(member);
+                await CreatureCmd.Heal(player.Creature, 1m);
+                await PowerCmd.Apply<AnthemPower>(new ThrowingPlayerChoiceContext(), player.Creature,
+                    AnthemPower.Turns, player.Creature, null);
+                break;
+            }
+            case DeathOutcome.PartnerTagsIn:
+                // The KO'd character goes aside with 0 HP
+                Swap(player);
+                await Cmd.CustomScaledWait(0.2f, 0.4f);
+                break;
+        }
+    }
+
+    /// <summary>After combat: a KO'd partner gets back up with 1 HP, and buffs kept aside are gone.</summary>
+    public static void AfterCombat(Player player)
+    {
+        if (!DuoSave.IsDuo(player)) return;
+        DuoSave.EnsureInitialized(player);
+        if (DuoSave.PartnerHp[player] <= 0) DuoSave.PartnerHp[player] = 1;
+        EpKudos.Get(player).PartnerBuffs.Clear();
+    }
+}

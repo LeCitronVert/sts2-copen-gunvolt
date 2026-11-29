@@ -1,0 +1,10 @@
+{
+  "STSGUNVOLTCOPEN-CUTIN_SECTION.title": "Skill cut-ins",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.title": "Play skill cut-ins",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.ALWAYS": "Always",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.CINEMATIC": "Cinematic (Elites and Bosses)",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.ONCE_PER_RUN": "Once per skill and run",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.NEVER": "Never",
+  "STSGUNVOLTCOPEN-DIALOGUE_SECTION.title": "Dialogues",
+  "STSGUNVOLTCOPEN-FAST_MODE_DIALOGUES.title": "Fast mode rest site chats"
+}

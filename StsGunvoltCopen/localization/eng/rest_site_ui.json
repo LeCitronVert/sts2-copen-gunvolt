@@ -1,0 +1,6 @@
+{
+  "OPTION_GVC_TALK_GUNVOLT.name": "Talk (Gunvolt)",
+  "OPTION_GVC_TALK_GUNVOLT.description": "Gunvolt starts every fight with [blue]10[/blue] more [gold]EP[/gold].\nLumen's [gold]Anthem[/gold] gets a [blue]{Anthem}%[/blue] chance to revive him when he falls.",
+  "OPTION_GVC_TALK_COPEN.name": "Talk (Copen)",
+  "OPTION_GVC_TALK_COPEN.description": "Copen starts every fight with [blue]50[/blue] more [gold]Kudos[/gold] and can hold [blue]50[/blue] more.\nLola's [gold]Anthem[/gold] gets a [blue]{Anthem}%[/blue] chance to revive him when he falls."
+}
