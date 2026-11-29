@@ -1,3 +1,7 @@
 {
-  
+  "STSGUNVOLTCOPEN-EP_GAUGE.title": "EP",
+  "STSGUNVOLTCOPEN-EP_GAUGE.description": "Gunvolt's energy: [blue]{Ep}[/blue]/[blue]{MaxEp}[/blue].\nGain [blue]{PerTurn}[/blue] at the start of every turn. [gold]EP[/gold] cards spend it; playing one without enough EP makes you [gold]Overheat[/gold] until EP is full again.",
+  "STSGUNVOLTCOPEN-EP_GAUGE.overheated": "[red]Overheated:[/red] EP cards can't be played.",
+  "STSGUNVOLTCOPEN-KUDOS_GAUGE.title": "Kudos",
+  "STSGUNVOLTCOPEN-KUDOS_GAUGE.description": "Copen's Kudos: [blue]{Kudos}[/blue]/[blue]{MaxKudos}[/blue].\nGain [blue]{PerDamage}[/blue] per unblocked damage dealt, [blue]{PerDebuff}[/blue] per debuff applied and [blue]{PerBuff}[/blue] per buff gained. [gold]ApeX[/gold] cards need that many Kudos (not spent).\nTaking unblocked attack damage loses all Kudos after [blue]{HitsLeft}[/blue] more {HitsLeft:plural:hit|hits} (the squares)."
 }

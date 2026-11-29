@@ -50,7 +50,19 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
 
     public virtual bool IsOversurge => false;
 
-    /// <summary>The cut-in's skill name (Oversurge cards), from cards.json "(ID).skillName".</summary>
+    /// <summary>
+    /// Whose skill cut-in plays with this card, if any: Gunvolt's for Oversurge cards, Copen's for ApeX cards.
+    /// Cards can opt out (Flashfield, Bullit Dash).
+    /// </summary>
+    public virtual DuoMember? CutinMember =>
+        IsOversurge ? DuoMember.Gunvolt
+        : CanonicalVars.Any(v => v.Name == ApexVar) ? DuoMember.Copen
+        : null;
+
+    /// <summary>Plays the cut-in whatever the cut-in setting (test cards).</summary>
+    public virtual bool ForceCutin => false;
+
+    /// <summary>The cut-in's skill name, from cards.json "(ID).skillName" (defaults to the card's name).</summary>
     protected virtual string? CutinSkillName => null;
 
     public int EpCost => DynamicVars.TryGetValue(EpVar, out var ep) ? ep.IntValue : 0;
@@ -111,7 +123,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
 
         var overheatTurns = EpKudos.PayEp(Owner, EpCost);
 
-        if (IsOversurge) await CutinOverlay.PlaySkill(this, DuoMember.Gunvolt, CutinSkillName ?? TitleLocString.GetFormattedText());
+        if (CutinMember is { } cutin) await CutinOverlay.PlaySkill(this, cutin, CutinSkillName ?? TitleLocString.GetFormattedText(), ForceCutin);
 
         await OnPlayEffect(choiceContext, play);
 

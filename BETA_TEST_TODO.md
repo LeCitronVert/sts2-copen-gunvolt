@@ -48,13 +48,15 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 - [ ] "EP X:" cards spend X. With less than X: they spend what's left, resolve, then you enter Overheat.
 - [ ] Overheat: EP cards can't be played until EP is full again (Overheat power on the creature).
 - [ ] Other characters always have enough EP but Overheat for 1 turn per 20 EP (rounded up).
-- [ ] Gauge: curved arc under the feet, blue > 50%, yellow > 20%, red below or while Overheated; brighter while Gunvolt is Tagged-In.
+- [ ] Gauge: bar right under the buffs/debuffs list (moves down when a new row of powers appears), ticks every 20 EP, blue > 50%, yellow > 20%, red below or while Overheated; brighter while Gunvolt is Tagged-In.
+- [ ] Hovering the EP bar shows a tip with the current EP, plus an Overheated line while Overheated (no raw {Ep} variables).
 
 ## 4. Kudos (Copen)
 
 - [ ] Starts each fight at 100 (Indigo Duo) + 50 per Talk with Copen.
 - [ ] +10 per unblocked damage dealt, +20 per debuff applied to an enemy, +20 per buff gained (any Tagged-In character).
 - [ ] The 3rd unblocked attack hit taken loses all Kudos. Squares under the counter: 3 pink, 2 yellow, 1 red.
+- [ ] Hovering the Kudos counter shows a tip with current/max Kudos and the hits left.
 - [ ] Max Kudos = the higher of (Act number) x 300 (+50 per Talk with Copen) and the highest ApeX in the deck.
 - [ ] "ApeX X:" cards can't be played with fewer than X Kudos, and don't spend them.
 
@@ -71,7 +73,11 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 - [ ] Oversurge cards can be upgraded any number of times (capped at 99, the save format's limit) and show "Name Lv.X".
 - [ ] ⚠️ todo: naming is base = no suffix, first upgrade = "Lv.2" (base counts as Lv.1).
 - [ ] Gaining a second copy of an Oversurge card upgrades the one in your deck instead (a pre-upgraded copy gives its levels too).
-- [ ] Playing an Oversurge card shows Gunvolt's cut-in with the skill name (setting below).
+- [ ] Playing an Oversurge card shows Gunvolt's cut-in with the skill name, except Flashfield (setting below).
+- [ ] Playing an ApeX card shows Copen's cut-in, except Bullit Dash.
+- [ ] Cut-in colours: Gunvolt = gold frame over blue; Copen = white frame over crimson, red accent; Lola/Lumen = pink/cyan; other characters = built from their `NameColor`.
+- [ ] Other characters playing a cut-in card show their own character select illustration (its background scene) in the cut-in. ⚠️ todo: the close-up aims at a guessed spot (upper right) since there's no face data.
+- [ ] Test tokens: `card STSGUNVOLTCOPEN-GUNVOLT_CUTIN` / `card STSGUNVOLTCOPEN-COPEN_CUTIN` play the cut-in whatever the setting.
 - [ ] Oversurge Attacks/Skills consume every Tag on the enemies *before* their effect (so Flashfield re-applies 1 Tag).
 - [ ] Tag: -1 attack damage per Tag, max 3 Tags.
 
@@ -101,10 +107,20 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 - [ ] HUD positions in `Visuals/DuoVisuals.cs`: Kudos above the head, EP arc under the feet, both heads + partner HP around the health bar, Lola, Lumen.
 - [ ] Cut-in and rest chat layouts (`Visuals/CutinOverlay.cs`, `Visuals/RestChat.cs`).
 
+## 11. UI pass (example designs)
+
+- [ ] **Skill cut-in**: gold-framed window over a blue grid; ~1 s close-up on the face, then a flash and an elastic zoom-out to the whole art while the skill name slams in on a slanted banner. Face points per art are in `FacePoints` (`Visuals/CutinOverlay.cs`). The card waits ~2.2 s (1.2 s in Fast Mode).
+- [ ] **Rest chat**: triangle-pattern backdrop, torn black ink panels, speaker in a jagged oval top left with the line typed out next to them, the one they talk to dimmed on the right, cyan energy streak between them. First click finishes the line, second closes. Portrait framing per speaker in `PortraitOf` (`Visuals/RestChat.cs`).
+- [ ] **Character icon** (top bar portrait, run history..., map marker) and **character select button** (+ locked version): Copen's and GV's pixel heads split by a diagonal.
+- [ ] **Top bar HP**: the heart shows the Tagged-In character's head; the partner's head + HP (or KO) sit below it, smaller. Updates within 0.25 s of a Tag-In.
+- [ ] **Character select**: same head swap, with GV's 30/30 below. The art is fitted to the screen every frame: bottom-left corner pinned just past the screen corner, 113% screen height (top of Copen's hair off-screen), GV's face above the info panel. Tunables at the top of `scenes/char_select_art_fit.gd`.
+- [ ] **Lola** faces the enemies and only shows while Copen is Tagged-In; **Lumen** only shows while GV is Tagged-In (faded, fully visible during his Anthem).
+- [ ] ⚠️ todo: the heart icon is found as the first TextureRect inside the HP display (the game's scene isn't documented); if the wrong icon swaps, that lookup needs a node path.
+
 ## Not done yet (spec items without content)
 
 - Song and Image Pulse mechanics (keywords and hover tips exist; no cards use them). Only Anthem is in.
-- Tag-In voicelines, energy counter art, top-bar HP with both heads (only the combat HUD shows both).
+- Tag-In voicelines, energy counter art.
 - Relic and power icons (see `MISSING_IMAGES.tsv`).
 
 ## Decisions I made

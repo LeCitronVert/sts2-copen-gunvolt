@@ -16,6 +16,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetType.Self), IReturnsToHandUnlessOverheated
 {
+    /// <summary>No skill cut-in: the one Oversurge skill without a cut-in.</summary>
+    public override DuoMember? CutinMember => null;
+
     public override DuoMember? TagsIn => DuoMember.Gunvolt;
 
     public override bool IsOversurge => true;

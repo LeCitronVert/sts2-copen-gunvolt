@@ -13,6 +13,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Tags-In Copen. ApeX 100: deal 3 (6) damage. Your next Razor damage applies Razor Sliced twice.</summary>
 public class BullitDash() : GvcCard(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
+    /// <summary>No skill cut-in: the one ApeX skill without a cut-in.</summary>
+    public override DuoMember? CutinMember => null;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Razor];

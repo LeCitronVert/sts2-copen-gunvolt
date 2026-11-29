@@ -8,5 +8,9 @@
   "STSGUNVOLTCOPEN-FLASHFIELD.title": "Flashfield",
   "STSGUNVOLTCOPEN-FLASHFIELD.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]EP[/gold] {EP:diff()}: Gain {Block:diff()} [gold]Block[/gold]. Apply {Tags:diff()} [gold]Tag[/gold] to ALL enemies.\nIf not in [gold]Overheat[/gold], return this to your hand.",
   "STSGUNVOLTCOPEN-BULLIT_DASH.title": "Bullit Dash",
-  "STSGUNVOLTCOPEN-BULLIT_DASH.description": "[gold]Tags-In[/gold] Copen.\n[gold]ApeX[/gold] {Apex}: Deal {Damage:diff()} damage.\nYour next [gold]Razor[/gold] damage applies [gold]Razor Sliced[/gold] twice."
+  "STSGUNVOLTCOPEN-BULLIT_DASH.description": "[gold]Tags-In[/gold] Copen.\n[gold]ApeX[/gold] {Apex}: Deal {Damage:diff()} damage.\nYour next [gold]Razor[/gold] damage applies [gold]Razor Sliced[/gold] twice.",
+  "STSGUNVOLTCOPEN-GUNVOLT_CUTIN.title": "Gunvolt Cutin",
+  "STSGUNVOLTCOPEN-GUNVOLT_CUTIN.description": "Test card: plays Gunvolt's skill cut-in.",
+  "STSGUNVOLTCOPEN-COPEN_CUTIN.title": "Copen Cutin",
+  "STSGUNVOLTCOPEN-COPEN_CUTIN.description": "Test card: plays Copen's skill cut-in."
 }

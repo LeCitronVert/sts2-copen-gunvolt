@@ -12,43 +12,108 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 /// <summary>
-/// Full-screen skill cut-ins, Gunvolt GX style: the character art slides in from the right over a slanted colored band
-/// with the skill's name. Oversurge cards play Gunvolt's; Anthem plays the singer's (Lola for Copen, Lumen for Gunvolt).
+/// Full-screen skill cut-ins, Gunvolt style (see skills_cut_in/cutin_example.jpg): a gold-framed window over a blue grid.
+/// The camera starts tight on the character's face for about a second, then springs back out (elastic) to the whole art
+/// while the skill's name slams in on a slanted banner. Oversurge cards play Gunvolt's; Anthem plays the singer's
+/// (Lola for Copen, Lumen for Gunvolt).
 /// <para>Visual only. The card play waits for it on the clients that show it (like Fast Mode, the wait is local).</para>
 /// How often it plays is a mod setting (<see cref="GvcConfig.CutinMode"/>).
 /// </summary>
 public static class CutinOverlay
 {
-    private const float SlideIn = 0.18f;
-    private const float Hold = 0.75f;
+    private const float FadeIn = 0.08f;
+    private const float FaceHold = 1.0f;     // Close-up on the face
+    private const float ZoomOut = 0.8f;      // Elastic de-zoom
+    private const float NameHold = 0.9f;     // Full art + skill name
     private const float FadeOut = 0.25f;
+    private const float FaceZoom = 2.6f;
 
-    private static readonly Color GunvoltColor = new("1e6fd9");
-    private static readonly Color CopenColor = new("c8245a");
-    private static readonly Color LolaColor = new("e0457b");
-    private static readonly Color LumenColor = new("3ec8e6");
+    /// <summary>How long the card play waits (standard speed): until the name has landed.</summary>
+    private const float WaitStandard = FadeIn + FaceHold + ZoomOut + 0.3f;
+    private const float WaitFast = 1.2f;
+
+    /// <summary>A cut-in's colours: the window frame, the grid backdrop and its lines, the name banner's accent.</summary>
+    private sealed record Palette(Color Frame, Color FrameInner, Color Backdrop, Color Grid, Color BannerFill, Color Accent)
+    {
+        /// <summary>A palette built around one colour (other characters: their <c>NameColor</c>).</summary>
+        public static Palette From(Color color)
+        {
+            color = new Color(color, 1f);
+            // Very dark colours are lightened so the frame and accent stay visible
+            var accent = color.Luminance < 0.25f ? color.Lightened(0.35f) : color;
+            return new Palette(
+                Frame: accent.Lightened(0.15f),
+                FrameInner: color.Darkened(0.7f),
+                Backdrop: color.Darkened(0.72f),
+                Grid: new Color(accent.Lightened(0.2f), 0.35f),
+                BannerFill: new Color(color.Darkened(0.85f), 0.88f),
+                Accent: accent);
+        }
+    }
+
+    /// <summary>Gunvolt: gold frame over the blue grid, like the example.</summary>
+    private static readonly Palette GunvoltPalette = new(
+        new Color("f2a91f"), new Color("3a2200"), new Color("0b2a66"), new Color(0.35f, 0.6f, 1f, 0.35f),
+        new Color(0.02f, 0.08f, 0.25f, 0.88f), new Color("2f8bff"));
+
+    /// <summary>Copen: his white armour as the frame, over his crimson.</summary>
+    private static readonly Palette CopenPalette = new(
+        new Color("eef0f8"), new Color("5a0f24"), new Color("4a0a1f"), new Color(1f, 0.35f, 0.5f, 0.35f),
+        new Color(0.2f, 0.02f, 0.07f, 0.88f), new Color("e8264f"));
+
+    private static readonly Palette LolaPalette = Palette.From(new Color("ff6fae"));
+    private static readonly Palette LumenPalette = Palette.From(new Color("4fd8ff"));
+
+    /// <summary>Where each cut-in's face is, as a fraction of the image (the close-up centers on it).</summary>
+    private static readonly Dictionary<string, Vector2> FacePoints = new()
+    {
+        ["copen"] = new Vector2(0.46f, 0.43f),
+        ["gunvolt"] = new Vector2(0.55f, 0.43f),
+        ["lola"] = new Vector2(0.64f, 0.29f),
+        ["lumen"] = new Vector2(0.47f, 0.29f),
+    };
+
+    /// <summary>
+    /// Where the close-up aims on other characters' select illustrations. They're laid out for the select screen, with
+    /// the character on the right of the info panel and their head in the upper part: a guess, there's no face data.
+    /// </summary>
+    private static readonly Vector2 OtherCharacterFace = new(0.62f, 0.32f);
 
     /// <summary>Cut-ins already shown this run, for <see cref="CutinMode.OncePerRun"/>.</summary>
     private static readonly ConditionalWeakTable<RunState, HashSet<string>> ShownThisRun = new();
 
-    private static string CutinPath(string name) => Path.Join(MainFile.ResPath, "images", "cutins", name + ".png");
-
-    public static async Task PlaySkill(GvcCard card, DuoMember member, string skillName)
+    /// <summary>
+    /// A skill cut-in for <paramref name="card"/>. The duo shows <paramref name="member"/>'s art; any other character
+    /// shows their own character select illustration (its background scene, so modded characters work too).
+    /// <paramref name="force"/> ignores the cut-in setting (test cards).
+    /// </summary>
+    public static async Task PlaySkill(GvcCard card, DuoMember member, string skillName, bool force = false)
     {
-        if (!ShouldShow("skill_" + card.Id.Entry, card.CombatState?.Encounter?.RoomType)) return;
-        var (art, color) = member == DuoMember.Gunvolt ? ("gunvolt", GunvoltColor) : ("copen", CopenColor);
-        Show(CutinPath(art), skillName, color);
-        await Cmd.CustomScaledWait(0.5f, SlideIn + Hold);
+        if (!force && !ShouldShow("skill_" + card.Id.Entry, card.CombatState?.Encounter?.RoomType)) return;
+        var (art, color) = member == DuoMember.Gunvolt ? ("gunvolt", GunvoltPalette) : ("copen", CopenPalette);
+        var character = card.Owner?.Character;
+        if (character != null && !DuoSave.IsDuo(card.Owner) && MakeCharacterSelectArt(character.CharacterSelectBg) is { } scene)
+        {
+            Show(scene, Vector2.Zero, OtherCharacterFace, skillName, Palette.From(character.NameColor));
+        }
+        else if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is { } texture)
+        {
+            Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], skillName, color);
+        }
+        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
     }
 
     public static async Task PlayAnthem(DuoMember revived)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;
         if (!ShouldShow("anthem_" + revived, roomType)) return;
-        var (art, color) = revived == DuoMember.Copen ? ("lola", LolaColor) : ("lumen", LumenColor);
+        var (art, color) = revived == DuoMember.Copen ? ("lola", LolaPalette) : ("lumen", LumenPalette);
         var title = new LocString("powers", "STSGUNVOLTCOPEN-ANTHEM_POWER.title").GetFormattedText();
-        Show(CutinPath(art), title, color);
-        await Cmd.CustomScaledWait(0.5f, SlideIn + Hold);
+        if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is { } texture)
+        {
+            Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], title, color);
+        }
+        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
     }
 
     private static bool ShouldShow(string key, RoomType? roomType)
@@ -67,66 +132,166 @@ public static class CutinOverlay
         }
     }
 
-    private static void Show(string artPath, string title, Color color)
+    private static Control MakeTextureArt(Texture2D texture) => new TextureRect
     {
-        if (Engine.GetMainLoop() is not SceneTree tree || !ResourceLoader.Exists(artPath)) return;
+        Texture = texture,
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.Scale,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+
+    /// <summary>A character's select screen background, or null if it can't be loaded.</summary>
+    private static Control? MakeCharacterSelectArt(string scenePath)
+    {
+        try
+        {
+            if (!ResourceLoader.Exists(scenePath)) return null;
+            if (ResourceLoader.Load<PackedScene>(scenePath)?.Instantiate() is Control control) return control;
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"Couldn't load the character select art {scenePath} for a cut-in: {e.Message}");
+        }
+        return null;
+    }
+
+    /// <param name="content">The art, stretched over its holder.</param>
+    /// <param name="contentSize">The art's natural size, to cover the window keeping its aspect (zero = the window's).</param>
+    /// <param name="facePoint">Where the face is, as a fraction of the art (the close-up centers on it).</param>
+    private static void Show(Control content, Vector2 contentSize, Vector2 facePoint, string title, Palette palette)
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree)
+        {
+            content.QueueFree();
+            return;
+        }
         var viewport = tree.Root.GetVisibleRect().Size;
 
         var layer = new CanvasLayer { Layer = 90 };
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = viewport };
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = viewport, Modulate = new Color(1, 1, 1, 0) };
         layer.AddChild(root);
+        root.AddChild(GvcUi.Rect(new Color(0, 0, 0, 0.55f), Vector2.Zero, viewport));
 
-        root.AddChild(new ColorRect
+        // ── The framed window ─────────────────────────────────────────────
+        var margin = new Vector2(viewport.X * 0.025f, viewport.Y * 0.045f);
+        var windowSize = viewport - margin * 2f;
+        var window = new Control
         {
-            Color = new Color(0, 0, 0, 0.45f), Size = viewport, MouseFilter = Control.MouseFilterEnum.Ignore,
-        });
+            Position = margin, Size = windowSize, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        root.AddChild(window);
 
-        // Slanted band behind the art
-        var bandHeight = viewport.Y * 0.42f;
-        var band = new ColorRect
+        var backdrop = GvcUi.Rect(Colors.White, Vector2.Zero, windowSize);
+        backdrop.Material = GvcUi.GridMaterial(palette.Backdrop, palette.Grid, 56f, windowSize);
+        window.AddChild(backdrop);
+
+        // The art covers the window at rest; the close-up scales it around the face
+        if (contentSize == Vector2.Zero) contentSize = windowSize;
+        var cover = Math.Max(windowSize.X / contentSize.X, windowSize.Y / contentSize.Y);
+        var artSize = contentSize * cover;
+        var restPosition = (windowSize - artSize) / 2f;
+        var face = facePoint * artSize;
+        var art = new Control
         {
-            Color = new Color(color, 0.85f),
-            Size = new Vector2(viewport.X * 1.4f, bandHeight),
-            Position = new Vector2(-viewport.X * 0.2f, viewport.Y * 0.5f - bandHeight * 0.5f),
-            PivotOffset = new Vector2(viewport.X * 0.7f, bandHeight * 0.5f),
-            RotationDegrees = -4f,
+            Size = artSize,
+            PivotOffset = face,
+            Position = windowSize / 2f - face,
+            Scale = Vector2.One * (FaceZoom + 0.4f),
+            ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        root.AddChild(band);
+        art.AddChild(content);
+        content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        content.MouseFilter = Control.MouseFilterEnum.Ignore;
+        window.AddChild(art);
 
-        var art = new TextureRect
+        var flash = GvcUi.Rect(new Color(1, 1, 1, 0), Vector2.Zero, windowSize);
+        window.AddChild(flash);
+
+        // Gold frame with a dark inner line
+        const float border = 14f;
+        foreach (var (pos, size) in FrameRects(margin, windowSize, border))
         {
-            Texture = ResourceLoader.Load<Texture2D>(artPath),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Size = new Vector2(viewport.X * 0.62f, viewport.Y),
-            Position = new Vector2(viewport.X, 0),
+            root.AddChild(GvcUi.Rect(palette.Frame, pos, size));
+        }
+        foreach (var (pos, size) in FrameRects(margin + Vector2.One * border, windowSize - Vector2.One * border * 2f, 3f))
+        {
+            root.AddChild(GvcUi.Rect(palette.FrameInner, pos, size));
+        }
+
+        // ── The skill name banner ─────────────────────────────────────────
+        var bannerHeight = viewport.Y * 0.2f;
+        var bannerWidth = viewport.X * 1.3f;
+        var banner = new Control
+        {
+            Size = new Vector2(bannerWidth, bannerHeight),
+            PivotOffset = new Vector2(bannerWidth / 2f, bannerHeight / 2f),
+            Position = new Vector2(-viewport.X * 0.15f - viewport.X * 1.4f, viewport.Y * 0.7f - bannerHeight / 2f),
+            RotationDegrees = -7f,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        root.AddChild(art);
+        root.AddChild(banner);
 
-        var label = new Label
-        {
-            Text = title.ToUpperInvariant(),
-            Position = new Vector2(-viewport.X * 0.6f, viewport.Y * 0.62f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        label.AddThemeFontSizeOverride("font_size", (int)(viewport.Y * 0.11f));
-        label.AddThemeColorOverride("font_color", Colors.White);
-        label.AddThemeColorOverride("font_outline_color", color.Darkened(0.5f));
-        label.AddThemeConstantOverride("outline_size", 18);
-        root.AddChild(label);
+        var bannerFill = GvcUi.Rect(Colors.White, Vector2.Zero, banner.Size);
+        bannerFill.Material = GvcUi.GridMaterial(palette.BannerFill, new Color(palette.Accent, 0.45f), 34f, banner.Size);
+        banner.AddChild(bannerFill);
+        // Bright edges, a thin white line and a thicker accent one, like the example's tech stripes
+        banner.AddChild(GvcUi.Rect(palette.Accent, new Vector2(0, -10f), new Vector2(bannerWidth, 8f)));
+        banner.AddChild(GvcUi.Rect(Colors.White, new Vector2(viewport.X * 0.2f, -18f), new Vector2(bannerWidth * 0.5f, 3f)));
+        banner.AddChild(GvcUi.Rect(palette.Accent, new Vector2(0, bannerHeight + 2f), new Vector2(bannerWidth, 8f)));
+        banner.AddChild(GvcUi.Rect(Colors.White, new Vector2(viewport.X * 0.05f, bannerHeight + 15f), new Vector2(bannerWidth * 0.6f, 3f)));
+
+        var label = GvcUi.MakeLabel((int)(bannerHeight * 0.72f), Colors.White, GvcUi.SlantedBoldFont(), 22, palette.Accent.Darkened(0.15f));
+        label.Text = title.ToUpperInvariant();
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.Size = new Vector2(viewport.X, bannerHeight);
+        label.Position = new Vector2(viewport.X * 0.15f, 0f);
+        label.PivotOffset = label.Size / 2f;
+        label.AddThemeConstantOverride("shadow_outline_size", 34);
+        label.AddThemeColorOverride("font_shadow_color", new Color(palette.Accent, 0.55f));
+        label.AddThemeConstantOverride("shadow_offset_x", 0);
+        label.AddThemeConstantOverride("shadow_offset_y", 0);
+        banner.AddChild(label);
 
         tree.Root.AddChild(layer);
 
+        // ── Timeline ──────────────────────────────────────────────────────
         var tween = root.CreateTween();
-        tween.SetParallel();
-        tween.TweenProperty(art, "position:x", viewport.X * 0.38f, SlideIn)
-            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(label, "position:x", viewport.X * 0.05f, SlideIn)
-            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        tween.Chain().TweenInterval(Hold);
+        tween.TweenProperty(root, "modulate:a", 1f, FadeIn);
+
+        // Close-up: punch in on the face, then a slow push while it holds
+        tween.Parallel().TweenProperty(art, "scale", Vector2.One * FaceZoom, 0.18f)
+            .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
+        tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), FaceHold - 0.1f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+
+        // Elastic de-zoom to the whole art, with a flash, while the name slams in
+        tween.Chain().TweenProperty(flash, "color:a", 0.75f, 0.04f);
+        tween.Chain().TweenProperty(flash, "color:a", 0f, 0.25f);
+        tween.Parallel().TweenProperty(art, "scale", Vector2.One, ZoomOut)
+            .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+        tween.Parallel().TweenProperty(art, "position", restPosition, ZoomOut)
+            .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+        tween.Parallel().TweenProperty(banner, "position:x", -viewport.X * 0.15f, 0.28f)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        label.Scale = Vector2.One * 1.6f;
+        label.Modulate = new Color(1, 1, 1, 0);
+        tween.Parallel().TweenProperty(label, "scale", Vector2.One, 0.55f).SetDelay(0.12f)
+            .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+        tween.Parallel().TweenProperty(label, "modulate:a", 1f, 0.1f).SetDelay(0.12f);
+
+        tween.Chain().TweenInterval(NameHold);
         tween.Chain().TweenProperty(root, "modulate:a", 0f, FadeOut);
         tween.Chain().TweenCallback(Callable.From(layer.QueueFree));
+    }
+
+    /// <summary>The four sides of a rectangular frame of the given thickness, drawn outside the rectangle.</summary>
+    private static IEnumerable<(Vector2 Position, Vector2 Size)> FrameRects(Vector2 position, Vector2 size, float thickness)
+    {
+        yield return (position - Vector2.One * thickness, new Vector2(size.X + thickness * 2f, thickness));
+        yield return (new Vector2(position.X - thickness, position.Y + size.Y), new Vector2(size.X + thickness * 2f, thickness));
+        yield return (new Vector2(position.X - thickness, position.Y), new Vector2(thickness, size.Y));
+        yield return (new Vector2(position.X + size.X, position.Y), new Vector2(thickness, size.Y));
     }
 }
