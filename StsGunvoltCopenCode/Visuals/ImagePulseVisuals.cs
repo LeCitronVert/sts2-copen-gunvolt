@@ -1,10 +1,8 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
-using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
@@ -12,9 +10,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// Image Pulse visuals (visual only, driven by <see cref="ImagePulsePower"/>'s events):
 /// <list type="bullet">
-/// <item>The IP's character idles behind its owner (one slot per IP, further back each time). It appears and leaves with
-/// the Valkyrs' "instant transmission" from the Shion mod: a beam, and the sprite snapping in or out of a thin line.</item>
-/// <item>A restricted IP fades while its character is Tagged out.</item>
+/// <item>The IP's character only shows up behind its owner while its effect triggers, or briefly when it takes a hit
+/// (shaking, tinted in its HP colour). When destroyed it appears, shatters, then leaves. It appears and leaves with the
+/// Valkyrs' "instant transmission" from the Shion mod: a beam, and the sprite snapping in or out of a thin line.</item>
 /// <item>Three squares under its buff icon for the hits it can still take: blue, then yellow (2 left), then red (1 left).</item>
 /// </list>
 /// </summary>
@@ -31,37 +29,34 @@ public static class ImagePulseVisuals
     /// <summary>The IP sprites on screen, per power instance.</summary>
     private static readonly Dictionary<ImagePulsePower, Node2D> Shown = new();
 
+    /// <summary>Bumped whenever an IP is shown for something new, so an older pending "hide after the hit" gives up.</summary>
+    private static readonly Dictionary<ImagePulsePower, int> ShowToken = new();
+
+    /// <summary>How long an IP stays after taking a hit.</summary>
+    private const double HitLinger = 0.7;
+
     public static void Init()
     {
-        ImagePulsePower.Summoned += OnSummoned;
-        ImagePulsePower.Changed += OnChanged;
-        ImagePulsePower.Dismissed += OnDismissed;
-        DuoTagIn.Swapped += OnSwapped;
+        ImagePulsePower.Triggering += OnTriggering;
+        ImagePulsePower.Triggered += Hide;
+        ImagePulsePower.Hit += OnHit;
+        ImagePulsePower.Shattering += OnShattering;
+        ImagePulsePower.Dismissed += (power, _) =>
+        {
+            ShowToken.Remove(power);
+            Hide(power);
+        };
     }
 
-    private static void OnSummoned(ImagePulsePower power)
+    /// <summary>The colour of its squares: blue, yellow at 2 hits left, red at 1 (and when destroyed).</summary>
+    private static Color HealthColor(ImagePulsePower power) =>
+        power.HealthLeft switch { >= 3 => Full, 2 => Mid, _ => Low };
+
+    private static void OnTriggering(ImagePulsePower power)
     {
         try
         {
-            foreach (var stale in Shown.Where(e => !GodotObject.IsInstanceValid(e.Value)).Select(e => e.Key).ToList())
-            {
-                Shown.Remove(stale);
-            }
-            if (NCombatRoom.Instance?.GetCreatureNode(power.Owner) is not { } node) return;
-            var holder = MakeSprite(power);
-            if (holder == null) return;
-            node.AddChild(holder);
-
-            // Behind the owner, one slot further back per IP already there
-            var bounds = node.Visuals.Bounds.GetRect();
-            var slot = Shown.Keys.Count(p => p.Owner == power.Owner);
-            holder.Position = node.Visuals.Position + new Vector2(
-                bounds.Position.X - 50f - slot * 70f,
-                bounds.End.Y - power.SpriteStrip.Height * PixelScale * 0.5f);
-            holder.ZIndex = -1;
-            Shown[power] = holder;
-            Teleport(holder, appearing: true);
-            Refresh(power);
+            Show(power, out _);
         }
         catch (Exception e)
         {
@@ -69,25 +64,145 @@ public static class ImagePulseVisuals
         }
     }
 
-    private static void OnChanged(ImagePulsePower power) => Refresh(power);
+    /// <summary>Unblocked hit: it appears (if it wasn't there), shakes in its HP colour, then leaves.</summary>
+    private static void OnHit(ImagePulsePower power)
+    {
+        try
+        {
+            if (Show(power, out var token) is not { } holder) return;
+            if (holder.GetNodeOrNull<Node2D>("Sprite") is { } sprite) Shake(sprite, HealthColor(power), 1f);
 
-    private static void OnDismissed(ImagePulsePower power, Creature _)
+            var linger = holder.CreateTween();
+            linger.TweenInterval(HitLinger);
+            linger.TweenCallback(Callable.From(() =>
+            {
+                if (ShowToken.GetValueOrDefault(power) == token) Hide(power);
+            }));
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Image Pulse hit visuals failed: {e}");
+        }
+    }
+
+    /// <summary>Destroyed: it appears, shakes, shatters into shards, then teleports out.</summary>
+    private static void OnShattering(ImagePulsePower power)
+    {
+        try
+        {
+            var wasShown = Shown.ContainsKey(power);
+            if (Show(power, out _) is not { } holder) return;
+            // It's on its own from here: Dismissed / Triggered won't teleport it out early
+            Shown.Remove(power);
+            if (holder.GetNodeOrNull<AnimatedSprite2D>("Sprite") is not { } sprite) return;
+
+            var sequence = holder.CreateTween();
+            if (!wasShown) sequence.TweenInterval(0.15);
+            sequence.TweenCallback(Callable.From(() => Shake(sprite, Low, 1.6f)));
+            sequence.TweenInterval(0.22);
+            sequence.TweenCallback(Callable.From(() => Shatter(sprite)));
+            sequence.TweenInterval(0.4);
+            sequence.TweenCallback(Callable.From(() => Teleport(holder, appearing: false)));
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Image Pulse shatter visuals failed: {e}");
+        }
+    }
+
+    /// <summary>Puts the IP's character on screen (teleporting in) unless it already is. Returns its holder.</summary>
+    private static Node2D? Show(ImagePulsePower power, out int token)
+    {
+        token = ShowToken[power] = ShowToken.GetValueOrDefault(power) + 1;
+        foreach (var stale in Shown.Where(e => !GodotObject.IsInstanceValid(e.Value)).Select(e => e.Key).ToList())
+        {
+            Shown.Remove(stale);
+        }
+        if (Shown.TryGetValue(power, out var existing)) return existing;
+        if (NCombatRoom.Instance?.GetCreatureNode(power.Owner) is not { } node) return null;
+        var holder = MakeSprite(power);
+        if (holder == null) return null;
+
+        // In the creature's visuals as their first child: drawn behind the duo, but above the room (a negative
+        // ZIndex would put it under the combat background)
+        var visuals = node.Visuals;
+        visuals.AddChild(holder);
+        visuals.MoveChild(holder, 0);
+
+        // Behind the owner, one slot further back per IP still on screen
+        var bounds = visuals.Bounds.GetRect();
+        var slot = Shown.Keys.Count(p => p.Owner == power.Owner);
+        holder.Position = new Vector2(
+            bounds.Position.X - 50f - slot * 70f,
+            bounds.End.Y - power.SpriteStrip.Height * PixelScale * 0.5f);
+        Shown[power] = holder;
+        Teleport(holder, appearing: true);
+        return holder;
+    }
+
+    private static void Hide(ImagePulsePower power)
     {
         if (!Shown.Remove(power, out var holder) || !GodotObject.IsInstanceValid(holder)) return;
         Teleport(holder, appearing: false);
     }
 
-    private static void OnSwapped(Player player)
+    /// <summary>A short side-to-side shake, tinted in <paramref name="color"/> and fading back to normal.</summary>
+    private static void Shake(Node2D sprite, Color color, float strength)
     {
-        foreach (var power in Shown.Keys.Where(p => p.Owner == player.Creature).ToList()) Refresh(power);
+        if (!GodotObject.IsInstanceValid(sprite)) return;
+        if (sprite.GetMeta("gvc_shake", default(Variant)).AsGodotObject() is Tween old && old.IsValid()) old.Kill();
+
+        sprite.SelfModulate = color.Lightened(0.25f);
+        sprite.Position = Vector2.Zero;
+        var tween = sprite.CreateTween();
+        sprite.SetMeta("gvc_shake", tween);
+        foreach (var x in new[] { 5f, -5f, 4f, -4f, 2f, 0f })
+        {
+            tween.TweenProperty(sprite, "position:x", x * strength, 0.035);
+        }
+        tween.Parallel().TweenProperty(sprite, "self_modulate", Colors.White, 0.45).SetDelay(0.05);
     }
 
-    private static void Refresh(ImagePulsePower power)
+    /// <summary>The current frame breaks into shards that burst apart (they're the sprite's children, so the
+    /// teleport-out squeezes them too).</summary>
+    private static void Shatter(AnimatedSprite2D sprite)
     {
-        if (!Shown.TryGetValue(power, out var holder) || !GodotObject.IsInstanceValid(holder)) return;
-        if (holder.GetNodeOrNull<Node2D>("Sprite") is { } sprite)
+        if (!GodotObject.IsInstanceValid(sprite)) return;
+        if (sprite.SpriteFrames.GetFrameTexture("idle", sprite.Frame) is not AtlasTexture frame) return;
+        sprite.Stop();
+        sprite.SelfModulate = new Color(1f, 1f, 1f, 0f);
+
+        const int cols = 3, rows = 4;
+        var region = frame.Region;
+        var piece = new Vector2(region.Size.X / cols, region.Size.Y / rows);
+        var tint = Low.Lightened(0.3f);
+        var random = new RandomNumberGenerator();
+        for (var row = 0; row < rows; row++)
         {
-            sprite.CreateTween().TweenProperty(sprite, "modulate:a", power.IsActive ? 1f : 0.35f, 0.2f);
+            for (var col = 0; col < cols; col++)
+            {
+                var center = new Vector2((col + 0.5f) * piece.X - region.Size.X / 2f,
+                    (row + 0.5f) * piece.Y - region.Size.Y / 2f);
+                var shard = new Sprite2D
+                {
+                    Texture = new AtlasTexture
+                    {
+                        Atlas = frame.Atlas,
+                        Region = new Rect2(region.Position + new Vector2(col * piece.X, row * piece.Y), piece),
+                    },
+                    Position = center,
+                    Modulate = tint,
+                };
+                sprite.AddChild(shard);
+
+                // Out from the middle, a little down, spinning (local pixels: the sprite is scaled up)
+                var away = center.Normalized() * random.RandfRange(5f, 9f) + new Vector2(0f, random.RandfRange(1f, 3f));
+                var tween = shard.CreateTween().SetParallel();
+                tween.TweenProperty(shard, "position", center + away, 0.35)
+                    .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(shard, "rotation", random.RandfRange(-0.8f, 0.8f), 0.35);
+                tween.TweenProperty(shard, "modulate", new Color(1f, 0.85f, 0.85f, 0.85f), 0.35);
+            }
         }
     }
 
@@ -192,7 +307,7 @@ public static class ImagePulseVisuals
         {
             if (!GodotObject.IsInstanceValid(squares)) return;
             var left = power.HealthLeft;
-            var color = left switch { >= 3 => Full, 2 => Mid, _ => Low };
+            var color = HealthColor(power);
             for (var i = 0; i < rects.Length; i++) rects[i].Color = i < left ? color : Empty;
             var width = rects.Length * 9f - 2f;
             squares.Position = new Vector2((node.Size.X - width) / 2f, node.Size.Y - 4f);

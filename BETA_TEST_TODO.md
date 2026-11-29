@@ -145,14 +145,14 @@ Builds (live and beta), **not tested in game**.
 - [ ] **Kudos**: only Copen gains them now (Gunvolt Tagged-In gains nothing), unless Sprinting Through Darkness is active.
 - [ ] **ApeX cut-in**: only at max Kudos, or when the hit looks lethal (base damage + Strength ≥ HP + Block).
 - [ ] **EX Skill**: "EX Skill." on top of the card. Exhausts, consumes all Kudos after its effect, Copen's cut-in only if played with Kudos. Unlimited upgrades, one copy per deck (like Oversurge).
-- [ ] **Image Pulse**: the card leaves play; the IP's character teleports in behind the duo (Valkyr beam) and idles; buff icon = their head with 3 squares under it (blue, yellow at 2, red at 1). Every unblocked attack hit empties one square on every active IP; at 0 the IP teleports out and a copy of its card goes to the Discard Pile. "Image Pulse: Copen" IPs fade and do nothing while Gunvolt is Tagged-In.
+- [ ] **Image Pulse**: the card leaves play; the IP's character only teleports in behind the duo (Valkyr beam) at end of turn while its effect triggers, then teleports out; buff icon = their head with 3 squares under it (blue, yellow at 2, red at 1). Every unblocked attack hit empties one square on every active IP, and each IP pops in for a moment shaking in its new HP colour; at 0 the IP pops in, shakes red, shatters into shards, teleports out, and a copy of its card goes to the Discard Pile. "Image Pulse: Copen" IPs do nothing (and don't appear) while Gunvolt is Tagged-In.
 
 ### Cards
 - [ ] **Razor Combo** (C, 2): Tags-In Copen, 3 Razor damage ×3, each hit applies its own Razor Sliced.
 - [ ] **Continuous Slice** (U, X): Tags-In Copen, 5 Razor damage X times; in-combat preview of the hit count.
 - [ ] **IP: Kohaku** (C, 1): end of turn: 2 Block + 20 Kudos.
 - [ ] **IP: Null** (C, 1): end of turn: enemies with Razor Sliced lose 2 (3) HP.
-- [ ] **IP: Copen, Adept Slayer** (U, 2): end of turn: 4 (5) damage + 4 (5) Razor Sliced to ALL enemies. No art yet (placeholder).
+- [ ] **IP: Copen, Adept Slayer** (U, 2): end of turn: 4 (5) damage + 4 (5) Razor Sliced to ALL enemies, every turn (not just once).
 - [ ] **Copen / Gunvolt Lv.+1/+3/+5** (C/U/R, 0): never enter the deck. Taking one adds +1/3/5% (+2/4/6% upgraded) damage for that character for the rest of the run. Shown in fights as a Level Up power (provided icons). Played from elsewhere: same bonus.
 - [ ] **Sprinting Through Darkness** (U, 2→1): while GV is Tagged-In, Kudos he earns go to his own pool ("KUDOS x (+y)"), with his own 3-hit counter. Copen Tagging-In takes them and resets GV's hits. Doesn't stack.
 - [ ] **Break Shift** (R, 2→1): Razor Sliced never converts. Lost entirely at enemy turn start if not refreshed. Copen's Razor hits on an enemy with Razor Sliced deal that much ×stacks extra damage and consume it (before the new Razor Sliced is applied).

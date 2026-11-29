@@ -14,7 +14,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 /// <summary>
 /// An active Image Pulse (one power per kind; its amount is how many copies are active).
 /// <list type="bullet">
-/// <item>At the end of your turn, each copy's card effect triggers (<see cref="ImagePulseCard.TriggerPulse"/>), only while
+/// <item>At the end of your turn, its character appears and each copy's card effect triggers (<see cref="ImagePulseCard.TriggerPulse"/>), only while
 /// its character is Tagged-In for restricted IPs (<see cref="ImagePulseCard.PulseMember"/>). It stays through Tag-Ins.</item>
 /// <item><see cref="Health"/> squares: every unblocked attack hit taken empties one (on every active IP). When they're
 /// all gone, the IP is destroyed and its cards are shuffled into the Discard Pile. Playing another copy refills them.</item>
@@ -25,8 +25,12 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
 {
     public const int Health = 3;
 
-    /// <summary>Raised when the IP appears, changes (squares, copies) or disappears (visual listeners only).</summary>
-    public static event Action<ImagePulsePower>? Summoned;
+    /// <summary>Raised when the IP's effect is about to trigger, has triggered, takes a hit (still standing), is about to
+    /// be destroyed, changes (squares, copies) or disappears (visual listeners only).</summary>
+    public static event Action<ImagePulsePower>? Triggering;
+    public static event Action<ImagePulsePower>? Triggered;
+    public static event Action<ImagePulsePower>? Hit;
+    public static event Action<ImagePulsePower>? Shattering;
     public static event Action<ImagePulsePower>? Changed;
     public static event Action<ImagePulsePower, Creature>? Dismissed;
 
@@ -59,12 +63,6 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         Changed?.Invoke(this);
     }
 
-    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
-    {
-        Summoned?.Invoke(this);
-        return Task.CompletedTask;
-    }
-
     public override Task AfterRemoved(Creature oldOwner)
     {
         Dismissed?.Invoke(this, oldOwner);
@@ -76,10 +74,16 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     {
         if (!participants.Contains(Owner) || !IsActive || _cards.Count == 0) return;
         Flash();
+
+        // The IP's character only shows up while its effect triggers
+        Triggering?.Invoke(this);
+        await Cmd.CustomScaledWait(0.15f, 0.35f);
         foreach (var card in _cards.ToList())
         {
             await card.TriggerPulse(choiceContext, this);
         }
+        await Cmd.CustomScaledWait(0.15f, 0.3f);
+        Triggered?.Invoke(this);
     }
 
     public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target,
@@ -90,6 +94,7 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         HitsTaken++;
         Changed?.Invoke(this);
         if (HitsTaken >= Health) await Destroy();
+        else Hit?.Invoke(this);
     }
 
     /// <summary>The IP is destroyed: its cards are shuffled into the Discard Pile.</summary>
@@ -98,6 +103,10 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         var cards = _cards.ToList();
         _cards.Clear();
         var player = Owner.Player;
+
+        // The IP's character appears and shatters before it goes
+        Shattering?.Invoke(this);
+        await Cmd.CustomScaledWait(0.4f, 0.8f);
         await PowerCmd.Remove(this);
         foreach (var card in cards)
         {

@@ -84,7 +84,8 @@ public class IpNull() : ImagePulseCard(1, CardRarity.Common)
 
     public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
     {
-        if (CombatState is not { } combatState) return;
+        // The stored clone is in no pile, so its own CombatState is null: go through the owner
+        if (Owner.Creature.CombatState is not { } combatState) return;
         foreach (var enemy in combatState.HittableEnemies.Where(e => e.HasPower<RazorSlicedPower>()).ToList())
         {
             await CreatureCmd.Damage(choiceContext, enemy, DynamicVars["HpLoss"].BaseValue,
@@ -100,9 +101,6 @@ public class IpCopenAdeptSlayer() : ImagePulseCard(2, CardRarity.Uncommon)
 {
     public override DuoMember? PulseMember => DuoMember.Copen;
 
-    // No art provided yet: the mod's placeholder
-    protected override string ImageName => "card";
-
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<RazorSlicedPower>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -116,7 +114,8 @@ public class IpCopenAdeptSlayer() : ImagePulseCard(2, CardRarity.Uncommon)
 
     public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
     {
-        if (CombatState is not { } combatState) return;
+        // The stored clone is in no pile, so its own CombatState is null: go through the owner
+        if (Owner.Creature.CombatState is not { } combatState) return;
         var enemies = combatState.HittableEnemies.ToList();
         await CreatureCmd.Damage(choiceContext, enemies, DynamicVars.Damage.BaseValue, ValueProp.Unpowered,
             Owner.Creature, null, null);
