@@ -1,12 +1,12 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1795933482
-BETA_TEST_TODO.md::TextFile::-1::1795934051::0::1::::<><><>0<>0<><>::
+::res://::1795934146
+BETA_TEST_TODO.md::TextFile::-1::1795934146::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1795928707::0::1::::<><><>0<>0<><>::
 StsGunvoltCopen.json::JSON::-1::1795931996::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1795934060
+::res://bin/ExportRelease/net9.0/publish/::1795934181
 StsGunvoltCopen.deps.json::JSON::-1::1795933331::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
@@ -48,7 +48,7 @@ cerberus_strike.png::CompressedTexture2D::718775109836200666::1795931024::179593
 duo_defend.png::CompressedTexture2D::2989489184681207560::1795931025::1795932187::1::::<><><>0<>0<>51b2e9093b2905f59022a95be948708c<>res://.godot/imported/duo_defend.png-67393451cdfc7dd642c1d4486a1fcc47.ctex::
 flashfield.png::CompressedTexture2D::7678524030987404638::1795931025::1795932187::1::::<><><>0<>0<>d3ee44c445e44d4b4206624e7679ce02<>res://.godot/imported/flashfield.png-297d4c8dda7418a043807e5477aa10b6.ctex::
 razor_strike.png::CompressedTexture2D::5277581289131748866::1795931025::1795932187::1::::<><><>0<>0<>76ce37a64571a43a05d42d8f9f2f7214<>res://.godot/imported/razor_strike.png-d76f384f6a4e6b1fcf1f3d4b6b00b27c.ctex::
-::res://StsGunvoltCopen/images/charui/::1795933505
+::res://StsGunvoltCopen/images/charui/::1795934063
 big_energy.png::CompressedTexture2D::2721562707511827962::1795928707::1795932187::1::::<><><>0<>0<>7265ab7b81326e709a53a96661248752<>res://.godot/imported/big_energy.png-ffbdba9afe388d7eb87e4f199f7c25d8.ctex::
 character_icon_copen_gunvolt.png::CompressedTexture2D::5312968914100034876::1795932890::1795933335::1::::<><><>0<>0<>565c9e0a10c833275353e2e0d611013b<>res://.godot/imported/character_icon_copen_gunvolt.png-056e7fc129840b9944d2dcfe4bda7e44.ctex::
 char_select_copen_gunvolt.png::CompressedTexture2D::2965946456057023718::1795933477::1795933505::1::::<><><>0<>0<>9aa2bc8b4bc9a9e719912ee20e3e2576<>res://.godot/imported/char_select_copen_gunvolt.png-442fca39fcbdb95f59ef052af60ac70d.ctex::
@@ -101,8 +101,8 @@ relics.json::JSON::-1::1795931716::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1795931716::0::1::::<><><>0<>0<><>::
 settings_ui.json::JSON::-1::1795931716::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1795933706::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopen/scenes/::1795933927
-char_select_art_fit.gd::GDScript::1784915142207327024::1795933927::0::1::::<>TextureRect<><>0<>0<><>::
+::res://StsGunvoltCopen/scenes/::1795934063
+char_select_art_fit.gd::GDScript::1784915142207327024::1795934139::0::1::::<>TextureRect<><>0<>0<><>::
 char_select_bg_copen_gunvolt.tscn::PackedScene::-1::1795933927::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/images/cutins/copen_gunvolt.png<>res://StsGunvoltCopen/scenes/char_select_art_fit.gd
 copen_frames.tres::SpriteFrames::-1::1795931592::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/images/sprites/copen_idle.png<>res://StsGunvoltCopen/images/sprites/copen_attack.png<>res://StsGunvoltCopen/images/sprites/copen_cast.png<>res://StsGunvoltCopen/images/sprites/copen_hit.png
 copen_gunvolt_character.tscn::PackedScene::-1::1795931592::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/scenes/copen_frames.tres<>res://StsGunvoltCopen/scenes/gvc_visuals.gd
@@ -112,7 +112,7 @@ gunvolt_frames.tres::SpriteFrames::-1::1795931592::0::1::::<><><>0<>0<><>::res:/
 gvc_visuals.gd::GDScript::5264554097110383897::1795931592::0::1::::<>AnimatedSprite2D<><>0<>0<><>::
 ::res://StsGunvoltCopenCode/::1795932186
 MainFile.cs::CSharpScript::4916967277913671226::1795931651::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Cards/::1795933939
+::res://StsGunvoltCopenCode/Cards/::1795934063
 BullitDash.cs::CSharpScript::153456903950846370::1795933706::0::1::::<><><>0<>0<><>::
 CerberusStrike.cs::CSharpScript::6251785397975582953::1795931401::0::1::::<><><>0<>0<><>::
 CutinTestCards.cs::CSharpScript::5226397805916931197::1795933939::0::1::::<><><>0<>0<><>::
@@ -158,7 +158,7 @@ DuoRunSingleton.cs::CSharpScript::8944297671648834684::1795931651::0::1::::<><><
 ::res://StsGunvoltCopenCode/Visuals/::1795934050
 AnthemMusic.cs::CSharpScript::7912701366650090831::1795931524::0::1::::<><><>0<>0<><>::
 CutinOverlay.cs::CSharpScript::773220792728783205::1795934050::0::1::::<><><>0<>0<><>::
-DuoHpDisplays.cs::CSharpScript::8433060554420325064::1795933939::0::1::::<><><>0<>0<><>::
+DuoHpDisplays.cs::CSharpScript::8433060554420325064::1795934139::0::1::::<><><>0<>0<><>::
 DuoVisuals.cs::CSharpScript::4893307874386624075::1795933706::0::1::::<><><>0<>0<><>::
 GvcUi.cs::CSharpScript::7005751050919592252::1795933027::0::1::::<><><>0<>0<><>::
 RestChat.cs::CSharpScript::5335154520414520922::1795933139::0::1::::<><><>0<>0<><>::

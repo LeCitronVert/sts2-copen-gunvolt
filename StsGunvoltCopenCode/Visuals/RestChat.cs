@@ -7,18 +7,24 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 /// <summary>
 /// The rest site chats played by Talk (<see cref="RestSiteOptions.TalkOption"/>), Gunvolt style (see
-/// dialogues/dialogue_screen_example.png): a geometric backdrop, torn black ink panels, the speaker in a jagged oval at
-/// the top left with their line typed out beside them, the one they talk to dimmed on the right, and a streak of energy
-/// between the two. Each Talk with a character plays their next chat (they loop once all were seen). Click or wait to
-/// close. Local and visual only.
-/// <para>Lines are in characters.json: "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).(fast|full).N.speaker/.line".
-/// Only the Fast Mode chats exist so far: with <see cref="GvcConfig.FastModeDialogues"/> off, the full ones play when
-/// they exist and fall back to the Fast Mode ones otherwise.</para>
+/// dialogues/dialogue_screen_example.png): a geometric backdrop, torn black ink panels, two jagged ovals (top left, and
+/// bottom right mirrored to face it), the one talking lit with their line typed out in their panel, the other dimmed, and a streak of energy between the two. Each Talk with a character plays their next chat (they loop
+/// once all were seen). Click to finish the line, click again for the next one; lines also advance on their own.
+/// Local and visual only.
+/// <para>A chat is a list of lines in characters.json:
+/// "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).(fast|full).N.M.speaker/.line" with M = 1, 2, ... A one-line
+/// chat can drop the M: "...N.speaker/.line". Only the Fast Mode chats exist so far: with
+/// <see cref="GvcConfig.FastModeDialogues"/> off, the full ones play when they exist and fall back to the Fast Mode
+/// ones otherwise.</para>
+/// <para>Slots, for any number of speakers: the first speaker takes the top slot, and the bottom one goes to whoever talks
+/// second (or the speaker's usual partner, <see cref="ListenerOf"/>, in a monologue). People never move once on screen:
+/// the one talking is lit and their line goes in their own panel, the other is dimmed. A newcomer takes the slot of the
+/// one listening.</para>
 /// </summary>
 public static class RestChat
 {
     public const int FastChatCount = 7;
-    private const float AutoCloseSeconds = 7f;
+    private const float AutoAdvanceSeconds = 7f;
     private const float CharactersPerSecond = 45f;
 
     private const string KeyPrefix = "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat";
@@ -26,11 +32,14 @@ public static class RestChat
     private static readonly Color BlueAccent = new("3aa0ff");
     private static readonly Color PinkAccent = new("ff5c9a");
     private static readonly Color Ink = new("07070d");
+    private static readonly Color ListenerTint = new(0.55f, 0.55f, 0.65f);
 
     /// <summary>A portrait: its file, where the face is (fraction of the image) and how much of the image's width the oval shows.</summary>
     private sealed record Portrait(string File, Vector2 Face, float Span, Color Accent);
 
-    private static Portrait PortraitOf(string speaker) => speaker switch
+    private sealed record ChatLine(string Speaker, string Key, string Text);
+
+    private static Portrait PortraitOf(string key) => key switch
     {
         "GUNVOLT" => new Portrait("gv_portrait.png", new Vector2(0.6f, 0.3f), 0.75f, BlueAccent),
         "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.5f, BlueAccent),
@@ -38,8 +47,8 @@ public static class RestChat
         _ => new Portrait("copen_portrait.png", new Vector2(0.43f, 0.33f), 0.5f, PinkAccent),
     };
 
-    /// <summary>Who the speaker is talking to (shown dimmed on the right).</summary>
-    private static string ListenerOf(string speaker) => speaker switch
+    /// <summary>Who a speaker talks to when the chat names no one else.</summary>
+    private static string ListenerOf(string key) => key switch
     {
         "GUNVOLT" or "LOLA" => "COPEN",
         _ => "GUNVOLT", // Copen, Lumen
@@ -49,19 +58,31 @@ public static class RestChat
     {
         var who = member == DuoMember.Gunvolt ? "gunvolt" : "copen";
         var number = talkIndex % FastChatCount + 1;
-        var mode = GvcConfig.FastModeDialogues ? "fast" : "full";
-        var speaker = LocString.GetIfExists("characters", $"{KeyPrefix}.{who}.{mode}.{number}.speaker")
-                      ?? LocString.GetIfExists("characters", $"{KeyPrefix}.{who}.fast.{number}.speaker");
-        var line = LocString.GetIfExists("characters", $"{KeyPrefix}.{who}.{mode}.{number}.line")
-                   ?? LocString.GetIfExists("characters", $"{KeyPrefix}.{who}.fast.{number}.line");
-        if (speaker == null || line == null) return;
-
-        var speakerName = speaker.GetFormattedText();
-        var key = speakerName.ToUpperInvariant();
-        Show(PortraitOf(key), PortraitOf(ListenerOf(key)), speakerName, line.GetFormattedText(), number);
+        var lines = GvcConfig.FastModeDialogues ? [] : LoadChat(who, "full", number);
+        if (lines.Count == 0) lines = LoadChat(who, "fast", number);
+        if (lines.Count == 0) return;
+        Show(lines, number);
     }
 
-    private static void Show(Portrait speaker, Portrait listener, string speakerName, string text, int seed)
+    private static List<ChatLine> LoadChat(string who, string mode, int number)
+    {
+        var lines = new List<ChatLine>();
+        var prefix = $"{KeyPrefix}.{who}.{mode}.{number}";
+        for (var m = 1; TryLoadLine($"{prefix}.{m}") is { } line; m++) lines.Add(line);
+        if (lines.Count == 0 && TryLoadLine(prefix) is { } single) lines.Add(single);
+        return lines;
+    }
+
+    private static ChatLine? TryLoadLine(string key)
+    {
+        var speaker = LocString.GetIfExists("characters", $"{key}.speaker");
+        var line = LocString.GetIfExists("characters", $"{key}.line");
+        if (speaker == null || line == null) return null;
+        var name = speaker.GetFormattedText();
+        return new ChatLine(name, name.ToUpperInvariant(), line.GetFormattedText());
+    }
+
+    private static void Show(List<ChatLine> lines, int seed)
     {
         if (Engine.GetMainLoop() is not SceneTree tree) return;
         var vp = tree.Root.GetVisibleRect().Size;
@@ -123,33 +144,27 @@ public static class RestChat
         root.AddChild(streakGlow);
         root.AddChild(streak);
 
-        // ── Portraits ─────────────────────────────────────────────────────
-        var listenerNode = MakePortrait(listener, new Vector2(vp.X * 0.86f, h * 0.6f), new Vector2(h * 0.25f, h * 0.31f), seed + 2);
-        listenerNode.Modulate = new Color(0.55f, 0.55f, 0.65f);
-        root.AddChild(listenerNode);
-        var speakerNode = MakePortrait(speaker, new Vector2(vp.X * 0.15f, h * 0.3f), new Vector2(h * 0.21f, h * 0.24f), seed + 3);
-        root.AddChild(speakerNode);
+        // ── Portrait slots: 0 = top left, 1 = bottom right (mirrored) ────
+        var slotNodes = new[] { new Node2D(), new Node2D() };
+        root.AddChild(slotNodes[1]);
+        root.AddChild(slotNodes[0]);
+        var slotCenters = new[] { new Vector2(vp.X * 0.15f, h * 0.3f), new Vector2(vp.X * 0.86f, h * 0.6f) };
+        var slotRadii = new[] { new Vector2(h * 0.21f, h * 0.24f), new Vector2(h * 0.25f, h * 0.31f) };
 
-        // ── Name and line, in the top panel, following its slant ─────────
-        var textBox = new Control
-        {
-            Position = new Vector2(vp.X * 0.29f, h * 0.13f),
-            Size = new Vector2(vp.X * 0.56f, h * 0.3f),
-            RotationDegrees = -4f,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
+        // ── Name and line, in the speaker's own panel, following its slant ─
+        var textPositions = new[] { new Vector2(vp.X * 0.29f, h * 0.13f), new Vector2(vp.X * 0.14f, h * 0.63f) };
+        var textSizes = new[] { new Vector2(vp.X * 0.56f, h * 0.3f), new Vector2(vp.X * 0.54f, h * 0.26f) };
+        var textRotations = new[] { -4f, -3f };
+        var textBox = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(textBox);
 
-        var name = GvcUi.MakeLabel(34, speaker.Accent, GvcUi.BoldFont(), 0);
-        name.Text = speakerName;
+        var name = GvcUi.MakeLabel(34, PinkAccent, GvcUi.BoldFont(), 0);
         textBox.AddChild(name);
 
         var body = new RichTextLabel
         {
             BbcodeEnabled = true,
-            Text = text,
             Position = new Vector2(0, 52f),
-            Size = new Vector2(textBox.Size.X, textBox.Size.Y - 52f),
             VisibleRatio = 0f,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
@@ -162,35 +177,129 @@ public static class RestChat
         root.Modulate = new Color(1, 1, 1, 0);
         tree.Root.AddChild(layer);
 
+        // ── Line sequencing ───────────────────────────────────────────────
+        var index = -1;
         var closing = false;
-        var typeTime = Math.Max(0.3f, text.Length / CharactersPerSecond);
+        // Who is in each slot, and which slot talks. People never change slots once on screen: a newcomer takes the
+        // listener's slot.
+        var occupants = new string?[2];
+        var portraits = new Node2D?[2];
+        var active = 0;
+        var textSlot = -1;
         Tween? typing = null;
+        Tween? auto = null;
+
         void Close()
         {
             if (closing || !GodotObject.IsInstanceValid(root)) return;
-            // First click finishes the line, the next one closes
+            closing = true;
+            auto?.Kill();
+            var fade = root.CreateTween();
+            fade.TweenProperty(root, "modulate:a", 0f, 0.2f);
+            fade.TweenCallback(Callable.From(layer.QueueFree));
+        }
+
+        void Place(int slot, string key, int salt)
+        {
+            portraits[slot]?.QueueFree();
+            occupants[slot] = key;
+            var node = MakePortrait(PortraitOf(key), slotCenters[slot], slotRadii[slot], seed + 2 + slot + salt * 7, flip: slot == 1);
+            node.Modulate = new Color(ListenerTint, 0f);
+            slotNodes[slot].AddChild(node);
+            portraits[slot] = node;
+        }
+
+        void ShowLine(int i)
+        {
+            index = i;
+            var line = lines[i];
+            var previous = active;
+            var arrived = -1;
+            if (i == 0)
+            {
+                Place(0, line.Key, i);
+                Place(1, lines.FirstOrDefault(l => l.Key != line.Key)?.Key ?? ListenerOf(line.Key), i);
+                active = 0;
+                arrived = 0;
+            }
+            else if (Array.IndexOf(occupants, line.Key) is var slot and >= 0)
+            {
+                active = slot;
+            }
+            else
+            {
+                active = 1 - active;
+                Place(active, line.Key, i);
+                arrived = active;
+            }
+
+            for (var s = 0; s < 2; s++)
+            {
+                if (portraits[s] is not { } node) continue;
+                var lit = s == active;
+                var tint = lit ? Colors.White : ListenerTint;
+                node.CreateTween().TweenProperty(node, "modulate", tint, 0.2f);
+                if (lit && (s == arrived || s != previous))
+                {
+                    // Pops in when they arrive, a smaller bump when they take the word back
+                    node.Scale = Vector2.One * (s == arrived ? 0.6f : 0.88f);
+                    node.CreateTween().TweenProperty(node, "scale", Vector2.One, 0.5f)
+                        .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+                }
+            }
+
+            if (textSlot != active)
+            {
+                textSlot = active;
+                textBox.Position = textPositions[active];
+                textBox.Size = textSizes[active];
+                textBox.RotationDegrees = textRotations[active];
+                body.Size = new Vector2(textBox.Size.X, textBox.Size.Y - 52f);
+                textBox.Modulate = new Color(1, 1, 1, 0);
+                textBox.CreateTween().TweenProperty(textBox, "modulate:a", 1f, 0.15f);
+            }
+
+            var speakerChanged = i == 0 || active != previous;
+            name.Text = line.Speaker;
+            name.AddThemeColorOverride("font_color", PortraitOf(line.Key).Accent);
+            body.Text = line.Text;
+            body.VisibleRatio = 0f;
+
+            var typeTime = Math.Max(0.3f, line.Text.Length / CharactersPerSecond);
+            typing?.Kill();
+            typing = body.CreateTween();
+            typing.TweenInterval(speakerChanged ? 0.25f : 0.1f);
+            typing.TweenProperty(body, "visible_ratio", 1f, typeTime);
+
+            auto?.Kill();
+            auto = root.CreateTween();
+            auto.TweenInterval(AutoAdvanceSeconds + typeTime);
+            auto.TweenCallback(Callable.From(Advance));
+        }
+
+        void Advance()
+        {
+            if (closing || !GodotObject.IsInstanceValid(root)) return;
+            if (index + 1 < lines.Count) ShowLine(index + 1);
+            else Close();
+        }
+
+        root.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { Pressed: true }) return;
+            // First click finishes the line, the next one moves on
             if (typing != null && typing.IsRunning())
             {
                 typing.Kill();
                 body.VisibleRatio = 1f;
                 return;
             }
-            closing = true;
-            var fade = root.CreateTween();
-            fade.TweenProperty(root, "modulate:a", 0f, 0.2f);
-            fade.TweenCallback(Callable.From(layer.QueueFree));
-        }
-
-        root.GuiInput += input =>
-        {
-            if (input is InputEventMouseButton { Pressed: true }) Close();
+            Advance();
         };
 
-        // Intro: fade in, the speaker's oval pops, the panels slide in from the sides
-        speakerNode.Scale = Vector2.One * 0.6f;
+        // Intro: fade in, the panels slide in from the sides
         var intro = root.CreateTween().SetParallel();
         intro.TweenProperty(root, "modulate:a", 1f, 0.2f);
-        intro.TweenProperty(speakerNode, "scale", Vector2.One, 0.5f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
         topBand.Position = new Vector2(vp.X * 0.2f, 0);
         bottomBand.Position = new Vector2(-vp.X * 0.2f, 0);
         intro.TweenProperty(topBand, "position:x", 0f, 0.3f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
@@ -199,27 +308,19 @@ public static class RestChat
         intro.TweenProperty(streak, "modulate:a", 1f, 0.3f).SetDelay(0.15f);
         intro.TweenProperty(streakGlow, "modulate:a", 1f, 0.3f).SetDelay(0.15f);
 
-        typing = body.CreateTween();
-        typing.TweenInterval(0.25f);
-        typing.TweenProperty(body, "visible_ratio", 1f, typeTime);
-
         // The streak flickers while the chat is open
         var flicker = streak.CreateTween().SetLoops();
         flicker.TweenProperty(streak, "width", h * 0.034f, 0.12f);
         flicker.TweenProperty(streak, "width", h * 0.024f, 0.16f);
 
-        var auto = root.CreateTween();
-        auto.TweenInterval(AutoCloseSeconds + typeTime);
-        auto.TweenCallback(Callable.From(() =>
-        {
-            typing?.Kill();
-            typing = null;
-            Close();
-        }));
+        ShowLine(0);
     }
 
-    /// <summary>A portrait clipped to a jagged oval, with a doubled jagged outline in its accent color.</summary>
-    private static Node2D MakePortrait(Portrait portrait, Vector2 center, Vector2 radius, int seed)
+    /// <summary>
+    /// A portrait clipped to a jagged oval, with a doubled jagged outline in its accent color. <paramref name="flip"/>
+    /// mirrors the picture (not the frame) so the bottom slot faces the speaker.
+    /// </summary>
+    private static Node2D MakePortrait(Portrait portrait, Vector2 center, Vector2 radius, int seed, bool flip)
     {
         var holder = new Node2D { Position = center };
 
@@ -243,7 +344,8 @@ public static class RestChat
                 Texture = texture,
                 Centered = true,
                 Offset = (new Vector2(0.5f, 0.5f) - portrait.Face) * size,
-                Scale = Vector2.One * scale,
+                // A negative X scale mirrors the offset too, so the face stays centered in the oval
+                Scale = new Vector2(flip ? -scale : scale, scale),
             });
         }
 
