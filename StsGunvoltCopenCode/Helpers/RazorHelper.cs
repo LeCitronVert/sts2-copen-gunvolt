@@ -27,7 +27,7 @@ public static class RazorHelper
             .Targeting(target)
             .WithHitFx(hitVfx)
             .Execute(choiceContext);
-        await AfterRazorHits(choiceContext, card, play, attack.Results.SelectMany(hit => hit));
+        await AfterRazorHits(choiceContext, card.Owner.Creature, card, attack.Results.SelectMany(hit => hit), play);
     }
 
     /// <summary>Razor damage to ALL enemies.</summary>
@@ -40,13 +40,21 @@ public static class RazorHelper
             .TargetingAllOpponents(combatState)
             .WithHitFx(hitVfx)
             .Execute(choiceContext);
-        await AfterRazorHits(choiceContext, card, play, attack.Results.SelectMany(hit => hit));
+        await AfterRazorHits(choiceContext, card.Owner.Creature, card, attack.Results.SelectMany(hit => hit), play);
     }
 
-    private static async Task AfterRazorHits(PlayerChoiceContext choiceContext, CardModel card, CardPlay play,
-        IEnumerable<DamageResult> results)
+    /// <summary>Razor damage to ALL enemies from something other than a card play (Image Pulses): unpowered damage.</summary>
+    public static async Task RazorDamageAll(PlayerChoiceContext choiceContext, Creature owner, decimal damage)
     {
-        var owner = card.Owner.Creature;
+        if (owner.CombatState is not { } combatState) return;
+        var results = await CreatureCmd.Damage(choiceContext, combatState.HittableEnemies.ToList(), damage,
+            ValueProp.Unpowered, owner, null, null);
+        await AfterRazorHits(choiceContext, owner, null, results, null);
+    }
+
+    private static async Task AfterRazorHits(PlayerChoiceContext choiceContext, Creature owner, CardModel? card,
+        IEnumerable<DamageResult> results, CardPlay? play)
+    {
         var hits = results.Where(result => result.Receiver.IsEnemy).ToList();
 
         // Break Shift: the Razor Sliced already there turns into additional damage

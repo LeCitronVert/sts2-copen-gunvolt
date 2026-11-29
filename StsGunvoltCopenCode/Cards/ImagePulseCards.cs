@@ -96,38 +96,21 @@ public class IpNull() : ImagePulseCard(1, CardRarity.Common)
     protected override void OnUpgrade() => DynamicVars["HpLoss"].UpgradeValueBy(1M);
 }
 
-/// <summary>Image Pulse: Copen. At the end of your turn, deal 4 (5) damage and apply 4 (5) Razor Sliced to ALL enemies.</summary>
+/// <summary>Image Pulse: Copen. At the end of your turn, deal 4 (5) Razor damage to ALL enemies.</summary>
 public class IpCopenAdeptSlayer() : ImagePulseCard(2, CardRarity.Uncommon)
 {
     public override DuoMember? PulseMember => DuoMember.Copen;
 
-    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<RazorSlicedPower>()];
+    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.Razor)];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(4M, ValueProp.Unpowered),
-        new DynamicVar("Sliced", 4M),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4M, ValueProp.Unpowered)];
 
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
         await PowerCmd.Apply<IpCopenAdeptSlayerPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
 
-    public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
-    {
-        // The stored clone is in no pile, so its own CombatState is null: go through the owner
-        if (Owner.Creature.CombatState is not { } combatState) return;
-        var enemies = combatState.HittableEnemies.ToList();
-        await CreatureCmd.Damage(choiceContext, enemies, DynamicVars.Damage.BaseValue, ValueProp.Unpowered,
-            Owner.Creature, null, null);
-        foreach (var enemy in enemies)
-        {
-            await RazorHelper.ApplyRazorSliced(choiceContext, enemy, DynamicVars["Sliced"].IntValue, Owner.Creature, null);
-        }
-    }
+    // The stored clone is in no pile, so its own CombatState is null: RazorDamageAll goes through the owner
+    public override Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
+        RazorHelper.RazorDamageAll(choiceContext, Owner.Creature, DynamicVars.Damage.BaseValue);
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(1M);
-        DynamicVars["Sliced"].UpgradeValueBy(1M);
-    }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1M);
 }

@@ -18,8 +18,8 @@ public enum CutinMode
 public class GvcConfig : SimpleModConfig
 {
     [ConfigSection("CutinSection")]
-    public static CutinMode CutinMode { get; set; } = CutinMode.Always;
+    public static CutinMode CutinMode { get; set; } = CutinMode.Cinematic;
 
     [ConfigSection("DialogueSection")]
-    public static bool FastModeDialogues { get; set; } = true;
+    public static bool FastModeDialogues { get; set; } = false;
 }

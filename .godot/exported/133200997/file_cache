@@ -1,6 +1,8 @@
 res://StsGunvoltCopen/scenes/char_select_bg_copen_gunvolt.tscn::7f3fce479e0e06683933945e5b01fda5::1795933927::res://.godot/exported/133200997/export-3adc56b17c818b6f8f017ebb48d21c16-char_select_bg_copen_gunvolt.scn
-res://StsGunvoltCopen/scenes/copen_frames.tres::3029bc7816a51782197f0d5f71bdc008::1795931592::res://.godot/exported/133200997/export-f0c69648df426463d97da73fd79d8c20-copen_frames.res
+res://StsGunvoltCopen/scenes/copen_frames.tres::a55e62a62c0ae0386ed6927fa233e115::1795965125::res://.godot/exported/133200997/export-f0c69648df426463d97da73fd79d8c20-copen_frames.res
 res://StsGunvoltCopen/scenes/copen_gunvolt_character.tscn::6b2e4bd26e5073bfc2081d37d028a964::1795931592::res://.godot/exported/133200997/export-231a931c971aab785ebcb3860a5d3cb3-copen_gunvolt_character.scn
 res://StsGunvoltCopen/scenes/copen_gunvolt_merchant.tscn::9760c91faf96432bd21e29cfdd9d4858::1795932074::res://.godot/exported/133200997/export-0e4227ab8fb09a1f8d048ca5d17d7b69-copen_gunvolt_merchant.scn
 res://StsGunvoltCopen/scenes/copen_gunvolt_rest.tscn::93a72dddd1d47e9831dfe30370daec6b::1795932074::res://.godot/exported/133200997/export-a8de98399872d7288a6e369887ea6cbd-copen_gunvolt_rest.scn
-res://StsGunvoltCopen/scenes/gunvolt_frames.tres::e89eb6badfb8d94fd1b1ae196c5df5f1::1795931592::res://.godot/exported/133200997/export-9ae741ef6d418a7c04c55ac52a7c9b4f-gunvolt_frames.res
+res://StsGunvoltCopen/scenes/gunvolt_frames.tres::f707c39c052cfae0ff9f11a6ab405b62::1795965125::res://.godot/exported/133200997/export-9ae741ef6d418a7c04c55ac52a7c9b4f-gunvolt_frames.res
+res://StsGunvoltCopen/scenes/anthem_particles.tscn::099ef275d0b67373d5e023b32b01a7cb::1795964442::res://.godot/exported/133200997/export-fe91c2c3afd4dd5cbbf8e61b49799622-anthem_particles.scn
+res://StsGunvoltCopen/scenes/ko_bubbles.tscn::2f9a937283afd8e173ac484d7f432269::1795964442::res://.godot/exported/133200997/export-cbf9a9f31ed88f681a68df38857aaa46-ko_bubbles.scn

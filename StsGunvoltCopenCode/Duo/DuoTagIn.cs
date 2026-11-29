@@ -20,12 +20,15 @@ public interface IDuoSharedPower;
 /// the incoming character's come back. Anthem is lost on Tag out.</item>
 /// <item>Block, debuffs and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
 /// </list>
-/// KO: when the Tagged-In character would die, Anthem may revive them (10% per Talk with them), else the partner
+/// KO: when the Tagged-In character would die, they're knocked out (<see cref="DuoKoFx"/>), then Anthem may revive them (10% per Talk with them), else the partner
 /// Tags-In immediately if alive, else the run ends.
 /// </summary>
 public static class DuoTagIn
 {
     public const decimal AnthemChancePerTalk = 0.1m;
+
+    /// <summary>Seconds of silence between the KO and Anthem's song.</summary>
+    private const float AnthemSilence = 2f;
 
     /// <summary>Raised after every Tag-In, for visuals.</summary>
     public static event Action<Player>? Swapped;
@@ -141,9 +144,13 @@ public static class DuoTagIn
         {
             case DeathOutcome.Anthem:
             {
+                // The KO plays as if it were the end, then nothing for a moment, then the song
                 var member = DuoSave.Active(player);
+                await DuoKoFx.PlayKo(player.Creature);
+                await Cmd.Wait(AnthemSilence, ignoreCombatEnd: true);
                 AnthemStarted?.Invoke(player, member);
                 await CutinOverlay.PlayAnthem(member);
+                DuoKoFx.Restore(player.Creature);
                 await CreatureCmd.Heal(player.Creature, 1m);
                 await PowerCmd.Apply<AnthemPower>(new ThrowingPlayerChoiceContext(), player.Creature,
                     AnthemPower.Turns, player.Creature, null);
@@ -151,6 +158,7 @@ public static class DuoTagIn
             }
             case DeathOutcome.PartnerTagsIn:
                 // The KO'd character goes aside with 0 HP
+                await DuoKoFx.PlayKo(player.Creature);
                 Swap(player);
                 await Cmd.CustomScaledWait(0.2f, 0.4f);
                 break;

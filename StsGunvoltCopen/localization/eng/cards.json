@@ -22,7 +22,7 @@
   "STSGUNVOLTCOPEN-IP_NULL.title": "IP: Null",
   "STSGUNVOLTCOPEN-IP_NULL.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nAt the end of your turn, enemies with [gold]Razor Sliced[/gold] lose {HpLoss:diff()} HP.",
   "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER.title": "IP: Copen, Adept Slayer",
-  "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nAt the end of your turn, deal {Damage:diff()} damage and apply {Sliced:diff()} [gold]Razor Sliced[/gold] to ALL enemies.",
+  "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nAt the end of your turn, deal {Damage:diff()} [gold]Razor[/gold] damage to ALL enemies.",
   "STSGUNVOLTCOPEN-COPEN_LV_PLUS1.title": "Copen Lv.+1",
   "STSGUNVOLTCOPEN-COPEN_LV_PLUS3.title": "Copen Lv.+3",
   "STSGUNVOLTCOPEN-COPEN_LV_PLUS5.title": "Copen Lv.+5",

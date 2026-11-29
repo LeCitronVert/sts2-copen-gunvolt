@@ -45,6 +45,7 @@ public static class DuoVisualsPatch
 /// <item>Both gauges show an info hover tip with their current values.</item>
 /// <item>The partner's head and HP under the health bar ("KO" when knocked out), the Tagged-In one's head next to the
 /// health bar.</item>
+/// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
 /// Copen's Anthem plays. Lumen hovers behind the duo only while Gunvolt is Tagged-In (fully visible during his Anthem).</item>
 /// </list>
@@ -77,6 +78,8 @@ public static class DuoVisuals
         var bounds = visuals.Bounds.GetRect();
         var hud = new Node2D { Name = "GvcDuoHud", ZIndex = 5 };
         visuals.AddChild(hud);
+
+        AnthemAuraFx.Attach(node);
 
         var stateDisplay = node.GetNodeOrNull<NCreatureStateDisplay>("%HealthBar");
         var ui = new DuoHud(player, creature, visuals, hud, bounds, stateDisplay);
@@ -358,6 +361,7 @@ public static class DuoVisuals
             if (_visuals.GetCurrentBody() is not AnimatedSprite2D body) return;
             var path = member == DuoMember.Gunvolt ? GunvoltFrames : CopenFrames;
             if (!ResourceLoader.Exists(path)) return;
+            DuoKoFx.Reset(body);
             body.SpriteFrames = ResourceLoader.Load<SpriteFrames>(path);
             body.FlipH = member == DuoMember.Copen; // Copen's sprites face left
             body.Play("idle");
