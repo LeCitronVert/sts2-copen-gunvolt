@@ -1,4 +1,5 @@
 using BaseLib.Abstracts;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -43,9 +44,12 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
             EpKudos.GainKudos(applierPlayer, EpKudos.KudosPerDebuff);
         }
 
+        // Razor Sliced / Tag applied: that enemy's stacks don't decay this turn
+        if (power is IDecayingEnemyPower decaying && power.Owner.IsEnemy) decaying.AppliedThisTurn = true;
+
         // Buff gained (Tag-In moving buffs around doesn't count)
         if (power.Owner.Player is { } owner && power.Owner == owner.Creature && power.Type == PowerType.Buff
-            && power is not IDuoSharedPower && !EpKudos.Get(owner).Swapping)
+            && power is not INoKudosPower && !EpKudos.Get(owner).Swapping)
         {
             EpKudos.GainKudos(owner, EpKudos.KudosPerBuff);
         }
@@ -71,15 +75,47 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
 
     // ── Tags ─────────────────────────────────────────────────────────────────
 
-    /// <summary>Oversurge Attacks and Skills consume every Tag on the enemies before their effect.</summary>
+    /// <summary>
+    /// Oversurge Attacks and Skills consume every Tag on the enemies before their effect (not with Angelic Adept).
+    /// </summary>
     public override async Task BeforeCardPlayed(CardPlay cardPlay)
     {
         if (cardPlay.Card is not GvcCard { IsOversurge: true } card) return;
         if (card.Type is not (CardType.Attack or CardType.Skill) || card.CombatState is not { } combatState) return;
+        if (card.Owner.Creature.HasPower<AngelicAdeptPower>()) return;
 
         foreach (var enemy in combatState.Enemies.ToList())
         {
             if (enemy.GetPower<TagPower>() is { } tags) await PowerCmd.Remove(tags);
+        }
+    }
+
+    // ── Razor Sliced / Tag decay ─────────────────────────────────────────────
+
+    /// <summary>
+    /// Start of the enemy's turn: an enemy that got neither Razor Sliced nor Tag during the player's turn loses 1 of
+    /// each (Break Shift: all of its Razor Sliced).
+    /// </summary>
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side,
+        IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (side != CombatSide.Enemy) return;
+        var breakShift = combatState.Players.Any(p => p.Creature.HasPower<BreakShiftPower>());
+        foreach (var enemy in combatState.Enemies.ToList())
+        {
+            var sliced = enemy.GetPower<RazorSlicedPower>();
+            var tags = enemy.GetPower<TagPower>();
+            var refreshed = sliced is { AppliedThisTurn: true } || tags is { AppliedThisTurn: true };
+            if (sliced != null) sliced.AppliedThisTurn = false;
+            if (tags != null) tags.AppliedThisTurn = false;
+            if (refreshed || enemy.IsDead) continue;
+
+            if (sliced != null)
+            {
+                if (breakShift) await PowerCmd.Remove(sliced);
+                else await PowerCmd.Decrement(sliced);
+            }
+            if (tags != null) await PowerCmd.Decrement(tags);
         }
     }
 }

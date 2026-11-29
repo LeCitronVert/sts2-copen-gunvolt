@@ -289,12 +289,14 @@ public static class DuoVisuals
             if (active != _shown || swapped) ShowCharacter(active, flash: swapped);
 
             // Kudos
+            // Kudos (Gunvolt's own while he gathers them with Sprinting Through Darkness)
             var state = EpKudos.Get(_player);
-            _kudosLabel.Text = $"KUDOS {state.Kudos}";
-            var left = EpKudos.KudosHitsAllowed - state.KudosHits;
+            var gathering = EpKudos.GunvoltGathers(_player);
+            _kudosLabel.Text = gathering ? $"KUDOS {state.Kudos} (+{state.GunvoltKudos})" : $"KUDOS {state.Kudos}";
+            var left = EpKudos.KudosHitsAllowed - (gathering ? state.GunvoltKudosHits : state.KudosHits);
             var squareColor = left switch { >= 3 => KudosFull, 2 => EpMid, _ => EpLow };
             for (var i = 0; i < _kudosSquares.Length; i++) _kudosSquares[i].Color = i < left ? squareColor : Empty;
-            _kudosRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Copen ? 1f : InactiveAlpha);
+            _kudosRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Copen || gathering ? 1f : InactiveAlpha);
 
             // EP
             var overheated = EpKudos.IsOverheated(_player);

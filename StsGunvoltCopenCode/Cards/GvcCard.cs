@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using StsGunvoltCopen.StsGunvoltCopenCode.Character;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
@@ -26,7 +27,10 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <item><see cref="ApexRequirement"/> ("ApeX X:", from the "Apex" dynamic var): unplayable with fewer Kudos.</item>
 /// <item><see cref="IsOversurge"/>: upgradable any number of times (named "Name Lv.X"), one copy per deck (another copy
 /// upgrades this one instead), Gunvolt's skill cut-in when played, and consumes every Tag.</item>
+/// <item><see cref="IsExSkill"/>: same upgrade and one-copy rules, Exhausts, consumes every Kudos after its effect, and
+/// plays Copen's cut-in when played with Kudos.</item>
 /// </list>
+/// ApeX cards play Copen's cut-in only at max Kudos or when the hit looks lethal.
 /// </summary>
 [Pool(typeof(CopenGunvoltCardPool))]
 public abstract class GvcCard(int cost, CardType type, CardRarity rarity, TargetType target) :
@@ -39,9 +43,12 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     public const int MaxOversurgeLevel = 99;
 
     // ── Image paths ──────────────────────────────────────────────────────────
-    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath();
-    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
-    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
+    /// <summary>File name (no extension) of the card's art in card_portraits/ (defaults to its ID).</summary>
+    protected virtual string ImageName => Id.Entry.RemovePrefix().ToLowerInvariant();
+
+    public override string CustomPortraitPath => $"{ImageName}.png".BigCardImagePath();
+    public override string PortraitPath => $"{ImageName}.png".CardImagePath();
+    public override string BetaPortraitPath => $"beta/{ImageName}.png".CardImagePath();
 
     // ── Mechanics ────────────────────────────────────────────────────────────
 
@@ -50,14 +57,52 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
 
     public virtual bool IsOversurge => false;
 
+    /// <summary>EX Skill: upgradable any number of times, one copy per deck, Exhausts, consumes all Kudos.</summary>
+    public virtual bool IsExSkill => false;
+
+    /// <summary>Oversurge and EX Skill cards: any number of upgrades, one copy per deck.</summary>
+    public bool IsSingleCopy => IsOversurge || IsExSkill;
+
+    /// <summary>False for cards whose upgrade the sheet doesn't give: they can't be upgraded.</summary>
+    protected virtual bool HasUpgrade => true;
+
     /// <summary>
-    /// Whose skill cut-in plays with this card, if any: Gunvolt's for Oversurge cards, Copen's for ApeX cards.
-    /// Cards can opt out (Flashfield, Bullit Dash).
+    /// Whose skill cut-in plays with this card, if any: Gunvolt's for Oversurge cards, Copen's for ApeX and EX Skill
+    /// cards. Cards can opt out (Flashfield, Bullit Dash).
     /// </summary>
     public virtual DuoMember? CutinMember =>
         IsOversurge ? DuoMember.Gunvolt
-        : CanonicalVars.Any(v => v.Name == ApexVar) ? DuoMember.Copen
+        : IsExSkill || CanonicalVars.Any(v => v.Name == ApexVar) ? DuoMember.Copen
         : null;
+
+    /// <summary>
+    /// Whether the cut-in plays for this play (after Tag-In and EP payment). Oversurge: always. EX Skill: only when
+    /// played with Kudos. ApeX: only at max Kudos, or when the hit looks lethal.
+    /// </summary>
+    protected virtual bool ShouldPlayCutin(CardPlay play)
+    {
+        if (IsOversurge) return true;
+        var kudos = EpKudos.Get(Owner);
+        if (IsExSkill) return kudos.Kudos > 0;
+        return kudos.Kudos >= kudos.MaxKudos || LooksLethal(play);
+    }
+
+    /// <summary>
+    /// Rough guess of whether this card's damage kills a target (base damage + Strength against HP + Block). Only
+    /// decides whether a cut-in plays.
+    /// </summary>
+    protected virtual bool LooksLethal(CardPlay play)
+    {
+        if (!DynamicVars.TryGetValue("Damage", out var damageVar) || CombatState is not { } combatState) return false;
+        var damage = damageVar.BaseValue + (Owner.Creature.GetPower<StrengthPower>()?.Amount ?? 0);
+        var targets = TargetType == TargetType.AllEnemies
+            ? combatState.HittableEnemies
+            : play.Target is { } target ? [target] : [];
+        return targets.Any(t => t.CurrentHp + t.Block <= damage);
+    }
+
+    /// <summary>The highest ApeX this card shows, for max Kudos (the requirement, or a bonus threshold).</summary>
+    public virtual int HighestApex => ApexRequirement;
 
     /// <summary>Plays the cut-in whatever the cut-in setting (test cards).</summary>
     public virtual bool ForceCutin => false;
@@ -78,6 +123,11 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         {
             var keywords = CardKeywords.ToList();
             if (IsOversurge) keywords.Add(GvcKeywords.Oversurge);
+            if (IsExSkill)
+            {
+                keywords.Add(GvcKeywords.ExSkill);
+                keywords.Add(CardKeyword.Exhaust);
+            }
             if (TagsIn != null) keywords.Add(GvcKeywords.TagIn);
             if (CanonicalVars.Any(v => v.Name == EpVar)) keywords.Add(GvcKeywords.Ep);
             if (CanonicalVars.Any(v => v.Name == ApexVar)) keywords.Add(GvcKeywords.Apex);
@@ -98,7 +148,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         }
     }
 
-    public override int MaxUpgradeLevel => IsOversurge ? MaxOversurgeLevel : 1;
+    public override int MaxUpgradeLevel => IsSingleCopy ? MaxOversurgeLevel : HasUpgrade ? 1 : 0;
 
     /// <summary>Oversurge cards show "Name Lv.X" instead of "Name+X" (base = Lv.1).</summary>
     public override string Title => IsOversurge && IsUpgraded
@@ -112,7 +162,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
             if (CombatState == null) return true;
             if (TagsIn is { } member && !DuoTagIn.CanTagIn(Owner, member)) return false;
             if (EpCost > 0 && EpKudos.IsOverheated(Owner)) return false;
-            if (ApexRequirement > 0 && !EpKudos.HasKudos(Owner, ApexRequirement)) return false;
+            if (ApexRequirement > 0 && EpKudos.KudosAfterTagIn(Owner, TagsIn) < ApexRequirement) return false;
             return true;
         }
     }
@@ -123,20 +173,25 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
 
         var overheatTurns = EpKudos.PayEp(Owner, EpCost);
 
-        if (CutinMember is { } cutin) await CutinOverlay.PlaySkill(this, cutin, CutinSkillName ?? TitleLocString.GetFormattedText(), ForceCutin);
+        if (CutinMember is { } cutin && (ForceCutin || ShouldPlayCutin(play)))
+        {
+            await CutinOverlay.PlaySkill(this, cutin, CutinSkillName ?? TitleLocString.GetFormattedText(), ForceCutin);
+        }
 
         await OnPlayEffect(choiceContext, play);
+
+        if (IsExSkill) EpKudos.SpendAllKudos(Owner);
 
         await EpKudos.EnterOverheat(choiceContext, Owner, overheatTurns);
     }
 
     protected abstract Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play);
 
-    // ── Oversurge: one copy per deck ─────────────────────────────────────────
+    // ── Oversurge / EX Skill: one copy per deck ──────────────────────────────
 
     public override bool ShouldAddToDeck(CardModel card)
     {
-        if (!IsOversurge || card == this || card.Id != Id || card.Owner != Owner) return true;
+        if (!IsSingleCopy || card == this || card.Id != Id || card.Owner != Owner) return true;
         return Pile?.Type != PileType.Deck;
     }
 

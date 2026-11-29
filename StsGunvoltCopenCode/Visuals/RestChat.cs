@@ -1,5 +1,9 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Config;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 
@@ -8,14 +12,17 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// The rest site chats played by Talk (<see cref="RestSiteOptions.TalkOption"/>), Gunvolt style (see
 /// dialogues/dialogue_screen_example.png): a geometric backdrop, torn black ink panels, two jagged ovals (top left, and
-/// bottom right mirrored to face it), the one talking lit with their line typed out in their panel, the other dimmed, and a streak of energy between the two. Each Talk with a character plays their next chat (they loop
-/// once all were seen). Click to finish the line, click again for the next one; lines also advance on their own.
-/// Local and visual only.
-/// <para>A chat is a list of lines in characters.json:
-/// "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).(fast|full).N.M.speaker/.line" with M = 1, 2, ... A one-line
-/// chat can drop the M: "...N.speaker/.line". Only the Fast Mode chats exist so far: with
-/// <see cref="GvcConfig.FastModeDialogues"/> off, the full ones play when they exist and fall back to the Fast Mode
-/// ones otherwise.</para>
+/// bottom right mirrored to face it), the one talking lit with their line typed out in their panel, the other dimmed,
+/// and a streak of energy between the two. Click to finish the line, click again for the next one; lines also advance
+/// on their own. Local and visual only.
+/// <para>Which chat plays (<see cref="RestConversations"/>):
+/// <list type="bullet">
+/// <item>"Fast mode rest site chats" on: one short line, in order, looping forever (the Multiplayer ones in
+/// multiplayer). Keys: "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).(fast|multi).N.speaker/.line".</item>
+/// <item>Off: a full conversation the player hasn't seen yet, the ones whose condition holds first. Keys:
+/// "...restChat.(copen|gunvolt).full.(id).M.speaker/.line", plus optional ".portrait" (portrait key, e.g. LOLA_IDOL),
+/// ".shadow" (shown as a silhouette, named "???") and ".card" (shows that card instead of a line).</item>
+/// </list></para>
 /// <para>Slots, for any number of speakers: the first speaker takes the top slot, and the bottom one goes to whoever talks
 /// second (or the speaker's usual partner, <see cref="ListenerOf"/>, in a monologue). People never move once on screen:
 /// the one talking is lit and their line goes in their own panel, the other is dimmed. A newcomer takes the slot of the
@@ -23,51 +30,73 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// </summary>
 public static class RestChat
 {
-    public const int FastChatCount = 7;
     private const float AutoAdvanceSeconds = 7f;
     private const float CharactersPerSecond = 45f;
 
-    private const string KeyPrefix = "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat";
+    public const string KeyPrefix = "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat";
 
     private static readonly Color BlueAccent = new("3aa0ff");
     private static readonly Color PinkAccent = new("ff5c9a");
     private static readonly Color Ink = new("07070d");
     private static readonly Color ListenerTint = new(0.55f, 0.55f, 0.65f);
+    private static readonly Color ShadowTint = new(0.06f, 0.06f, 0.1f);
 
     /// <summary>A portrait: its file, where the face is (fraction of the image) and how much of the image's width the oval shows.</summary>
     private sealed record Portrait(string File, Vector2 Face, float Span, Color Accent);
 
-    private sealed record ChatLine(string Speaker, string Key, string Text);
+    /// <summary>One line. <paramref name="Card"/>: a card ID to show instead of a line ("Game" lines).</summary>
+    private sealed record ChatLine(string Speaker, string Key, string Text, bool Shadow, string? Card);
 
     private static Portrait PortraitOf(string key) => key switch
     {
         "GUNVOLT" => new Portrait("gv_portrait.png", new Vector2(0.6f, 0.3f), 0.75f, BlueAccent),
         "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.5f, BlueAccent),
         "LOLA" => new Portrait("lola_portrait.png", new Vector2(0.23f, 0.46f), 0.42f, PinkAccent),
+        "LOLA_IDOL" => new Portrait("lola_idol_portrait.png", new Vector2(0.5f, 0.3f), 0.5f, PinkAccent),
         _ => new Portrait("copen_portrait.png", new Vector2(0.43f, 0.33f), 0.5f, PinkAccent),
     };
 
     /// <summary>Who a speaker talks to when the chat names no one else.</summary>
     private static string ListenerOf(string key) => key switch
     {
-        "GUNVOLT" or "LOLA" => "COPEN",
+        "GUNVOLT" or "LOLA" or "LOLA_IDOL" => "COPEN",
         _ => "GUNVOLT", // Copen, Lumen
     };
 
-    public static void Play(DuoMember member, int talkIndex)
+    public static void Play(Player player, DuoMember member, int talkIndex)
     {
         var who = member == DuoMember.Gunvolt ? "gunvolt" : "copen";
-        var number = talkIndex % FastChatCount + 1;
-        var lines = GvcConfig.FastModeDialogues ? [] : LoadChat(who, "full", number);
-        if (lines.Count == 0) lines = LoadChat(who, "fast", number);
+        List<ChatLine> lines = [];
+        var seed = talkIndex + 1;
+        if (!GvcConfig.FastModeDialogues && RestConversations.Pick(player, member) is { } id)
+        {
+            lines = LoadChat($"{KeyPrefix}.{who}.full.{id}");
+            if (lines.Count > 0) RestConversations.MarkSeen(member, id);
+            seed = id.GetHashCode() & 0xffff;
+        }
+        if (lines.Count == 0)
+        {
+            // Short lines, looping: the multiplayer ones in multiplayer
+            var pool = player.RunState.Players.Count > 1 ? "multi" : "fast";
+            var count = CountShortLines(who, pool);
+            if (count == 0 && pool == "multi") count = CountShortLines(who, pool = "fast");
+            if (count == 0) return;
+            lines = LoadChat($"{KeyPrefix}.{who}.{pool}.{talkIndex % count + 1}");
+        }
         if (lines.Count == 0) return;
-        Show(lines, number);
+        Show(lines, seed);
     }
 
-    private static List<ChatLine> LoadChat(string who, string mode, int number)
+    private static int CountShortLines(string who, string pool)
+    {
+        var n = 0;
+        while (LocString.Exists("characters", $"{KeyPrefix}.{who}.{pool}.{n + 1}.line")) n++;
+        return n;
+    }
+
+    private static List<ChatLine> LoadChat(string prefix)
     {
         var lines = new List<ChatLine>();
-        var prefix = $"{KeyPrefix}.{who}.{mode}.{number}";
         for (var m = 1; TryLoadLine($"{prefix}.{m}") is { } line; m++) lines.Add(line);
         if (lines.Count == 0 && TryLoadLine(prefix) is { } single) lines.Add(single);
         return lines;
@@ -77,9 +106,12 @@ public static class RestChat
     {
         var speaker = LocString.GetIfExists("characters", $"{key}.speaker");
         var line = LocString.GetIfExists("characters", $"{key}.line");
-        if (speaker == null || line == null) return null;
+        var card = LocString.GetIfExists("characters", $"{key}.card")?.GetFormattedText();
+        if (speaker == null || (line == null && card == null)) return null;
         var name = speaker.GetFormattedText();
-        return new ChatLine(name, name.ToUpperInvariant(), line.GetFormattedText());
+        var portrait = LocString.GetIfExists("characters", $"{key}.portrait")?.GetFormattedText() ?? name.ToUpperInvariant();
+        var shadow = LocString.Exists("characters", $"{key}.shadow");
+        return new ChatLine(shadow ? "???" : name, portrait, line?.GetFormattedText() ?? "", shadow, card);
     }
 
     private static void Show(List<ChatLine> lines, int seed)
@@ -184,6 +216,8 @@ public static class RestChat
         // listener's slot.
         var occupants = new string?[2];
         var portraits = new Node2D?[2];
+        var shadowed = new bool[2];
+        Control? shownCard = null;
         var active = 0;
         var textSlot = -1;
         Tween? typing = null;
@@ -213,6 +247,13 @@ public static class RestChat
         {
             index = i;
             var line = lines[i];
+            if (shownCard != null && GodotObject.IsInstanceValid(shownCard)) shownCard.QueueFree();
+            shownCard = null;
+            if (line.Card != null)
+            {
+                ShowCardLine(line.Card);
+                return;
+            }
             var previous = active;
             var arrived = -1;
             if (i == 0)
@@ -233,11 +274,12 @@ public static class RestChat
                 arrived = active;
             }
 
+            shadowed[active] = line.Shadow;
             for (var s = 0; s < 2; s++)
             {
                 if (portraits[s] is not { } node) continue;
                 var lit = s == active;
-                var tint = lit ? Colors.White : ListenerTint;
+                var tint = shadowed[s] ? ShadowTint : lit ? Colors.White : ListenerTint;
                 node.CreateTween().TweenProperty(node, "modulate", tint, 0.2f);
                 if (lit && (s == arrived || s != previous))
                 {
@@ -274,6 +316,30 @@ public static class RestChat
             auto?.Kill();
             auto = root.CreateTween();
             auto.TweenInterval(AutoAdvanceSeconds + typeTime);
+            auto.TweenCallback(Callable.From(Advance));
+        }
+
+        // A "Game" line: the card pops up in the middle, everyone dimmed, no text
+        void ShowCardLine(string cardId)
+        {
+            for (var s = 0; s < 2; s++)
+            {
+                if (portraits[s] is { } node) node.CreateTween().TweenProperty(node, "modulate", ListenerTint, 0.2f);
+            }
+            textBox.Modulate = new Color(1, 1, 1, 0);
+            textSlot = -1;
+            typing?.Kill();
+            shownCard = MakeCard(cardId, vp);
+            if (shownCard != null)
+            {
+                root.AddChild(shownCard);
+                shownCard.Scale = Vector2.One * 0.2f;
+                shownCard.CreateTween().TweenProperty(shownCard, "scale", Vector2.One, 0.35f)
+                    .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            }
+            auto?.Kill();
+            auto = root.CreateTween();
+            auto.TweenInterval(AutoAdvanceSeconds);
             auto.TweenCallback(Callable.From(Advance));
         }
 
@@ -314,6 +380,30 @@ public static class RestChat
         flicker.TweenProperty(streak, "width", h * 0.024f, 0.16f);
 
         ShowLine(0);
+    }
+
+    /// <summary>The card with that ID (e.g. "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER"), centered on screen.</summary>
+    private static Control? MakeCard(string cardId, Vector2 vp)
+    {
+        try
+        {
+            var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == cardId);
+            if (model == null || NCard.Create(model) is not { } card) return null;
+            var holder = new Control
+            {
+                Position = vp / 2f,
+                PivotOffset = Vector2.Zero,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            holder.AddChild(card);
+            card.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
+            return holder;
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Rest chat card failed: {e}");
+            return null;
+        }
     }
 
     /// <summary>

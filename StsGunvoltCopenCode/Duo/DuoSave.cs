@@ -37,6 +37,21 @@ public static class DuoSave
     /// <summary>Times "Talk (Copen)" was picked at rest sites: +50 starting/max Kudos and +10% Anthem chance each.</summary>
     public static readonly SavedSpireField<Player, int> TalkCopen = new(() => 0, "GvcTalkCopen");
 
+    /// <summary>Copen's permanent damage bonus in % (Copen Lv. cards). Saved for any character that gets them.</summary>
+    public static readonly SavedSpireField<Player, int> CopenLevelBonus = new(() => 0, "GvcCopenLevelBonus");
+
+    /// <summary>Gunvolt's permanent damage bonus in % (Gunvolt Lv. cards).</summary>
+    public static readonly SavedSpireField<Player, int> GunvoltLevelBonus = new(() => 0, "GvcGunvoltLevelBonus");
+
+    public static int LevelBonus(Player player, DuoMember member) =>
+        member == DuoMember.Copen ? CopenLevelBonus[player] : GunvoltLevelBonus[player];
+
+    public static void AddLevelBonus(Player player, DuoMember member, int percent)
+    {
+        if (member == DuoMember.Copen) CopenLevelBonus[player] += percent;
+        else GunvoltLevelBonus[player] += percent;
+    }
+
     public static bool IsDuo(Player? player) => player?.Character is CopenGunvolt;
 
     public static DuoMember Active(Player player) => GunvoltActive[player] ? DuoMember.Gunvolt : DuoMember.Copen;

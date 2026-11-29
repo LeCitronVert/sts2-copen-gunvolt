@@ -23,6 +23,12 @@ public sealed class DuoCombatState
     /// <summary>Unblocked attack hits taken since Kudos were last lost (3 = Kudos lost).</summary>
     public int KudosHits;
 
+    /// <summary>Kudos Gunvolt gathered for Copen (Sprinting Through Darkness), given to him on the next Tag-In.</summary>
+    public int GunvoltKudos;
+
+    /// <summary>Unblocked attack hits Gunvolt took since his Kudos were last lost or given (Sprinting Through Darkness).</summary>
+    public int GunvoltKudosHits;
+
     /// <summary>The partner's buffs while they're Tagged out, as the same power instances.</summary>
     public readonly List<PowerModel> PartnerBuffs = new();
 
@@ -41,6 +47,8 @@ public sealed class DuoCombatState
 /// full again. Other characters always have enough EP but Overheat for 1 turn per <see cref="EpPerTurn"/> EP used.</item>
 /// <item>Kudos: +<see cref="KudosPerDamage"/> per unblocked damage dealt, +<see cref="KudosPerDebuff"/> per debuff
 /// applied to an enemy, +<see cref="KudosPerBuff"/> per buff gained. All lost on the 3rd unblocked attack hit taken.
+/// For the duo, only Copen gains them; with Sprinting Through Darkness, Gunvolt gathers his own (with his own hit count)
+/// and gives them to Copen when Copen Tags-In.
 /// "ApeX X:" cards need X Kudos and don't spend them. Max = the higher of (Act number) x 300 and the highest ApeX
 /// in the deck.</item>
 /// </list>
@@ -92,7 +100,7 @@ public static class EpKudos
     public static int ComputeMaxKudos(Player player)
     {
         var fromAct = (player.RunState.CurrentActIndex + 1) * MaxKudosPerAct + TalkCopenKudos * DuoSave.TalkCopen[player];
-        var fromDeck = player.Deck.Cards.OfType<GvcCard>().Select(c => c.ApexRequirement).DefaultIfEmpty(0).Max();
+        var fromDeck = player.Deck.Cards.OfType<GvcCard>().Select(c => c.HighestApex).DefaultIfEmpty(0).Max();
         return Math.Max(fromAct, fromDeck);
     }
 
@@ -160,28 +168,87 @@ public static class EpKudos
 
     // ── Kudos ────────────────────────────────────────────────────────────────
 
+    /// <summary>Whether Gunvolt is Tagged-In and gathering Kudos for Copen (Sprinting Through Darkness).</summary>
+    public static bool GunvoltGathers(Player player) =>
+        DuoSave.IsDuo(player) && DuoSave.Active(player) == DuoMember.Gunvolt
+        && player.Creature.HasPower<SprintingThroughDarknessPower>();
+
     public static void GainKudos(Player player, int amount)
     {
         if (amount <= 0) return;
         var state = Get(player);
-        state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
-        NotifyChanged(player);
-    }
-
-    /// <summary>An unblocked attack hit: the 3rd one loses all Kudos.</summary>
-    public static void TakeKudosHit(Player player)
-    {
-        var state = Get(player);
-        state.KudosHits++;
-        if (state.KudosHits >= KudosHitsAllowed)
+        if (GunvoltGathers(player))
         {
-            state.Kudos = 0;
-            state.KudosHits = 0;
+            state.GunvoltKudos = Math.Min(state.MaxKudos, state.GunvoltKudos + amount);
+        }
+        else if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen)
+        {
+            state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
+        }
+        else
+        {
+            return; // Gunvolt can't gain Kudos on his own
         }
         NotifyChanged(player);
     }
 
+    /// <summary>An unblocked attack hit: the 3rd one loses all Kudos (Gunvolt's own while he gathers them).</summary>
+    public static void TakeKudosHit(Player player)
+    {
+        var state = Get(player);
+        if (GunvoltGathers(player))
+        {
+            state.GunvoltKudosHits++;
+            if (state.GunvoltKudosHits >= KudosHitsAllowed)
+            {
+                state.GunvoltKudos = 0;
+                state.GunvoltKudosHits = 0;
+            }
+        }
+        else
+        {
+            state.KudosHits++;
+            if (state.KudosHits >= KudosHitsAllowed)
+            {
+                state.Kudos = 0;
+                state.KudosHits = 0;
+            }
+        }
+        NotifyChanged(player);
+    }
+
+    /// <summary>Copen Tags-In with Sprinting Through Darkness: Gunvolt gives him his Kudos, and his hit count resets.</summary>
+    public static void GiveGunvoltKudos(Player player)
+    {
+        var state = Get(player);
+        if (state.GunvoltKudos <= 0 && state.GunvoltKudosHits == 0) return;
+        state.Kudos = Math.Min(state.MaxKudos, state.Kudos + state.GunvoltKudos);
+        state.GunvoltKudos = 0;
+        state.GunvoltKudosHits = 0;
+        NotifyChanged(player);
+    }
+
+    /// <summary>EX Skills: every Kudos is consumed.</summary>
+    public static void SpendAllKudos(Player player)
+    {
+        var state = Get(player);
+        if (state.Kudos == 0) return;
+        state.Kudos = 0;
+        NotifyChanged(player);
+    }
+
     public static bool HasKudos(Player player, int requirement) => Get(player).Kudos >= requirement;
+
+    /// <summary>
+    /// Copen's Kudos once a card Tagging-In <paramref name="tagsIn"/> has resolved its Tag-In (Gunvolt's gathered
+    /// Kudos join them when Copen Tags-In).
+    /// </summary>
+    public static int KudosAfterTagIn(Player player, DuoMember? tagsIn)
+    {
+        var state = Get(player);
+        var joining = tagsIn == DuoMember.Copen && GunvoltGathers(player) ? state.GunvoltKudos : 0;
+        return Math.Min(state.MaxKudos, state.Kudos + joining);
+    }
 }
 
 /// <summary>Relics that give EP or Kudos at the start of each combat (Indigo Duo, Indigo Destiny).</summary>

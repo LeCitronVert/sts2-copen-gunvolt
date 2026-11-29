@@ -119,7 +119,7 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 
 ## Not done yet (spec items without content)
 
-- Song and Image Pulse mechanics (keywords and hover tips exist; no cards use them). Only Anthem is in.
+- Song mechanics (keyword and hover tip exist; no cards use it). Only Anthem is in. (Image Pulse: done in section 12.)
 - Tag-In voicelines, energy counter art.
 - Relic and power icons (see `MISSING_IMAGES.tsv`).
 
@@ -129,3 +129,52 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 - Kudos are tracked for every player (anyone can get ApeX cards); the gauges only show for the duo.
 - Anthem is rolled before the partner Tags-In, so it can save the first KO too.
 - The Kudos-loss hit counter persists through the fight and resets when Kudos are lost.
+
+---
+
+## 12. Spec pass 2 (new cards, statuses, dialogues)
+
+Builds (live and beta), **not tested in game**.
+
+### Setup
+- [ ] Re-export the `.pck` with MegaDot (new: 15 card portraits in `card_portraits/` + `big/`, power icons in `powers/` + `powers/big/`, IP sprite strips `sprites/ip_*_idle.png`, localization).
+- [ ] Card rewards and shops now work: there are Common/Uncommon/Rare cards.
+
+### Statuses and keywords
+- [ ] **Razor Sliced / Tag decay**: at the start of the enemy's turn, an enemy that got neither Razor Sliced nor Tag during your turn loses 1 of each (checked per enemy).
+- [ ] **Kudos**: only Copen gains them now (Gunvolt Tagged-In gains nothing), unless Sprinting Through Darkness is active.
+- [ ] **ApeX cut-in**: only at max Kudos, or when the hit looks lethal (base damage + Strength ≥ HP + Block).
+- [ ] **EX Skill**: "EX Skill." on top of the card. Exhausts, consumes all Kudos after its effect, Copen's cut-in only if played with Kudos. Unlimited upgrades, one copy per deck (like Oversurge).
+- [ ] **Image Pulse**: the card leaves play; the IP's character teleports in behind the duo (Valkyr beam) and idles; buff icon = their head with 3 squares under it (blue, yellow at 2, red at 1). Every unblocked attack hit empties one square on every active IP; at 0 the IP teleports out and a copy of its card goes to the Discard Pile. "Image Pulse: Copen" IPs fade and do nothing while Gunvolt is Tagged-In.
+
+### Cards
+- [ ] **Razor Combo** (C, 2): Tags-In Copen, 3 Razor damage ×3, each hit applies its own Razor Sliced.
+- [ ] **Continuous Slice** (U, X): Tags-In Copen, 5 Razor damage X times; in-combat preview of the hit count.
+- [ ] **IP: Kohaku** (C, 1): end of turn: 2 Block + 20 Kudos.
+- [ ] **IP: Null** (C, 1): end of turn: enemies with Razor Sliced lose 2 (3) HP.
+- [ ] **IP: Copen, Adept Slayer** (U, 2): end of turn: 4 (5) damage + 4 (5) Razor Sliced to ALL enemies. No art yet (placeholder).
+- [ ] **Copen / Gunvolt Lv.+1/+3/+5** (C/U/R, 0): never enter the deck. Taking one adds +1/3/5% (+2/4/6% upgraded) damage for that character for the rest of the run. Shown in fights as a Level Up power (provided icons). Played from elsewhere: same bonus.
+- [ ] **Sprinting Through Darkness** (U, 2→1): while GV is Tagged-In, Kudos he earns go to his own pool ("KUDOS x (+y)"), with his own 3-hit counter. Copen Tagging-In takes them and resets GV's hits. Doesn't stack.
+- [ ] **Break Shift** (R, 2→1): Razor Sliced never converts. Lost entirely at enemy turn start if not refreshed. Copen's Razor hits on an enemy with Razor Sliced deal that much ×stacks extra damage and consume it (before the new Razor Sliced is applied).
+- [ ] **Bullit Shift** (R, 1): every 3 Razor Sliced give the player 1 (2) Strength instead of 1 Vulnerable.
+- [ ] **Angelic Adept** (U, 1, upgrade: Innate): your Oversurge cards keep Tags; each Tag also lowers that enemy's attack damage by 10% per stack.
+- [ ] **Stellar Spark** (U, 1, EX Skill): Tags-In Copen, 12 (13) damage to ALL enemies, +3 (4) at 300 Kudos and +3 (4) more at 600. In-combat preview of the total. Its 600 counts for max Kudos.
+
+### Rest chats
+- [ ] Fast mode ON: one short line per Talk, looping forever. In multiplayer, the Multiplayer lines replace the fast ones.
+- [ ] Fast mode OFF: a long conversation never seen before (saved locally, across runs, in `user://StsGunvoltCopen_seen_chats.txt`), conditional ones first: both under 30% HP > that character under 30% > IP: Adept Slayer in deck > no conditions. Once all are seen, the one seen longest ago.
+- [ ] Adept Slayer conversation opens with the card shown in the middle of the screen.
+- [ ] Birthday conversation: the first Gunvolt and Lola lines are black silhouettes named "???".
+- [ ] Lola (Idol) lines use her idol portrait (face position guessed in `PortraitOf`).
+
+### Decisions I made
+- ⚠️ todo: Razor Combo, Continuous Slice and IP: Kohaku have no upgrade in the sheet, so they can't be upgraded.
+- ⚠️ todo: Stellar Spark past Lv.2 gets +1 base and +1 per ApeX bonus per level (the sheet only gives the first upgrade). EX Skills keep the "Name+N" naming (Lv.X is only specified for Oversurge).
+- Stellar Spark's "ApeX 300/600" are bonuses, not requirements (the card says it can be used without Kudos).
+- IP cards Tag-In their character ("Tags-In: Copen" in the sheet). A second copy of an active IP stacks on the same icon (effects trigger once per copy) and refills its squares.
+- Kudos are now gained for buffs from power cards (Break Shift etc.), but not from the Level Up powers re-applied each fight.
+- Bullit Shift's Strength goes to whoever is Tagged-In (Razor cards Tag-In Copen first, so normally Copen).
+- Break Shift and Bullit Shift together: Break Shift wins (no conversion at all).
+- Level bonuses also work for other characters who get the cards (always active for them).
+- "Copen: Sure. Impress me." had the speaker name in the line; I removed it.
+- The IP sprites face whatever way the sheet has them; their position behind the duo is a first guess (`ImagePulseVisuals.OnSummoned`).

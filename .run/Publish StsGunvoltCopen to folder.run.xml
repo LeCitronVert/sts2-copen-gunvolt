@@ -1,6 +1,10 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Publish StsGunvoltCopen to folder" type="DotNetFolderPublish" factoryName="Publish to folder">
-    <riderPublish configuration="ExportRelease" platform="Any CPU" target_folder="$PROJECT_DIR$/bin/ExportRelease/net9.0/publish" target_framework="net9.0" uuid_high="3916274210588412743" uuid_low="-6918031471209583317" />
+    <riderPublish configuration="ExportRelease" platform="Any CPU" target_folder="$PROJECT_DIR$/bin/ExportRelease/net9.0/publish" target_framework="net9.0" uuid_high="-7652549509632802008" uuid_low="-7079232603974954318">
+      <runtimes>
+        <item value="Portable" />
+      </runtimes>
+    </riderPublish>
     <method v="2" />
   </configuration>
 </component>

@@ -8,14 +8,28 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
 /// Gunvolt's Tag: Tagged enemies deal 1 less attack damage per Tag, up to <see cref="MaxTags"/> Tags.
-/// Playing an Oversurge Attack or Skill consumes every Tag (<see cref="Singletons.DuoCombatSingleton.BeforeCardPlayed"/>).
+/// Playing an Oversurge Attack or Skill consumes every Tag (<see cref="Singletons.DuoCombatSingleton.BeforeCardPlayed"/>),
+/// unless its owner has Angelic Adept, which also makes each Tag lower the damage by 10% per stack.
+/// Loses 1 at the start of the enemy's turn unless the enemy got Razor Sliced or Tag that turn (<see cref="IDecayingEnemyPower"/>).
 /// </summary>
-public class TagPower : StsGunvoltCopenPower
+public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower
 {
     public const int MaxTags = 3;
 
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    public bool AppliedThisTurn { get; set; }
+
+    /// <summary>Angelic Adept: -10% damage per Tag per stack (all players' stacks count).</summary>
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (dealer != Owner || !props.IsPoweredAttack() || Owner.CombatState is not { } combatState) return 1m;
+        var adept = combatState.Players.Sum(p => p.Creature.GetPower<AngelicAdeptPower>()?.Amount ?? 0);
+        if (adept <= 0) return 1m;
+        return Math.Max(0m, 1m - AngelicAdeptPower.ReductionPerTag * adept * Amount);
+    }
 
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer,
         CardModel? cardSource, CardPlay? cardPlay)

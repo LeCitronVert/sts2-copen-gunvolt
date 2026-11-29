@@ -29,10 +29,15 @@ public static class GvcKeywords
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword Apex;
 
-    // Not used by any card yet: here so the hover tips exist once cards with them are added.
-    [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
-    public static CardKeyword Song;
+    /// <summary>"EX Skill.": one copy per deck, any number of upgrades, Exhausts, consumes Kudos (<see cref="Cards.GvcCard.IsExSkill"/>).</summary>
+    [CustomEnum, KeywordProperties(AutoKeywordPosition.Before)]
+    public static CardKeyword ExSkill;
 
+    /// <summary>"Image Pulse: X." summons an IP (<see cref="Cards.ImagePulseCard"/>).</summary>
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword ImagePulse;
+
+    // Not used by any card yet: here so the hover tip exists once cards with it are added.
+    [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
+    public static CardKeyword Song;
 }

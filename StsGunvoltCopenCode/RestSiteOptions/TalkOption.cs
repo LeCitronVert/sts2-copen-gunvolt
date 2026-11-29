@@ -38,7 +38,7 @@ public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(o
         else DuoSave.TalkCopen[Owner] = talks + 1;
 
         // Cosmetic, local only: never awaited by the game logic
-        if (LocalContext.IsMe(Owner)) RestChat.Play(Member, talks);
+        if (LocalContext.IsMe(Owner)) RestChat.Play(Owner, Member, talks);
         return Task.FromResult(true);
     }
 }

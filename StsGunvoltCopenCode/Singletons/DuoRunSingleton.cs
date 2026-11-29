@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
@@ -84,5 +85,27 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
         if (creature.Player is not { } player || !DuoSave.IsDuo(player) || creature.MaxHp <= 0) return amount;
         DuoSave.EnsureInitialized(player);
         return amount * (creature.MaxHp + DuoSave.PartnerMaxHp[player]) / creature.MaxHp;
+    }
+
+    // ── Copen Lv. / Gunvolt Lv. ──────────────────────────────────────────────
+
+    /// <summary>Level cards never join the deck: they become a permanent damage bonus instead.</summary>
+    public override bool ShouldAddToDeck(CardModel card) => card is not LevelCard;
+
+    public override Task AfterAddToDeckPrevented(CardModel card)
+    {
+        if (card is LevelCard level) DuoSave.AddLevelBonus(card.Owner, level.Member, level.Percent);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Every fight: the permanent damage bonuses show up as powers.</summary>
+    public override async Task AfterRoomEntered(AbstractRoom room)
+    {
+        if (room is not CombatRoom combatRoom) return;
+        foreach (var player in combatRoom.CombatState.Players)
+        {
+            await LevelCard.ApplyBonusPower(player, DuoMember.Copen, DuoSave.CopenLevelBonus[player]);
+            await LevelCard.ApplyBonusPower(player, DuoMember.Gunvolt, DuoSave.GunvoltLevelBonus[player]);
+        }
     }
 }

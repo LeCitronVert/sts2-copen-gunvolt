@@ -8,9 +8,11 @@
   "STSGUNVOLTCOPEN-EP.title": "EP",
   "STSGUNVOLTCOPEN-EP.description": "Gunvolt's energy: up to [blue]100[/blue], [blue]+20[/blue] every turn.\nConsumes that much EP. Can't be played while in [gold]Overheat[/gold]. With less EP than needed, enter [gold]Overheat[/gold] after playing.",
   "STSGUNVOLTCOPEN-APEX.title": "ApeX",
-  "STSGUNVOLTCOPEN-APEX.description": "Requires that many [gold]Kudos[/gold] (not consumed).\nKudos are gained by dealing damage, applying debuffs and gaining buffs, and lost after taking unblocked attack damage three times.",
+  "STSGUNVOLTCOPEN-APEX.description": "Requires that many [gold]Kudos[/gold] (not consumed).\nOnly Copen gains Kudos: by dealing damage, applying debuffs and gaining buffs. They are lost after taking unblocked attack damage three times.",
   "STSGUNVOLTCOPEN-SONG.title": "Song",
   "STSGUNVOLTCOPEN-SONG.description": "Your companion sings, giving effects for a duration or until the end of the fight.\nLola sings while Copen is Tagged-In, Lumen while Gunvolt is.",
   "STSGUNVOLTCOPEN-IMAGEPULSE.title": "Image Pulse",
-  "STSGUNVOLTCOPEN-IMAGEPULSE.description": "Adds an effect to one or both of your characters.\nDestroyed after taking unblocked attack damage three times."
+  "STSGUNVOLTCOPEN-IMAGEPULSE.description": "Adds an effect to one or both of your characters (a named character's IP only works while they are Tagged-In). The card leaves play while its IP is active.\nAfter you take unblocked attack damage three times, the IP is destroyed and its card is shuffled into your Discard Pile.",
+  "STSGUNVOLTCOPEN-EXSKILL.title": "EX Skill",
+  "STSGUNVOLTCOPEN-EXSKILL.description": "Consumes all your [gold]Kudos[/gold] and [gold]Exhausts[/gold]. Can still be used without Kudos.\nCan be upgraded any number of times. Only one copy can be kept in your deck: gaining another upgrades this one instead."
 }

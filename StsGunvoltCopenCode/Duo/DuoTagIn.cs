@@ -94,6 +94,12 @@ public static class DuoTagIn
             state.Swapping = false;
         }
 
+        // Sprinting Through Darkness: Gunvolt hands his Kudos to Copen
+        if (DuoSave.Active(player) == DuoMember.Copen && creature.HasPower<SprintingThroughDarknessPower>())
+        {
+            EpKudos.GiveGunvoltKudos(player);
+        }
+
         Swapped?.Invoke(player);
         EpKudos.NotifyChanged(player);
     }

@@ -25,5 +25,6 @@ public partial class MainFile : Node
 
         // Visual listeners (static events raised by the game logic)
         AnthemMusic.Init();
+        ImagePulseVisuals.Init();
     }
 }
