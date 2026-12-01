@@ -1,13 +1,13 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1796116114
+::res://::1796126878
 BETA_TEST_TODO.md::TextFile::-1::1796094084::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1795928707::0::1::::<><><>0<>0<><>::
-StsGunvoltCopen.json::JSON::-1::1796116114::0::1::::<><><>0<>0<><>::
+StsGunvoltCopen.json::JSON::-1::1796126878::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796125731
-StsGunvoltCopen.deps.json::JSON::-1::1796100160::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796126880
+StsGunvoltCopen.deps.json::JSON::-1::1796126880::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
 ::res://ci/game-refs-beta/::1795931973
@@ -28,7 +28,7 @@ StsGunvoltCopen.Loader.GlobalUsings.g.cs::CSharpScript::4536330365916351321::179
 StsGunvoltCopen.Loader.sourcelink.json::JSON::-1::1795931997::0::1::::<><><>0<>0<><>::
 ::res://Loader/obj/Release/net9.0/ref/::1795931997
 ::res://Loader/obj/Release/net9.0/refint/::1795931997
-::res://StsGunvoltCopen/::1795932187
+::res://StsGunvoltCopen/::1796126378
 mod_image.png::CompressedTexture2D::6085479748830745727::1795930997::1795932187::1::::<><><>0<>0<>65620e0a34a1407c5733d90b1968e295<>res://.godot/imported/mod_image.png-bb9c0a1825ab9693bf37613e4bb3c140.ctex::
 ::res://StsGunvoltCopen/audio/::1796113608
 beyond_probability.mp3::AudioStreamMP3::717892689461868485::1796092554::1796092756::1::::<><><>0<>0<>11105b2f015dd4128b9557446d8a7bbc<>res://.godot/imported/beyond_probability.mp3-b74b2f4334b12d04d9733ce58547083a.mp3str::
@@ -168,7 +168,7 @@ kirin_xx.png::CompressedTexture2D::4880986930252491349::1796092553::1796092757::
 lola.png::CompressedTexture2D::7726675911403423104::1795931017::1795932189::1::::<><><>0<>0<>dd588212609991e2abe5f064df12db3c<>res://.godot/imported/lola.png-5aeecf2abf4333ed8582908d6f5bc337.ctex::
 lola_darkness.png::CompressedTexture2D::2867706698517925032::1796092553::1796092756::1::::<><><>0<>0<>f7bb7a6bf5ab32be38fc4d7aa7e20a26<>res://.godot/imported/lola_darkness.png-500f8c51b0a82a9a8948873a8d115994.ctex::
 lumen.png::CompressedTexture2D::6010800623097129866::1795931017::1795932189::1::::<><><>0<>0<>d18131a1b2368a0ca06907f65e5f27ce<>res://.godot/imported/lumen.png-dbca8b9c310eb72f27e4e2ca5e02b1e4.ctex::
-::res://StsGunvoltCopen/images/fx/::1796092756
+::res://StsGunvoltCopen/images/fx/::1796126623
 astrasphere_hit.png::CompressedTexture2D::5038924453332649751::1796092553::1796092756::1::::<><><>0<>0<>f93c01b67959403e80ceecac985a2cb7<>res://.godot/imported/astrasphere_hit.png-10b0b55e20c94743b1a807f46792104d.ctex::
 astrasphere_orb.png::CompressedTexture2D::5715740167634219866::1796092553::1796092756::1::::<><><>0<>0<>1565897d4beb15d95ff5d5091eba3ab4<>res://.godot/imported/astrasphere_orb.png-59e96b6890c918ab57e8a84c828bfc88.ctex::
 crashbolt.png::CompressedTexture2D::4714419959607909539::1796092553::1796092756::1::::<><><>0<>0<>ce3c1bb7154f41473b56469880edaf25<>res://.godot/imported/crashbolt.png-5642b0f0539fdfaf2cb501c2dd700eb6.ctex::
@@ -177,6 +177,8 @@ grand_strizer_blade.png::CompressedTexture2D::1071613364479621422::1796092553::1
 grand_strizer_burst.png::CompressedTexture2D::1358858352402720007::1796092553::1796092756::1::::<><><>0<>0<>1624acf5dec25300851cfcbf251c1175<>res://.godot/imported/grand_strizer_burst.png-0407262dae8a51bbb917ed152bee92f1.ctex::
 luxcalibur_blade.png::CompressedTexture2D::2561487416138337136::1796092553::1796092756::1::::<><><>0<>0<>bb77d33e1d61d4ac635826cf171602cd<>res://.godot/imported/luxcalibur_blade.png-8c1bcc0a73d0ed146cf0cb7db6ee4c48.ctex::
 luxcalibur_burst.png::CompressedTexture2D::555392662498322009::1796092553::1796092756::1::::<><><>0<>0<>4b8964e5d7b98389898767150dd6077f<>res://.godot/imported/luxcalibur_burst.png-6030ae4dc6f2b3223f72f3d3608b91c3.ctex::
+transition_copen_run.png::CompressedTexture2D::5126251667627515887::1796126286::1796126623::1::::<><><>0<>0<>e1c9f90b12e6fec03969160f29da1bb9<>res://.godot/imported/transition_copen_run.png-7cbdcfca41cc68c0b8dc172ade63b94e.ctex::
+transition_gunvolt_run.png::CompressedTexture2D::2156745927176125403::1796126286::1796126623::1::::<><><>0<>0<>bfea7a1b5a95a2c8b9dd761632b47a2f<>res://.godot/imported/transition_gunvolt_run.png-d9af0e7e2db22dcd5c4f8574f1a63dda.ctex::
 voltaic_bolt.png::CompressedTexture2D::7602246539189932902::1796092553::1796092756::1::::<><><>0<>0<>3731cbd66a59adbeb818b4e9ad3c7b3d<>res://.godot/imported/voltaic_bolt.png-1d33603737fa526cd2f557844fe97ed3.ctex::
 voltaic_chain.png::CompressedTexture2D::4070566261785268567::1796092553::1796092756::1::::<><><>0<>0<>17bf9d31558afc830db35adc26901e42<>res://.godot/imported/voltaic_chain.png-d3663a69e46259e7e157bcfa48992312.ctex::
 voltaic_chain_lit.png::CompressedTexture2D::3004223380464037012::1796092553::1796092756::1::::<><><>0<>0<>c365be09d8f47ed8089b470b00efbdb4<>res://.godot/imported/voltaic_chain_lit.png-52a6e38e09ec35cb708db1a18576174b.ctex::
@@ -280,6 +282,9 @@ relics.json::JSON::-1::1795931716::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1796102489::0::1::::<><><>0<>0<><>::
 settings_ui.json::JSON::-1::1795931716::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1796115010::0::1::::<><><>0<>0<><>::
+::res://StsGunvoltCopen/materials/::1796126378
+::res://StsGunvoltCopen/materials/transitions/::1796126378
+gvc_transition_mat.tres::ShaderMaterial::-1::1796126378::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/shaders/transitions/gvc_transition.gdshader<>res://StsGunvoltCopen/images/fx/transition_gunvolt_run.png<>res://StsGunvoltCopen/images/fx/transition_copen_run.png
 ::res://StsGunvoltCopen/scenes/::1796094077
 anthem_particles.gd::GDScript::4716979379282039142::1795964442::0::1::::<>Node2D<><>0<>0<><>::
 anthem_particles.tscn::PackedScene::-1::1795964442::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/scenes/anthem_particles.gd
@@ -293,6 +298,9 @@ gunvolt_frames.tres::SpriteFrames::-1::1796097942::0::1::::<><><>0<>0<><>::res:/
 gvc_visuals.gd::GDScript::5264554097110383897::1795931592::0::1::::<>AnimatedSprite2D<><>0<>0<><>::
 ko_bubbles.gd::GDScript::1480942754497182197::1795964442::0::1::::<>Node2D<><>0<>0<><>::
 ko_bubbles.tscn::PackedScene::-1::1795964442::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/scenes/ko_bubbles.gd
+::res://StsGunvoltCopen/shaders/::1796126378
+::res://StsGunvoltCopen/shaders/transitions/::1796126623
+gvc_transition.gdshader::Shader::717010834403370947::1796126831::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/::1796100357
 MainFile.cs::CSharpScript::4916967277913671226::1795962404::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Cards/::1796115696
@@ -316,8 +324,8 @@ OversurgeLevelPreviewPatch.cs::CSharpScript::2942591414785864393::1796111459::0:
 RazorCombo.cs::CSharpScript::4186584334433738163::1796095789::0::1::::<><><>0<>0<><>::
 RazorStrike.cs::CSharpScript::5510340567773975123::1795931401::0::1::::<><><>0<>0<><>::
 StellarSpark.cs::CSharpScript::5304013928666336880::1796092689::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Character/::1795932186
-CopenGunvolt.cs::CSharpScript::5620297225925316548::1795932082::0::1::::<><><>0<>0<><>::
+::res://StsGunvoltCopenCode/Character/::1796126404
+CopenGunvolt.cs::CSharpScript::5620297225925316548::1796126404::0::1::::<><><>0<>0<><>::
 CopenGunvoltCardPool.cs::CSharpScript::3878851643479459631::1795931106::0::1::::<><><>0<>0<><>::
 CopenGunvoltPotionPool.cs::CSharpScript::2267083158895069614::1795931106::0::1::::<><><>0<>0<><>::
 CopenGunvoltRelicPool.cs::CSharpScript::1637361840861077240::1795931106::0::1::::<><><>0<>0<><>::
@@ -361,10 +369,11 @@ TalkOption.cs::CSharpScript::9151650705808637042::1796102489::0::1::::<><><>0<>0
 ::res://StsGunvoltCopenCode/Singletons/::1796112977
 DuoCombatSingleton.cs::CSharpScript::2139950053775408581::1796112977::0::1::::<><><>0<>0<><>::
 DuoRunSingleton.cs::CSharpScript::8944297671648834684::1796093294::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Visuals/::1796125722
+::res://StsGunvoltCopenCode/Visuals/::1796126623
 AnthemAura.cs::CSharpScript::8982257865417365742::1795964538::0::1::::<><><>0<>0<><>::
 AnthemMusic.cs::CSharpScript::7912701366650090831::1795931524::0::1::::<><><>0<>0<><>::
-CutinOverlay.cs::CSharpScript::773220792728783205::1796118943::0::1::::<><><>0<>0<><>::
+CharacterSelectTransition.cs::CSharpScript::3872939691724203026::1796126848::0::1::::<><><>0<>0<><>::
+CutinOverlay.cs::CSharpScript::773220792728783205::1796125736::0::1::::<><><>0<>0<><>::
 DuoHpDisplays.cs::CSharpScript::8433060554420325064::1796097741::0::1::::<><><>0<>0<><>::
 DuoKoFx.cs::CSharpScript::9069717037642160253::1796094071::0::1::::<><><>0<>0<><>::
 DuoMapMarker.cs::CSharpScript::6670104825989751184::1796103015::0::1::::<><><>0<>0<><>::
@@ -381,5 +390,5 @@ SkillFx.cs::CSharpScript::5786243380421710783::1796091850::0::1::::<><><>0<>0<><
 SongMusic.cs::CSharpScript::8075757996159950550::1796092550::0::1::::<><><>0<>0<><>::
 TalkMusic.cs::CSharpScript::2025405759330307382::1796100463::0::1::::<><><>0<>0<><>::
 TitleMusic.cs::CSharpScript::265169062057807112::1796112968::0::1::::<><><>0<>0<><>::
-::res://tools/::1796091639
+::res://tools/::1796126276
 ::res://tools/__pycache__/::1796097942

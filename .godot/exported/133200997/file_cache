@@ -6,3 +6,4 @@ res://StsGunvoltCopen/scenes/copen_gunvolt_rest.tscn::93a72dddd1d47e9831dfe30370
 res://StsGunvoltCopen/scenes/gunvolt_frames.tres::acb8bf46947732e44199d219a3784cfb::1796097942::res://.godot/exported/133200997/export-9ae741ef6d418a7c04c55ac52a7c9b4f-gunvolt_frames.res
 res://StsGunvoltCopen/scenes/anthem_particles.tscn::099ef275d0b67373d5e023b32b01a7cb::1795964442::res://.godot/exported/133200997/export-fe91c2c3afd4dd5cbbf8e61b49799622-anthem_particles.scn
 res://StsGunvoltCopen/scenes/ko_bubbles.tscn::2f9a937283afd8e173ac484d7f432269::1795964442::res://.godot/exported/133200997/export-cbf9a9f31ed88f681a68df38857aaa46-ko_bubbles.scn
+res://StsGunvoltCopen/materials/transitions/gvc_transition_mat.tres::b74c895243a01a3dde97fb4731f497b7::1796126378::res://.godot/exported/133200997/export-5f60bbcf334080a443e97eb4bff9107f-gvc_transition_mat.res

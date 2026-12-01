@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://StsGunvoltCopen/shaders/transitions/gvc_transition.gdshader" id="1_gvc"]
+[ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/fx/transition_gunvolt_run.png" id="2_gv"]
+[ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/fx/transition_copen_run.png" id="3_cp"]
+
+[resource]
+shader = ExtResource("1_gvc")
+shader_parameter/threshold = 0.0
+shader_parameter/gunvolt_tex = ExtResource("2_gv")
+shader_parameter/gunvolt_frames = 9.0
+shader_parameter/copen_tex = ExtResource("3_cp")
+shader_parameter/copen_frames = 8.0

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Extensions;
 using StsGunvoltCopen.StsGunvoltCopenCode.Relics;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Character;
 
@@ -96,6 +97,9 @@ public class CopenGunvolt : PlaceholderCharacterModel
     public override string CustomCharacterSelectIconPath => "char_select_copen_gunvolt.png".CharacterUiPath();
     public override string CustomCharacterSelectLockedIconPath => "char_select_copen_gunvolt_locked.png".CharacterUiPath();
     public override string CustomMapMarkerPath => "map_marker_copen_gunvolt.png".CharacterUiPath();
+
+    // Character select → run: the duo runs in place under "-STRIKE-" (Visuals/CharacterSelectTransition.cs)
+    public override string CustomCharacterSelectTransitionPath => CharacterSelectTransition.MaterialPath;
 
     // Gunvolt's lightning, then Copen's shots
     public override List<string> GetArchitectAttackVfx() =>
