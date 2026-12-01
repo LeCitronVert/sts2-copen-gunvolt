@@ -173,7 +173,8 @@ public static class ImagePulseVisuals
     private static void Shake(Node2D sprite, Color color, float strength)
     {
         if (!GodotObject.IsInstanceValid(sprite)) return;
-        if (sprite.GetMeta("gvc_shake", default(Variant)).AsGodotObject() is Tween old && old.IsValid()) old.Kill();
+        if (sprite.HasMeta("gvc_shake") && sprite.GetMeta("gvc_shake").AsGodotObject() is Tween old && old.IsValid())
+            old.Kill();
 
         sprite.SelfModulate = color.Lightened(0.25f);
         sprite.Position = Vector2.Zero;

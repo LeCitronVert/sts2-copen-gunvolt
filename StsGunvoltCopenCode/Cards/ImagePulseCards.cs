@@ -13,8 +13,8 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// "Image Pulse: X." cards. Playing one summons its IP (<see cref="ImagePulsePower"/>) and the card leaves play; a clone
-/// of it goes to the Discard Pile once the IP is destroyed. The effect is the card's own (<see cref="TriggerPulse"/>),
+/// "Image Pulse: X." cards. Playing one summons its IP (<see cref="ImagePulsePower"/>) and the card is put aside in the
+/// <see cref="ImagePulsePile"/>; it goes to the Discard Pile once the IP is destroyed. The effect is the card's own (<see cref="TriggerPulse"/>),
 /// at the end of each of your turns.
 /// </summary>
 public abstract class ImagePulseCard(int cost, CardRarity rarity) : GvcCard(cost, CardType.Skill, rarity, TargetType.Self)
@@ -44,14 +44,28 @@ public abstract class ImagePulseCard(int cost, CardRarity rarity) : GvcCard(cost
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        // The clone is what comes back when the IP is destroyed (the played card leaves combat)
-        var returning = (ImagePulseCard)CreateClone();
-        if (await Summon(choiceContext) is { } power) power.AddCard(returning);
+        if (await Summon(choiceContext) is not { } power)
+        {
+            // Nothing was equipped: discarded like any other card (it then skips its result pile)
+            if (Pile?.Type == PileType.Play) await CardPileCmd.Add(this, PileType.Discard);
+            return;
+        }
+
+        // Played again while already equipped (double plays): the extra copy is a clone
+        if (Owner.Creature.Powers.OfType<ImagePulsePower>().Any(p => p.Cards.Contains(this)))
+        {
+            var copy = (ImagePulseCard)CreateClone();
+            await CardPileCmd.AddGeneratedCardToCombat(copy, ImagePulsePile.ImagePulse, Owner);
+            power.AddCard(copy);
+            return;
+        }
+
+        power.AddCard(this);
     }
 
-    /// <summary>Removed from play while its IP is active.</summary>
+    /// <summary>Put aside in the Image Pulse pile while its IP is active (it goes back to the Discard Pile after).</summary>
     protected override CardLocation GetResultLocationForCardPlay() =>
-        new(Owner, PileType.None, CardPilePosition.Bottom);
+        new(Owner, ImagePulsePile.ImagePulse, CardPilePosition.Bottom);
 }
 
 /// <summary>Image Pulse: Copen. At the end of your turn, gain 2 (3) Block and 20 (30) Kudos.</summary>
@@ -97,7 +111,6 @@ public class IpNull() : ImagePulseCard(1, CardRarity.Common)
 
     public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
     {
-        // The stored clone is in no pile, so its own CombatState is null: go through the owner
         if (Owner.Creature.CombatState is not { } combatState) return;
         foreach (var enemy in combatState.HittableEnemies.Where(e => e.HasPower<RazorSlicedPower>()).ToList())
         {
@@ -121,7 +134,6 @@ public class IpCopenAdeptSlayer() : ImagePulseCard(2, CardRarity.Uncommon)
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
         await PowerCmd.Apply<IpCopenAdeptSlayerPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
 
-    // The stored clone is in no pile, so its own CombatState is null: RazorDamageAll goes through the owner
     public override Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
         RazorHelper.RazorDamageAll(choiceContext, Owner.Creature, DynamicVars.Damage.BaseValue);
 

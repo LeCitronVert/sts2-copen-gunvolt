@@ -20,7 +20,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 /// <item><see cref="Health"/> squares: every unblocked attack hit taken empties one (on every active IP). When they're
 /// all gone, the IP is destroyed and its cards are shuffled into the Discard Pile. Playing another copy refills them.</item>
 /// </list>
-/// The card leaves play while its IP is active (<see cref="ImagePulseCard"/>); the power keeps a clone to give back.
+/// The card is put aside in the <see cref="ImagePulsePile"/> while its IP is active; the power knows which ones are its.
 /// </summary>
 public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
 {
@@ -37,7 +37,14 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     /// <summary>A copy was just summoned: the IP's character shows up for a moment.</summary>
     public static event Action<ImagePulsePower>? Summoned;
 
-    private readonly List<ImagePulseCard> _cards = new();
+    // Not readonly: models are cloned with MemberwiseClone, so each instance needs its own list (DeepCloneFields)
+    private List<ImagePulseCard> _cards = new();
+
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        _cards = new List<ImagePulseCard>();
+    }
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -65,7 +72,7 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     public bool IsActive => Owner.Player is not { } player || !DuoSave.IsDuo(player) || Member is not { } member
                             || DuoSave.Active(player) == member;
 
-    /// <summary>The cards of the active copies (clones, in no pile).</summary>
+    /// <summary>The cards of the active copies (in the <see cref="ImagePulsePile"/>).</summary>
     public IReadOnlyList<ImagePulseCard> Cards => _cards;
 
     public void AddCard(ImagePulseCard card)
@@ -89,14 +96,20 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     protected async Task Release(ImagePulseCard card)
     {
         if (!_cards.Remove(card)) return;
-        var player = Owner.Player;
         if (_cards.Count == 0) await PowerCmd.Remove(this);
         else
         {
             await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, -1m, Owner, null, silent: true);
             Changed?.Invoke(this);
         }
-        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Discard, player);
+        await ReturnToDiscard(card);
+    }
+
+    /// <summary>Back to the Discard Pile (unless something else already moved it out of the Image Pulse pile).</summary>
+    private static async Task ReturnToDiscard(ImagePulseCard card)
+    {
+        if (!CombatManager.Instance.IsInProgress || card.Pile?.Type != ImagePulsePile.ImagePulse) return;
+        await CardPileCmd.Add(card, PileType.Discard);
     }
 
     /// <summary>Start of your turn: the copies with a start-of-turn effect trigger (the IP's character shows up).</summary>
@@ -114,10 +127,14 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         Triggered?.Invoke(this);
     }
 
-    public override Task AfterRemoved(Creature oldOwner)
+    public override async Task AfterRemoved(Creature oldOwner)
     {
         Dismissed?.Invoke(this, oldOwner);
-        return Task.CompletedTask;
+
+        // Removed by something else (Destroy and Release empty the list first): its cards still come back
+        var cards = _cards.ToList();
+        _cards.Clear();
+        foreach (var card in cards) await ReturnToDiscard(card);
     }
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
@@ -153,16 +170,12 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     {
         var cards = _cards.ToList();
         _cards.Clear();
-        var player = Owner.Player;
 
         // The IP's character appears and shatters before it goes
         Shattering?.Invoke(this);
         await Cmd.CustomScaledWait(0.4f, 0.8f);
         await PowerCmd.Remove(this);
-        foreach (var card in cards)
-        {
-            await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Discard, player);
-        }
+        foreach (var card in cards) await ReturnToDiscard(card);
     }
 }
 

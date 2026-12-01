@@ -44,6 +44,7 @@ public static class DuoVisualsPatch
 /// <item>EP as a segmented bar right under the buffs/debuffs list (it moves down as rows of powers are added): blue,
 /// then yellow, then red as it dries up; red while Overheated.</item>
 /// <item>Both gauges show an info hover tip with their current values.</item>
+/// <item>The Image Pulse pile's button at the bottom left (<see cref="ImagePulsePileButton"/>).</item>
 /// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
 /// the player list: under the health bar it hid the first buffs.)</item>
 /// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
@@ -174,6 +175,8 @@ public static class DuoVisuals
 
         private readonly TextureRect _activeHead;
 
+        private readonly ImagePulsePileButton _ipPile;
+
         private readonly Sprite2D _lola;
         private readonly AnimatedSprite2D _lolaIdol;
         private readonly AnimatedSprite2D _lolaDarkness;
@@ -245,6 +248,10 @@ public static class DuoVisuals
             // The Tagged-In one's head, next to the health bar
             _activeHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 14f));
             hud.AddChild(_activeHead);
+
+            // The Image Pulse pile's button, left of the head (bottom left of the duo)
+            _ipPile = new ImagePulsePileButton(player, new Vector2(bounds.Position.X - 92f, bottom + 8f));
+            hud.AddChild(_ipPile.Root);
 
             // Lola (faces left in her sprites: flipped to face the enemies) and Lumen
             _lola = new Sprite2D
@@ -319,6 +326,7 @@ public static class DuoVisuals
 
         public void Refresh(bool swapped)
         {
+            _ipPile.Bind();
             var active = DuoSave.Active(_player);
             if (active != _shown || swapped) ShowCharacter(active, flash: swapped);
 

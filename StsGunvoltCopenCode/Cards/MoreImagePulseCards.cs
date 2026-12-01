@@ -11,8 +11,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-// Second batch of Image Pulses. The stored clones are in no pile (their CombatState is null): effects go through
-// Owner.Creature.
+// Second batch of Image Pulses.
 
 /// <summary>Image Pulse: Copen. At the start of every turn, gain 1 (2) Vigor.</summary>
 public class IpNori() : ImagePulseCard(1, CardRarity.Uncommon)
