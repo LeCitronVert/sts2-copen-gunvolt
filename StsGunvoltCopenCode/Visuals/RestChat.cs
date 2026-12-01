@@ -48,12 +48,12 @@ public static class RestChat
 
     private static Portrait PortraitOf(string key) => key switch
     {
-        "GUNVOLT" => new Portrait("gv_portrait.png", new Vector2(0.6f, 0.3f), 0.75f, BlueAccent),
-        "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.5f, BlueAccent),
-        "LOLA" => new Portrait("lola_portrait.png", new Vector2(0.23f, 0.46f), 0.42f, PinkAccent),
-        "LOLA_IDOL" => new Portrait("lola_idol_portrait.png", new Vector2(0.5f, 0.3f), 0.5f, PinkAccent),
-        "KIRIN" => new Portrait("kirin_portrait.png", new Vector2(0.6f, 0.3f), 0.5f, PinkAccent),
-        _ => new Portrait("copen_portrait.png", new Vector2(0.43f, 0.33f), 0.5f, PinkAccent),
+        "GUNVOLT" => new Portrait("gv_portrait.png", new Vector2(0.6f, 0.3f), 0.68f, BlueAccent),
+        "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.45f, BlueAccent),
+        "LOLA" => new Portrait("lola_portrait.png", new Vector2(0.23f, 0.46f), 0.38f, PinkAccent),
+        "LOLA_IDOL" => new Portrait("lola_idol_portrait.png", new Vector2(0.5f, 0.3f), 0.45f, PinkAccent),
+        "KIRIN" => new Portrait("kirin_portrait.png", new Vector2(0.6f, 0.32f), 0.62f, PinkAccent),
+        _ => new Portrait("copen_portrait.png", new Vector2(0.43f, 0.33f), 0.45f, PinkAccent),
     };
 
     /// <summary>Who a speaker talks to when the chat names no one else.</summary>
