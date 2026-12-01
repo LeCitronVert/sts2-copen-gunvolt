@@ -10,21 +10,24 @@ using MegaCrit.Sts2.Core.Runs;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Buying an Oversurge card already in the deck: the copy is merged into the owned one (<see cref="GvcCard.ShouldAddToDeck"/>
-/// prevents the add, <see cref="GvcCard.AfterAddToDeckPrevented"/> upgrades the owned copy), which the merchant reads as
-/// "no space" — refusing the sale while the upgrade was already given for free. Count the merge as a purchase.
+/// Cards whose deck add is prevented on purpose: an Oversurge card already in the deck (merged into the owned copy, see
+/// <see cref="GvcCard.ShouldAddToDeck"/>) and Level cards (turned into a damage bonus, see
+/// <see cref="Singletons.DuoRunSingleton.ShouldAddToDeck"/>). The merchant reads the prevented add as "no space",
+/// refusing the sale while the effect was already given for free. Count it as a purchase.
 /// </summary>
 [HarmonyPatch(typeof(MerchantCardEntry), "OnTryPurchase")]
-public static class OversurgeMerchantPatch
+public static class MerchantPreventedAddPatch
 {
     private static readonly AccessTools.FieldRef<MerchantEntry, Player> PlayerRef =
         AccessTools.FieldRefAccess<MerchantEntry, Player>("_player");
 
     public static bool Prefix(MerchantCardEntry __instance, bool ignoreCost, ref Task<(bool, int)> __result)
     {
-        if (__instance.CreationResult?.Card is not GvcCard { IsSingleCopy: true } card) return true;
+        if (__instance.CreationResult?.Card is not GvcCard card) return true;
         var player = PlayerRef(__instance);
-        if (!player.Deck.Cards.Any(c => c.Id == card.Id)) return true;
+        var merged = card is LevelCard
+                     || card.IsSingleCopy && player.Deck.Cards.Any(c => c.Id == card.Id);
+        if (!merged) return true;
 
         __result = PurchaseMerged(__instance, player, card, ignoreCost);
         return false;
@@ -33,7 +36,7 @@ public static class OversurgeMerchantPatch
     private static async Task<(bool, int)> PurchaseMerged(MerchantCardEntry entry, Player player, GvcCard card,
         bool ignoreCost)
     {
-        // Same as the base purchase, minus the "no space" bail-out: the add is prevented and upgrades the owned copy
+        // Same as the base purchase, minus the "no space" bail-out: the prevented add applies the effect
         await CardPileCmd.Add(card, PileType.Deck);
         var cost = entry.Cost;
         if (!ignoreCost)
