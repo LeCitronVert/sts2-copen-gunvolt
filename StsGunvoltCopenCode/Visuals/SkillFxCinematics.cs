@@ -279,12 +279,13 @@ public static partial class SkillFx
             gunvolt.CreateTween().TweenProperty(gunvolt, "modulate", new Color(8f, 8f, 8f), 0.4f);
             await Cmd.Wait(0.5f);
             ScreenFlash(Colors.White, 0.5f);
+            // Assembled facing right (tools/import_batch3.py), wings spread
             gunvolt.Texture = GvcUi.LoadTexture(GvcUi.Image("sprites", "primal_dragon.png"));
-            gunvolt.FlipH = true; // The dragon's body faces left too
-            gunvolt.Scale = new Vector2(2.6f, 2.6f);
-            gunvolt.GlobalPosition = middle + new Vector2(0f, -120f);
+            gunvolt.FlipH = false;
+            gunvolt.Scale = new Vector2(1.2f, 1.2f);
+            gunvolt.GlobalPosition = middle + new Vector2(0f, -140f);
             var grow = gunvolt.CreateTween();
-            grow.TweenProperty(gunvolt, "scale", new Vector2(3.4f, 3.4f), 0.6f).SetTrans(Tween.TransitionType.Back)
+            grow.TweenProperty(gunvolt, "scale", new Vector2(1.6f, 1.6f), 0.6f).SetTrans(Tween.TransitionType.Back)
                 .SetEase(Tween.EaseType.Out);
             scene.Dragon = gunvolt;
             await Cmd.Wait(0.6f);
@@ -393,6 +394,10 @@ public static partial class SkillFx
     /// </summary>
     public static bool SkipGameOverScreen { get; set; }
 
+    /// <summary>
+    /// Instead of the run's end screen: the screen (already white from the cutscene) fades to full white, then to black,
+    /// over everything; under that the game goes back to the title, and the black fades out on the title screen.
+    /// </summary>
     [HarmonyPatch(typeof(NRun), nameof(NRun.ShowGameOverScreen))]
     public static class SkipGameOverPatch
     {
@@ -400,9 +405,40 @@ public static partial class SkillFx
         {
             if (!SkipGameOverScreen) return true;
             SkipGameOverScreen = false;
-            SongMusic.EndForced();
-            if (NGame.Instance is { } game) TaskHelper.RunSafely(game.ReturnToMainMenuAfterRun());
+            TaskHelper.RunSafely(FadeToTitle());
             return false;
+        }
+    }
+
+    private static async Task FadeToTitle()
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree) return;
+        var layer = new CanvasLayer { Layer = 128 };
+        var veil = GvcUi.Rect(Colors.White, Vector2.Zero, tree.Root.GetVisibleRect().Size);
+        veil.MouseFilter = Control.MouseFilterEnum.Stop; // Nothing clickable meanwhile
+        veil.Modulate = new Color(1, 1, 1, 0);
+        layer.AddChild(veil);
+        tree.Root.AddChild(layer);
+
+        // White, then black
+        var fade = veil.CreateTween();
+        fade.TweenProperty(veil, "modulate:a", 1f, 1.2f);
+        fade.TweenProperty(veil, "color", Colors.Black, 1.4f);
+        await tree.ToSignal(fade, Tween.SignalName.Finished);
+        SongMusic.EndForced();
+
+        try
+        {
+            if (NGame.Instance is { } game) await game.ReturnToMainMenuAfterRun();
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(veil))
+            {
+                var reveal = veil.CreateTween();
+                reveal.TweenProperty(veil, "modulate:a", 0f, 0.8f);
+                reveal.TweenCallback(Callable.From(layer.QueueFree));
+            }
         }
     }
 }

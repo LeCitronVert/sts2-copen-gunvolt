@@ -49,10 +49,25 @@ public static class SongMusic
         Stop();
     }
 
+    /// <summary>A song started ahead of its power (with the card's cut-in), kept until the power asks for it.</summary>
+    private static string? _early;
+
+    public static void PlayEarly(string song)
+    {
+        if (_forced) return;
+        _early = song;
+        if (song != _song || !Valid(_player)) Play(song);
+    }
+
     public static void Sync(Creature creature, bool waitingOnPartner)
     {
         if (_forced || creature.HasPower<AnthemPower>()) return;
         var wanted = Wanted(creature);
+        if (_early != null)
+        {
+            if (wanted == null && _early == _song && Valid(_player)) return; // its power isn't there yet
+            _early = null;
+        }
         if (wanted == null)
         {
             // Tagged out: paused (the power waits on the partner's side); otherwise it's over

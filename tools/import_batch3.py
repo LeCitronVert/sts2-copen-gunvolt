@@ -4,10 +4,11 @@
 - Luxia's cut-in art (Djinn's Wish) -> images/cutins/luxia.png
 - songs: Memoria of He, Indigo Destiny (Indigo Duet), Boundless Myth (Djinn's Wish), Fateful Reincarnation,
   Vanishing World -> audio/
-- Lumen's singing loop and wings (sprites/Lumen_GV3_sprite_sheet.png) -> images/sprites/lumen_idle.png, lumen_wings.png
+- Lumen and her wings, one frame each (sprites/Lumen_GV3_sprite_sheet.png) -> images/sprites/lumen.png, lumen_wings.png
 - from sprites/berserk_and_dragon_gv.png (a packed atlas, pieces cut out by connected component): berserk Gunvolt
-  -> images/sprites/gunvolt_berserk.png, the Primal Dragon's body -> images/sprites/primal_dragon.png, the blue electric
-  burst -> images/fx/electric_burst.png (horizontal strip, 5 cells of 440x440)
+  -> images/sprites/gunvolt_berserk.png, the blue electric burst -> images/fx/electric_burst.png (horizontal strip, 5
+  cells of 440x440), and the Primal Dragon -> images/sprites/primal_dragon.png, assembled from its body and head
+  pieces with Lumen's wings spread behind (the atlas has no whole frame; it's only shown as a silhouette)
 - Primal Dragon Gunvolt's cut-in art -> images/cutins/primal_dragon_gv.png
 
 Needs numpy and scipy (pip install numpy scipy).
@@ -71,14 +72,17 @@ def cover(img, size):
 
 
 # Lumen (Lumen_GV3_sprite_sheet.png): her 9-frame singing loop (bottom row) and 3 butterfly wing frames
+LUMEN = (548, 436, 596, 507)
+LUMEN_WING = (443, 2, 532, 91)
 LUMEN_IDLE = [(548, 436, 596, 507), (600, 436, 645, 507), (648, 436, 696, 507), (700, 436, 744, 506),
               (750, 436, 794, 506), (798, 436, 843, 506), (848, 436, 894, 507), (902, 436, 944, 506),
               (948, 436, 996, 506)]
 LUMEN_WINGS = [(244, 10, 333, 99), (443, 2, 532, 91), (810, 2, 894, 91)]
 
 # berserk_and_dragon_gv.png: components (exact bounding boxes of connected pieces)
-BERSERK = (1236, 945, 1281, 988)
-DRAGON = (316, 843, 469, 1071)
+BERSERK = (1204, 1053, 1235, 1102)
+DRAGON_BODY = (316, 843, 469, 1071)
+DRAGON_HEAD = (376, 768, 478, 842)
 BURST = [(238, 1173, 426, 1361), (12, 858, 302, 1147), (19, 487, 356, 824), (504, 16, 895, 406), (25, 20, 455, 449)]
 
 
@@ -117,14 +121,56 @@ def components(path):
     return cut
 
 
+def jagged(piece, side, depth, period=14):
+    """Cuts a piece's straight clipped edge (it was cut off in the atlas) into spikes."""
+    import numpy as np
+
+    a = np.array(piece)
+    h, w = a.shape[:2]
+    for y in range(h):
+        d = int(depth * (0.5 + 0.5 * abs(((y / period) % 2) - 1)))
+        if side == "right":
+            a[y, w - d:] = 0
+        else:
+            a[y, :d] = 0
+    return Image.fromarray(a)
+
+
+def primal_dragon(body, head, wing):
+    """The dragon facing right: body, head up on its right shoulder, Lumen's wings split and spread behind."""
+    import numpy as np
+
+    body = jagged(jagged(body, "right", 22), "left", 8)
+    head = jagged(head, "left", 10, period=10)
+    a = np.array(wing)
+    a[:, :, 3] = np.where(a[:, :, 3] > 60, 255, 0)  # solid, for the silhouette
+    wing = Image.fromarray(a)
+    wing = wing.resize((wing.width * 3, wing.height * 3), Image.NEAREST)
+    half = wing.width // 2
+    left = wing.crop((0, 0, half, wing.height)).rotate(22, expand=True, resample=Image.NEAREST)
+    right = wing.crop((half, 0, wing.width, wing.height)).rotate(-22, expand=True, resample=Image.NEAREST)
+
+    canvas = Image.new("RGBA", (900, 700))
+    bx, by = (900 - body.width) // 2, 700 - body.height
+    cx = bx + body.width // 2
+    canvas.alpha_composite(left, (cx - 15 - left.width, by - 160))
+    canvas.alpha_composite(right, (cx + 15, by - 160))
+    canvas.alpha_composite(body, (bx, by))
+    canvas.alpha_composite(head, (bx + 85, by - 55))
+    return canvas.crop(canvas.getbbox())
+
+
 def import_sprites():
     lumen = Image.open(os.path.join(SRC, "sprites", "Lumen_GV3_sprite_sheet.png")).convert("RGBA")
-    strip([lumen.crop(b) for b in LUMEN_IDLE], (52, 72)).save(out("sprites", "lumen_idle.png"))
-    strip([lumen.crop(b) for b in LUMEN_WINGS], (96, 92), anchor="center").save(out("sprites", "lumen_wings.png"))
+    lumen.crop(LUMEN).save(out("sprites", "lumen.png"))
+    lumen.crop(LUMEN_WING).save(out("sprites", "lumen_wings.png"))
+    for stale in ("lumen_idle.png", "lumen_idle.png.import"):
+        if os.path.exists(out("sprites", stale)):
+            os.remove(out("sprites", stale))
 
     cut = components(os.path.join(SRC, "sprites", "berserk_and_dragon_gv.png"))
     cut(BERSERK).save(out("sprites", "gunvolt_berserk.png"))
-    cut(DRAGON).save(out("sprites", "primal_dragon.png"))
+    primal_dragon(cut(DRAGON_BODY), cut(DRAGON_HEAD), lumen.crop(LUMEN_WING)).save(out("sprites", "primal_dragon.png"))
     strip([cut(b) for b in BURST], (440, 440), vertical=False, anchor="center").save(out("fx", "electric_burst.png"))
     shutil.copyfile(os.path.join(SRC, "skills_cut_in", "primal_dragon_gv.png"), out("cutins", "primal_dragon_gv.png"))
 

@@ -514,6 +514,13 @@ public class FatefulReincarnation() : GvcCard(0, CardType.Power, CardRarity.Rare
     protected override (string Art, Vector2 Face, Color Color)? CutinArt =>
         ("lumen", new Vector2(0.47f, 0.29f), new Color("4fd8ff"));
 
+    /// <summary>Lumen's Anthem: the cut-in reads "Anthem", like her Anthem's.</summary>
+    protected override string? CutinSkillName =>
+        new MegaCrit.Sts2.Core.Localization.LocString("powers", "STSGUNVOLTCOPEN-ANTHEM_POWER.title").GetFormattedText();
+
+    /// <summary>Her song starts just before the cut-in.</summary>
+    protected override void BeforeCutin() => SongMusic.PlayEarly("fateful_reincarnation");
+
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Song];
 
     protected override IEnumerable<IHoverTip> CardHoverTips =>

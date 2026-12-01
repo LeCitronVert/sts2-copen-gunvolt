@@ -195,6 +195,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         var overheatTurns = 0;
         if (first)
         {
+            BeforeCutin();
             if (SpendsAllEp) (EpSpent, overheatTurns) = EpKudos.PayAllEp(Owner);
             else overheatTurns = EpKudos.PayEp(Owner, EpCost);
 
@@ -220,6 +221,11 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     }
 
     protected abstract Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play);
+
+    /// <summary>Right before the cut-in (whether it shows or not), once per play: songs that start with it.</summary>
+    protected virtual void BeforeCutin()
+    {
+    }
 
     // ── Oversurge: one copy per deck ──────────────────────────────
 

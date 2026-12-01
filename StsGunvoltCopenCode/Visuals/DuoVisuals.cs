@@ -291,26 +291,23 @@ public static class DuoVisuals
                 Modulate = new Color(1, 1, 1, 0),
                 Visible = false,
             };
-            var wings = new AnimatedSprite2D
+            // One frame each, the whole of her bobbing up and down (no animation)
+            _lumen.AddChild(new Sprite2D
             {
-                SpriteFrames = MakeStripFrames(Image("sprites", "lumen_wings.png"), 96, 92, 3, 5f),
+                Texture = GvcUi.LoadTexture(Image("sprites", "lumen_wings.png")),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 FlipH = true,
                 Scale = new Vector2(2.6f, 2.6f),
                 Position = new Vector2(0f, -30f),
                 Modulate = new Color(1, 1, 1, 0.7f),
-            };
-            _lumen.AddChild(wings);
-            wings.Play("idle");
-            var lumen = new AnimatedSprite2D
+            });
+            _lumen.AddChild(new Sprite2D
             {
-                SpriteFrames = MakeStripFrames(Image("sprites", "lumen_idle.png"), 52, 72, 9, 8f),
+                Texture = GvcUi.LoadTexture(Image("sprites", "lumen.png")),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 FlipH = true,
                 Scale = new Vector2(2.6f, 2.6f),
-            };
-            _lumen.AddChild(lumen);
-            lumen.Play("idle");
+            });
             visuals.AddChild(_lumen);
             visuals.MoveChild(_lumen, 0); // Behind the body
             var float_ = _lumen.CreateTween().SetLoops();
