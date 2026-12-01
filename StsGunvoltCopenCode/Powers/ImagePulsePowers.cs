@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -134,39 +135,35 @@ public class IpMotherPower : ImagePulsePower
 }
 
 /// <summary>
-/// Kirin and Kirin XX: each copy still active <see cref="RiteTurns"/> turns after it was equipped plays its Rite (with
-/// Kirin's own cut-in, always shown), then is unequipped (its card goes to the Discard Pile).
+/// Kirin and Kirin XX: every copy equipped is its own instance (like The Bomb), its amount counting down the turns left.
+/// When a copy's countdown runs out at the start of your turn, it plays its Rite (with Kirin's own cut-in, always
+/// shown), then is unequipped (its card goes to the Discard Pile).
 /// </summary>
 public abstract class KirinRitePower : ImagePulsePower
 {
-    private readonly Dictionary<ImagePulseCard, int> _equippedOn = new();
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
 
     public override (int Width, int Height, int Frames) SpriteStrip => (49, 58, 2);
-
-    protected abstract int RiteTurns { get; }
 
     protected abstract string CutinArt { get; }
 
     protected abstract CardModel CreateRite(Player player, bool upgraded);
 
-    protected override void OnCardAdded(ImagePulseCard card) =>
-        _equippedOn[card] = Owner.CombatState?.RoundNumber ?? 1;
-
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         await base.AfterPlayerTurnStart(choiceContext, player);
-        if (player.Creature != Owner || Owner.CombatState is not { } combatState) return;
-
-        var due = Cards.Where(c => _equippedOn.TryGetValue(c, out var r) && combatState.RoundNumber - r >= RiteTurns).ToList();
-        foreach (var card in due)
+        if (player.Creature != Owner || Cards.FirstOrDefault() is not { } card) return;
+        if (Amount > 1)
         {
-            _equippedOn.Remove(card);
-            var rite = CreateRite(player, card.IsUpgraded);
-            await CutinOverlay.PlayArt(CutinArt, new Vector2(0.46f, 0.38f), new Color("4fb8ff"),
-                rite.TitleLocString.GetFormattedText(), always: true);
-            await CardCmd.AutoPlay(choiceContext, rite, null);
-            await Release(card);
+            await PowerCmd.Decrement(this);
+            return;
         }
+
+        var rite = CreateRite(player, card.IsUpgraded);
+        await CutinOverlay.PlayArt(CutinArt, new Vector2(0.46f, 0.38f), new Color("4fb8ff"),
+            rite.TitleLocString.GetFormattedText(), always: true);
+        await CardCmd.AutoPlay(choiceContext, rite, null);
+        await Release(card);
     }
 }
 
@@ -174,7 +171,6 @@ public class IpKirinPower : KirinRitePower
 {
     public override DuoMember? Member => DuoMember.Gunvolt;
     public override string SpriteName => "ip_kirin";
-    protected override int RiteTurns => 5;
     protected override string CutinArt => "kirin";
 
     protected override CardModel CreateRite(Player player, bool upgraded)
@@ -191,7 +187,6 @@ public class IpKirinXxPower : KirinRitePower
     public override DuoMember? Member => null;
     public override string SpriteName => "ip_kirin_xx";
     public override Color SpriteTint => new(0.7f, 0.75f, 0.95f);
-    protected override int RiteTurns => 8;
     protected override string CutinArt => "kirin_xx";
 
     protected override CardModel CreateRite(Player player, bool upgraded)

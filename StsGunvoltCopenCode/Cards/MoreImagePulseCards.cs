@@ -185,7 +185,7 @@ public class IpKirin() : ImagePulseCard(2, CardRarity.Uncommon)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 5M), new DamageVar(50M, ValueProp.Move)];
 
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
-        await PowerCmd.Apply<IpKirinPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
+        await PowerCmd.Apply<IpKirinPower>(choiceContext, Owner.Creature, DynamicVars["Turns"].BaseValue, Owner.Creature, this);
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(10M);
 }
@@ -200,7 +200,7 @@ public class IpKirinXx() : ImagePulseCard(2, CardRarity.Rare)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 8M), new DamageVar(99M, ValueProp.Move)];
 
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
-        await PowerCmd.Apply<IpKirinXxPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
+        await PowerCmd.Apply<IpKirinXxPower>(choiceContext, Owner.Creature, DynamicVars["Turns"].BaseValue, Owner.Creature, this);
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(21M);
 }
