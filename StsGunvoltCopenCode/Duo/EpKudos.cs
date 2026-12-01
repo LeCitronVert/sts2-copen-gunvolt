@@ -47,6 +47,9 @@ public sealed class DuoCombatState
 
     /// <summary>That absorption used up the last EP: Overheat once the hit is resolved.</summary>
     public bool AbsorbOverheat;
+
+    /// <summary>Mistic Noct EP spent on hits, taken off its power once the hit is resolved.</summary>
+    public int NoctSpentPending;
 }
 
 /// <summary>
@@ -219,49 +222,89 @@ public static class EpKudos
     public static event Action<Player>? Absorbed;
 
     /// <summary>
-    /// Whether EP absorbs unblocked attack damage right now: the duo with Gunvolt Tagged-In, some EP left, not
-    /// Overheated, and not under Anthem (already invincible).
+    /// Whether Gunvolt's EP absorbs unblocked attack damage right now: the duo with Gunvolt Tagged-In (or Copen with
+    /// Avenger Form), some EP left, not Overheated, and not under Anthem (already invincible).
     /// </summary>
     public static bool CanAbsorb(Player player) =>
-        DuoSave.IsDuo(player) && DuoSave.Active(player) == DuoMember.Gunvolt && Get(player).Ep > 0
-        && !IsOverheated(player) && !player.Creature.HasPower<AnthemPower>();
+        DuoSave.IsDuo(player)
+        && (DuoSave.Active(player) == DuoMember.Gunvolt || player.Creature.HasPower<AvengerFormPower>())
+        && Get(player).Ep > 0 && !IsOverheated(player) && !player.Creature.HasPower<AnthemPower>();
+
+    /// <summary>EP spent per damage absorbed: <see cref="EpPerAbsorbedDamage"/>, less with Prevasion Chain.</summary>
+    public static decimal AbsorbRate(Player player)
+    {
+        var percent = Math.Min(PrevasionChainPower.MaxPercent, player.Creature.GetPower<PrevasionChainPower>()?.Amount ?? 0);
+        return EpPerAbsorbedDamage * (100m - percent) / 100m;
+    }
 
     /// <summary>
-    /// <paramref name="damage"/> unblocked damage against <paramref name="ep"/> EP: spends <see cref="EpPerAbsorbedDamage"/>
-    /// EP per damage, up to all of it, and absorbs the damage those EP cover (rounded up).
+    /// <paramref name="damage"/> unblocked damage against <paramref name="ep"/> EP: spends <paramref name="rate"/> EP per
+    /// damage (rounded up), up to all of it, and absorbs the damage those EP cover (rounded up).
     /// </summary>
-    public static (int Absorbed, int Spent) AbsorbCost(int ep, int damage)
+    public static (int Absorbed, int Spent) AbsorbCost(int ep, int damage, decimal rate)
     {
         if (ep <= 0 || damage <= 0) return (0, 0);
-        var spent = Math.Min(ep, damage * EpPerAbsorbedDamage);
-        var absorbed = Math.Min(damage, (spent + EpPerAbsorbedDamage - 1) / EpPerAbsorbedDamage);
+        if (rate <= 0m) return (damage, 0);
+        var spent = Math.Min(ep, (int)Math.Ceiling(damage * rate));
+        var absorbed = Math.Min(damage, (int)Math.Ceiling(spent / rate));
         return (absorbed, spent);
     }
 
     /// <summary>
-    /// Real damage only (<see cref="Singletons.DuoCombatSingleton.ModifyHpLostAfterOsty"/>): spends the EP, returns the
-    /// damage absorbed. Overheat and the visual follow in <see cref="AfterAbsorb"/>.
+    /// Real damage only (<see cref="Singletons.DuoCombatSingleton.ModifyHpLostAfterOsty"/>): spends the EP (Mistic Noct's
+    /// own first, while Copen is Tagged-In), returns the damage absorbed. Overheat and the visual follow in <see cref="AfterAbsorb"/>.
     /// </summary>
     public static int AbsorbDamage(Player player, int damage)
     {
-        if (!CanAbsorb(player)) return 0;
         var state = Get(player);
-        var (absorbed, spent) = AbsorbCost(state.Ep, damage);
-        if (absorbed <= 0) return 0;
-        state.Ep -= spent;
-        state.AbsorbPending = true;
-        if (state.Ep <= 0) state.AbsorbOverheat = true;
-        NotifyChanged(player);
-        return absorbed;
+        var rate = AbsorbRate(player);
+        var total = 0;
+
+        // Mistic Noct: Copen's own EP (any character other than the duo's Gunvolt)
+        if ((!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen)
+            && player.Creature.GetPower<MisticNoctPower>() is { } noct && !player.Creature.HasPower<AnthemPower>())
+        {
+            var (absorbed, spent) = AbsorbCost(noct.Amount - state.NoctSpentPending, damage, rate);
+            if (absorbed > 0)
+            {
+                state.NoctSpentPending += spent;
+                state.AbsorbPending = true;
+                total += absorbed;
+                damage -= absorbed;
+            }
+        }
+
+        if (damage > 0 && CanAbsorb(player))
+        {
+            var (absorbed, spent) = AbsorbCost(state.Ep, damage, rate);
+            if (absorbed > 0)
+            {
+                state.Ep -= spent;
+                state.AbsorbPending = true;
+                if (state.Ep <= 0) state.AbsorbOverheat = true;
+                total += absorbed;
+            }
+        }
+
+        if (total > 0) NotifyChanged(player);
+        return total;
     }
 
-    /// <summary>Once the hit is resolved: Overheat if the absorption emptied EP, and the afterimages.</summary>
+    /// <summary>Once the hit is resolved: Mistic Noct's EP go down, Overheat if the absorption emptied EP, and the afterimages.</summary>
     public static async Task AfterAbsorb(Player player)
     {
         var state = Get(player);
         if (!state.AbsorbPending) return;
         state.AbsorbPending = false;
         Absorbed?.Invoke(player);
+        if (state.NoctSpentPending > 0 && player.Creature.GetPower<MisticNoctPower>() is { } noct)
+        {
+            var spent = state.NoctSpentPending;
+            state.NoctSpentPending = 0;
+            if (spent >= noct.Amount) await PowerCmd.Remove(noct);
+            else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), noct, -spent, null, null, silent: true);
+        }
+        state.NoctSpentPending = 0;
         if (!state.AbsorbOverheat) return;
         state.AbsorbOverheat = false;
         await EnterOverheat(new ThrowingPlayerChoiceContext(), player, 1);
@@ -275,6 +318,7 @@ public static class EpKudos
         if (!CanAbsorb(player) || player.Creature.CombatState is not { } combat) return 0;
         var startEp = Get(player).Ep;
         var ep = startEp;
+        var rate = AbsorbRate(player);
         var block = player.Creature.Block;
         foreach (var enemy in combat.Enemies)
         {
@@ -287,7 +331,7 @@ public static class EpKudos
                 {
                     var unblocked = Math.Max(0, damage - block);
                     block = Math.Max(0, block - damage);
-                    ep -= AbsorbCost(ep, unblocked).Spent;
+                    ep -= AbsorbCost(ep, unblocked, rate).Spent;
                     if (ep <= 0) return startEp;
                 }
             }
@@ -300,7 +344,9 @@ public static class EpKudos
     {
         if (DuoSave.IsDuo(player))
         {
-            if (roundNumber > 1) await GainEp(player, EpPerTurn);
+            // QUILL Signet: faster while Overheated
+            var quill = IsOverheated(player) ? player.Creature.GetPower<QuillSignetPower>()?.Amount ?? 0 : 0;
+            if (roundNumber > 1) await GainEp(player, EpPerTurn * (1 + quill));
             return;
         }
         if (player.Creature.GetPower<OverheatPower>() is { } overheat)
@@ -387,6 +433,27 @@ public static class EpKudos
         state.GunvoltKudos = 0;
         state.GunvoltKudosHits = 0;
         NotifyChanged(player);
+    }
+
+    /// <summary>
+    /// Kudos for Copen whoever is Tagged-In (IP: Quinn, when Gunvolt Tags-In). Other characters: their own Kudos.
+    /// </summary>
+    public static void GainKudosForCopen(Player player, int amount, string credit)
+    {
+        if (amount <= 0) return;
+        var state = Get(player);
+        KudosEarned?.Invoke(player, credit, amount, false);
+        state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
+        NotifyChanged(player);
+    }
+
+    /// <summary>Copen's Kudos are doubled (Avenger Form).</summary>
+    public static void DoubleKudos(Player player, string credit)
+    {
+        var state = Get(player);
+        var gained = Math.Min(state.MaxKudos, state.Kudos * 2) - state.Kudos;
+        if (gained <= 0) return;
+        GainKudosForCopen(player, gained, credit);
     }
 
     /// <summary>EX Skills: every Kudos is consumed.</summary>

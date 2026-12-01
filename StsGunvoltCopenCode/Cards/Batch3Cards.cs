@@ -342,7 +342,7 @@ public class LightningAssault() : OversurgeCard(2, CardType.Attack, CardRarity.C
 /// played on such an enemy. Per level: the -50 goes down by 10; once it's gone, +3 charges per level instead.
 /// No cut-in: Gunvolt grabs the enemy and throws it into the edge of the screen (<see cref="SkillFx.VoltaicBuster"/>).
 /// </summary>
-public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
+public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy), IRestrictedTarget
 {
     public override DuoMember? CutinMember => null;
 
@@ -367,6 +367,8 @@ public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncom
 
     public bool CanKill(Creature target) => target.IsAlive && target.IsEnemy && target.CurrentHp < Charges;
 
+    public bool CanTarget(Creature target) => CanKill(target);
+
     protected override bool IsPlayable =>
         base.IsPlayable && (CombatState == null || CombatState.HittableEnemies.Any(CanKill));
 
@@ -387,15 +389,21 @@ public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncom
     }
 }
 
-/// <summary>Voltaic Buster can only target an enemy it can kill.</summary>
+/// <summary>Cards that can only target some enemies (Voltaic Buster, Dual Cutter).</summary>
+public interface IRestrictedTarget
+{
+    bool CanTarget(Creature target);
+}
+
+/// <summary>Restricted cards can only target an enemy they accept (<see cref="IRestrictedTarget"/>).</summary>
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.IsValidTarget))]
-public static class VoltaicBusterTargetPatch
+public static class RestrictedTargetPatch
 {
     public static void Postfix(CardModel __instance, Creature? target, ref bool __result)
     {
-        if (__result && __instance is VoltaicBuster buster && __instance.CombatState != null && target != null)
+        if (__result && __instance is IRestrictedTarget restricted && __instance.CombatState != null && target != null)
         {
-            __result = buster.CanKill(target);
+            __result = restricted.CanTarget(target);
         }
     }
 }

@@ -50,17 +50,35 @@ public static class DuoTagIn
         return hp <= 0;
     }
 
-    /// <summary>Whether a "Tags-In <paramref name="member"/>" card can be played (always true for other characters).</summary>
+    /// <summary>
+    /// Whether a "Tags-In <paramref name="member"/>" card can be played (always true for other characters): not while
+    /// they're KO'd, nor Gunvolt while Dogvolt or Pupvolt keeps him out.
+    /// </summary>
     public static bool CanTagIn(Player player, DuoMember member) =>
-        !DuoSave.IsDuo(player) || !IsKnockedOut(player, member);
+        !DuoSave.IsDuo(player)
+        || (!IsKnockedOut(player, member) && !(member == DuoMember.Gunvolt && GunvoltLockedOut(player)));
+
+    /// <summary>Dogvolt / Pupvolt: Gunvolt can't Tag-In.</summary>
+    public static bool GunvoltLockedOut(Player player) => player.Creature.Powers.Any(p => p is IBlocksGunvoltTagIn);
 
     public static async Task TagIn(PlayerChoiceContext choiceContext, Player player, DuoMember member)
     {
-        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member || IsKnockedOut(player, member)) return;
+        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member || !CanTagIn(player, member)) return;
         Swap(player);
         await Cmd.CustomScaledWait(0.05f, 0.15f);
+        await AfterTagIn(choiceContext, player);
+    }
+
+    /// <summary>Effects of whoever just Tagged-In (by a card or after a KO).</summary>
+    private static async Task AfterTagIn(PlayerChoiceContext choiceContext, Player player)
+    {
         // Indigo Duet: whoever Tags-In gains Strength and Dexterity
         if (player.Creature.GetPower<IndigoDuetPower>() is { } duet) await duet.OnTagIn(choiceContext);
+        // IP: Quinn: Gunvolt Tags-In
+        if (DuoSave.Active(player) == DuoMember.Gunvolt)
+        {
+            foreach (var quinn in player.Creature.Powers.OfType<IpQuinnPower>().ToList()) await quinn.OnGunvoltTaggedIn();
+        }
     }
 
     /// <summary>
@@ -176,7 +194,9 @@ public static class DuoTagIn
             // Spent right away (deterministic on every client): the chance has to be built back up with Talks
             DuoSave.SpendAnthem(player, active);
         }
-        else if (!IsKnockedOut(player, active.Other()))
+        // Pupvolt: Gunvolt can't take over, so Copen going down loses the fight
+        else if (!IsKnockedOut(player, active.Other())
+                 && !(active == DuoMember.Copen && player.Creature.HasPower<PupvoltPower>()))
         {
             outcome = DeathOutcome.PartnerTagsIn;
         }
@@ -214,17 +234,26 @@ public static class DuoTagIn
                 Swap(player);
                 break;
             case DeathOutcome.PartnerTagsIn:
+            {
                 // The KO'd character goes aside with 0 HP
                 await DuoKoFx.PlayKo(player.Creature);
+                if (DuoSave.Active(player) == DuoMember.Copen) await OnCopenKnockedOut(player);
                 Swap(player);
                 await Cmd.CustomScaledWait(0.2f, 0.4f);
-                // Indigo Duet: a Tag-In after a KO counts too
-                if (player.Creature.GetPower<IndigoDuetPower>() is { } duet)
-                {
-                    await duet.OnTagIn(new ThrowingPlayerChoiceContext());
-                }
+                // Indigo Duet, IP: Quinn: a Tag-In after a KO counts too
+                await AfterTagIn(new ThrowingPlayerChoiceContext(), player);
                 break;
+            }
         }
+    }
+
+    /// <summary>
+    /// Copen is KO'd (Gunvolt takes over): Dogvolt ends, and with Avenger Form on, every Avenger Form leaves the deck.
+    /// </summary>
+    private static async Task OnCopenKnockedOut(Player player)
+    {
+        if (player.Creature.GetPower<DogvoltPower>() is { } dogvolt) await PowerCmd.Remove(dogvolt);
+        if (player.Creature.HasPower<AvengerFormPower>()) await AvengerFormPower.RemoveFromDeck(player);
     }
 
     /// <summary>After combat: a KO'd partner gets back up with 1 HP, and buffs kept aside are gone.</summary>

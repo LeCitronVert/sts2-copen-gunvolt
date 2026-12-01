@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -41,6 +42,18 @@ public abstract class ImagePulseCard(int cost, CardRarity rarity) : GvcCard(cost
     /// <summary>This copy's start-of-turn effect.</summary>
     public virtual Task TriggerPulseTurnStart(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
         Task.CompletedTask;
+
+    /// <summary>Whether Mission Control shares something of this IP at the start / end of your turn (<see cref="SharePulse"/>).</summary>
+    public virtual bool SharesAtTurnStart => false;
+
+    public virtual bool SharesAtTurnEnd => false;
+
+    /// <summary>
+    /// Mission Control: the part of this copy's effect that benefits its player, for <paramref name="beneficiary"/>
+    /// (another player). Effects on the enemies aren't shared.
+    /// </summary>
+    public virtual Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart) => Task.CompletedTask;
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -84,10 +97,18 @@ public class IpKohaku() : ImagePulseCard(1, CardRarity.Common)
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
         await PowerCmd.Apply<IpKohakuPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
 
-    public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
+    public override Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
+        Benefit(Owner, power);
+
+    public override bool SharesAtTurnEnd => true;
+
+    public override Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart) => turnStart ? Task.CompletedTask : Benefit(beneficiary, power);
+
+    private async Task Benefit(Player player, ImagePulsePower power)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
-        EpKudos.GainKudos(Owner, DynamicVars["Kudos"].IntValue, power.Title.GetFormattedText());
+        await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
+        EpKudos.GainKudos(player, DynamicVars["Kudos"].IntValue, power.Title.GetFormattedText());
     }
 
     protected override void OnUpgrade()

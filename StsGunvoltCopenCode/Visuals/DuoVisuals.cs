@@ -135,10 +135,16 @@ public static class DuoVisuals
             if (changed == player && GodotObject.IsInstanceValid(hud)) ui.PlayKudosLoss(gunvoltPool);
         }
 
+        void OnAvengerGranted(Creature granted)
+        {
+            if (granted == creature && GodotObject.IsInstanceValid(hud)) ui.PlayAvengerCast();
+        }
+
         EpKudos.Changed += OnChanged;
         EpKudos.Absorbed += OnAbsorbed;
         EpKudos.KudosEarned += OnKudosEarned;
         EpKudos.KudosLost += OnKudosLost;
+        AvengerFormPower.Granted += OnAvengerGranted;
         DuoTagIn.Swapped += OnSwapped;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
         hud.TreeExiting += () =>
@@ -147,6 +153,7 @@ public static class DuoVisuals
             EpKudos.Absorbed -= OnAbsorbed;
             EpKudos.KudosEarned -= OnKudosEarned;
             EpKudos.KudosLost -= OnKudosLost;
+            AvengerFormPower.Granted -= OnAvengerGranted;
             DuoTagIn.Swapped -= OnSwapped;
             CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
         };
@@ -194,6 +201,11 @@ public static class DuoVisuals
         /// <summary>Lumen and her wings, behind Gunvolt (children of the visuals, before the body).</summary>
         private readonly Node2D _lumen;
         private bool _lumenShown;
+
+        /// <summary>Gunvolt behind Copen while he can't Tag-In or helps him: dog (Dogvolt), puppy (Pupvolt), himself (Avenger Form).</summary>
+        private readonly AnimatedSprite2D _dogvolt;
+        private readonly AnimatedSprite2D _pupvolt;
+        private readonly AnimatedSprite2D? _avenger;
 
         private DuoMember _shown;
         private bool _berserkShown;
@@ -313,6 +325,72 @@ public static class DuoVisuals
             var float_ = _lumen.CreateTween().SetLoops();
             float_.TweenProperty(_lumen, "position:y", _lumen.Position.Y - 10f, 0.9f).SetTrans(Tween.TransitionType.Sine);
             float_.TweenProperty(_lumen, "position:y", _lumen.Position.Y, 0.9f).SetTrans(Tween.TransitionType.Sine);
+
+            // Gunvolt behind Copen (his dog and puppy art faces left: flipped to face the enemies)
+            _dogvolt = new AnimatedSprite2D
+            {
+                Name = "GvcDogvolt",
+                SpriteFrames = MakeStripFrames(Image("sprites", "dogvolt_idle.png"), 77, 30, 6, 8f),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FlipH = true,
+                Scale = new Vector2(2.6f, 2.6f),
+                Position = new Vector2(centerX - bounds.Size.X * 0.55f, bottom - 30f * 2.6f * 0.5f),
+                Visible = false,
+            };
+            visuals.AddChild(_dogvolt);
+            visuals.MoveChild(_dogvolt, 0);
+            _dogvolt.Play("idle");
+
+            _pupvolt = new AnimatedSprite2D
+            {
+                Name = "GvcPupvolt",
+                SpriteFrames = MakeStripFrames(Image("sprites", "pupvolt_idle.png"), 21, 21, 8, 10f),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FlipH = true,
+                Scale = new Vector2(3f, 3f),
+                Position = new Vector2(centerX - bounds.Size.X * 0.45f, top + 40f),
+                Visible = false,
+            };
+            visuals.AddChild(_pupvolt);
+            visuals.MoveChild(_pupvolt, 0);
+            _pupvolt.Play("idle");
+            var hover = _pupvolt.CreateTween().SetLoops();
+            hover.TweenProperty(_pupvolt, "position:y", _pupvolt.Position.Y - 12f, 0.6f).SetTrans(Tween.TransitionType.Sine);
+            hover.TweenProperty(_pupvolt, "position:y", _pupvolt.Position.Y, 0.6f).SetTrans(Tween.TransitionType.Sine);
+
+            // Avenger Form: Gunvolt himself, a step behind Copen, with the body's own scale
+            if (visuals.GetCurrentBody() is AnimatedSprite2D body && ResourceLoader.Exists(GunvoltFrames))
+            {
+                _avenger = new AnimatedSprite2D
+                {
+                    Name = "GvcAvengerGunvolt",
+                    // Its own copy: the cast animation is set not to loop
+                    SpriteFrames = (SpriteFrames)ResourceLoader.Load<SpriteFrames>(GunvoltFrames).Duplicate(),
+                    TextureFilter = body.TextureFilter,
+                    Centered = body.Centered,
+                    Offset = body.Offset,
+                    Scale = body.Scale,
+                    Position = body.Position + new Vector2(-bounds.Size.X * 0.5f, 0f),
+                    Modulate = new Color(0.85f, 0.9f, 1f),
+                    Visible = false,
+                };
+                visuals.AddChild(_avenger);
+                visuals.MoveChild(_avenger, 0);
+                _avenger.AnimationFinished += () =>
+                {
+                    if (GodotObject.IsInstanceValid(_avenger) && _avenger.Animation != "idle") _avenger.Play("idle");
+                };
+                _avenger.Play("idle");
+            }
+        }
+
+        /// <summary>Avenger Form: Gunvolt casts as he grants Copen an effect.</summary>
+        public void PlayAvengerCast()
+        {
+            if (_avenger == null || !GodotObject.IsInstanceValid(_avenger) || _avenger.SpriteFrames == null) return;
+            if (!_avenger.SpriteFrames.HasAnimation("cast")) return;
+            _avenger.SpriteFrames.SetAnimationLoop("cast", false);
+            _avenger.Play("cast");
         }
 
         /// <summary>Whether Lumen sings for the Tagged-In Gunvolt.</summary>
@@ -320,7 +398,7 @@ public static class DuoVisuals
             active == DuoMember.Gunvolt
             && (_creature.HasPower<BeyondTheBluePower>() || _creature.HasPower<MemoriaOfHePower>()
                 || _creature.HasPower<FatefulReincarnationPower>() || _creature.HasPower<IndigoDuetPower>()
-                || _creature.HasPower<AnthemPower>());
+                || _creature.HasPower<CychroniclePower>() || _creature.HasPower<AnthemPower>());
 
         private void SetLumen(bool shown)
         {
@@ -373,9 +451,19 @@ public static class DuoVisuals
             var anthem = _creature.HasPower<AnthemPower>();
             var darkness = _creature.HasPower<DarknessTriggerPower>();
             _lolaDarkness.Visible = darkness && active == DuoMember.Copen;
-            _lolaIdol.Visible = (anthem || _creature.HasPower<IndigoDuetPower>()) && active == DuoMember.Copen && !darkness;
+            _lolaIdol.Visible = (anthem || _creature.HasPower<IndigoDuetPower>() || _creature.HasPower<CychroniclePower>())
+                                && active == DuoMember.Copen && !darkness;
             _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible && !darkness;
             SetLumen(LumenSings(active) && _creature.IsAlive);
+
+            // Gunvolt behind Copen: one form at a time (puppy, dog, then himself)
+            var copenIn = active == DuoMember.Copen && _creature.IsAlive;
+            _pupvolt.Visible = copenIn && _creature.HasPower<PupvoltPower>();
+            _dogvolt.Visible = copenIn && !_pupvolt.Visible && _creature.HasPower<DogvoltPower>();
+            if (_avenger != null && GodotObject.IsInstanceValid(_avenger))
+            {
+                _avenger.Visible = copenIn && !_pupvolt.Visible && !_dogvolt.Visible && _creature.HasPower<AvengerFormPower>();
+            }
 
             SongMusic.Sync(_creature, state.PartnerBuffs.Any(SongMusic.IsSong));
         }

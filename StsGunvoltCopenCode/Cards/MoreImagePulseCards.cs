@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -30,6 +31,16 @@ public class IpNori() : ImagePulseCard(1, CardRarity.Uncommon)
         await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, DynamicVars["VigorPower"].BaseValue,
             Owner.Creature, null);
 
+    public override bool SharesAtTurnStart => true;
+
+    public override async Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart)
+    {
+        if (!turnStart) return;
+        await PowerCmd.Apply<VigorPower>(choiceContext, beneficiary.Creature, DynamicVars["VigorPower"].BaseValue,
+            Owner.Creature, null);
+    }
+
     protected override void OnUpgrade() => DynamicVars["VigorPower"].UpgradeValueBy(1M);
 }
 
@@ -40,6 +51,14 @@ public abstract class HealingImagePulseCard(int cost, CardRarity rarity) : Image
 
     public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
         await CreatureCmd.Heal(Owner.Creature, DynamicVars.Heal.BaseValue);
+
+    public override bool SharesAtTurnEnd => true;
+
+    public override async Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart)
+    {
+        if (!turnStart) await CreatureCmd.Heal(beneficiary.Creature, DynamicVars.Heal.BaseValue);
+    }
 
     protected override void OnUpgrade() => DynamicVars.Heal.UpgradeValueBy(1M);
 }
@@ -89,6 +108,17 @@ public class IpZonda() : ImagePulseCard(2, CardRarity.Common)
     public override async Task TriggerPulseTurnStart(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
         await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, DynamicVars["VigorPower"].BaseValue,
             Owner.Creature, null);
+
+    // Mission Control: male Zonda's Vigor (the Weak is on the enemies)
+    public override bool SharesAtTurnStart => !OddTurn;
+
+    public override async Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart)
+    {
+        if (!turnStart || OddTurn) return;
+        await PowerCmd.Apply<VigorPower>(choiceContext, beneficiary.Creature, DynamicVars["VigorPower"].BaseValue,
+            Owner.Creature, null);
+    }
 
     protected override void OnUpgrade()
     {
@@ -250,6 +280,23 @@ public class IpZed() : ImagePulseCard(2, CardRarity.Rare)
         await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, DynamicVars["VigorPower"].BaseValue,
             Owner.Creature, null);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
+    }
+
+    // Mission Control: the heal, Vigor and Block (the Block removal is on the enemies)
+    public override bool SharesAtTurnStart => true;
+    public override bool SharesAtTurnEnd => true;
+
+    public override async Task SharePulse(PlayerChoiceContext choiceContext, ImagePulsePower power, Player beneficiary,
+        bool turnStart)
+    {
+        var creature = beneficiary.Creature;
+        if (!turnStart)
+        {
+            if (creature.CurrentHp < creature.MaxHp * LowHp) await CreatureCmd.Heal(creature, DynamicVars.Heal.BaseValue);
+            return;
+        }
+        await PowerCmd.Apply<VigorPower>(choiceContext, creature, DynamicVars["VigorPower"].BaseValue, Owner.Creature, null);
+        await CreatureCmd.GainBlock(creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
     }
 
     protected override void OnUpgrade()

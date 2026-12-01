@@ -157,7 +157,7 @@ public static class ImagePulseVisuals
         var slot = Shown.Keys.Count(p => p.Owner == power.Owner);
         holder.Position = new Vector2(
             bounds.Position.X - 50f - slot * 70f,
-            bounds.End.Y - power.SpriteStrip.Height * PixelScale * 0.5f);
+            bounds.End.Y - power.SpriteStrip.Height * PixelScale * power.SpriteScale * 0.5f);
         Shown[power] = holder;
         Teleport(holder, appearing: true);
         return holder;
@@ -248,7 +248,10 @@ public static class ImagePulseVisuals
             frames.AddFrame("idle", new AtlasTexture { Atlas = atlas, Region = new Rect2(0, i * height, width, height) });
         }
 
-        var holder = new Node2D { Name = "GvcImagePulse", Modulate = power.SpriteTint };
+        var holder = new Node2D
+        {
+            Name = "GvcImagePulse", Modulate = power.SpriteTint, Scale = Vector2.One * power.SpriteScale,
+        };
         var sprite = new AnimatedSprite2D
         {
             Name = "Sprite",

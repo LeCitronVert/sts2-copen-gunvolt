@@ -66,7 +66,7 @@ public class IpMuseZondaPower : ImagePulsePower
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
-        if (target != Owner || !IsActive) return 1m;
+        if (!Benefits(target)) return 1m;
         return Cards.Aggregate(1m, (m, card) => m * (1m - card.DynamicVars["Percent"].BaseValue / 100m));
     }
 }
@@ -121,7 +121,7 @@ public class IpNovaPower : ImagePulsePower
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
-        if (dealer != Owner || !IsActive || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
+        if (!Benefits(dealer) || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
         if (!DuoSave.IsDuo(player)) return 2m;
         return 1m + EpKudos.Get(player).Ep / (decimal)EpKudos.MaxEp(player);
     }
@@ -137,7 +137,7 @@ public class IpMotherPower : ImagePulsePower
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
-        if (dealer != Owner || !IsActive || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
+        if (!Benefits(dealer) || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
         return 1m + EpKudos.Get(player).Kudos / 1000m;
     }
 }

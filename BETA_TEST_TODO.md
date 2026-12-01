@@ -260,3 +260,23 @@ Re-export the `.pck` first (new card art, `cutins/luxia.png`, `audio/memoria_of_
 - [ ] The Primal Dragon is your `dragon_gv.png`, flipped to face the enemies, Lumen's wings spread behind; black on the white screen, then back to its colours as it fades away. Berserk Gunvolt is one complete frame (crouched float with his cape), bobbing.
 - [ ] Not done: power icons for the new powers (placeholder).
 - [ ] Known: the release loader build fails on the other game branch in `DuoVisuals.cs` (`ToggleIsInteractable`, `AnimDisableUi`, `AnimEnableUi`), from the architect-cutscene fix, not this batch.
+
+## Batch 4 (2026-12-01): Dogvolt & co., Copen's last cards, Gunvolt's items, multiplayer cards
+
+Re-export the `.pck` first (new card art, `sprites/dogvolt_idle.png`, `pupvolt_idle.png`, `ip_quinn_idle.png`, `ip_xiao_wu_idle.png`, `ip_lola_bot_idle.png` and their power icons; `python3 tools/import_batch4.py` re-imports them).
+
+- [ ] **Dogvolt**: Gunvolt can't Tag-In (his Tag-In cards are unplayable) for 3 turns, or until Copen is KO'd (then he takes over as usual). Dog Gunvolt stands behind Copen. Upgrade: Retain.
+- [ ] **Pupvolt**: Gunvolt can't Tag-In for the rest of the fight; every card that Tags him in (hand, draw, discard) is Exhausted; Copen deals x2 damage. Copen KO'd = lost (Anthem / Djinn's Wish can still revive him). Puppy Gunvolt flies behind Copen. ⚠️ todo: "Gunvolt's cards" read as the cards that Tag-In Gunvolt.
+- [ ] **Avenger Form**: auto-plays when drawn; upgraded, also from the Draw Pile before the first hand. Copen absorbs damage with Gunvolt's EP (same rules as Gunvolt). End of each of your turns (while Copen is in), Gunvolt casts and grants in turn: x2 Kudos + 20 EP / 1 Strength + 1 Dexterity / every IP heals 1 hit + 10 Block. Copen KO'd with it on = every Avenger Form leaves the deck. ⚠️ todo: the sheet's base text says "when the fight starts, or when it enters play" and the upgrade "at the start of the fight": read as base = when drawn, upgraded = also at the start.
+- [ ] **Mighty GV**: never joins the deck: picking it upgrades every Oversurge card in the deck 3 (5) times (Lock-On Flashfield follows). Played in a fight (generated): same, plus the copies in that fight.
+- [ ] **Blaster Master**: Copen's Razor cards deal x2 (x3) damage (not IP: Copen, Adept Slayer's Razor damage).
+- [ ] **Phantom Scythe** (Razor 14/16, then Doom = Vulnerable, Vulnerable removed), **Rising Inferno** (10/12; 3/5 Debilitate if the target has 10+ Vulnerable), **Spiral Dune** (every enemy loses 1 Strength per debuff until the end of its turn; counted before it applies), **Dual Cutter** (only targets an enemy with Vulnerable and 3 Tags; unplayable without one).
+- [ ] **Neon Ray** (EX): 10 damage to a random enemy per 100 Kudos. ⚠️ todo: no upgrade in the sheet, so it can't be upgraded.
+- [ ] **Fatal Round** (EX): 30 (35) per condition met (10 Vulnerable / 600+ Kudos / target at 30% HP or under). Its ApeX 600 counts for max Kudos.
+- [ ] **Vector Scrapper**: this turn, Block = unblocked attack damage dealt. Upgrade: no Exhaust.
+- [ ] **Mistic Noct**: Copen gets his own EP pool = 50% (75%) of Gunvolt's EP (Gunvolt keeps his), absorbing damage at the same rate, gone at the start of your next turn. ⚠️ todo: read as a copy, not taken from Gunvolt.
+- [ ] **QUILL Signet**: Overheated = +40 (+60) EP per turn instead of +20. **Prevasion Chain**: EP spent per damage absorbed -25% (-30%), stacks to -75% (3 → 2.25 EP per damage, rounded up per hit).
+- [ ] **IP: Quinn** (no card art yet: placeholder): whenever Gunvolt Tags-In (card or KO), Copen gets 20 Kudos and Gunvolt 10 EP. **IP: Xiao Wu**: Gunvolt losing HP deals that much (x2) to ALL enemies; when the IP goes (destroyed or not), all of it again. **IP: Lola Bot**: start of turn, the top EX Skill of the Draw Pile goes to your hand at -1 cost this combat. Sprites flipped to face the enemies; Lola Bot drawn at 35% (to tune: `SpriteScale`). ⚠️ todo: check Quinn's facing.
+- [ ] **Cychronicle** (multiplayer only): every player gets the song power: 1 card now and at the start of the next 3 (5) turns. Plays "Indigo Destiny"; Lumen / Lola (idol) show up.
+- [ ] **Mission Control** (multiplayer only): other players get your active IPs' self effects: Kohaku (Block + Kudos), Nori and Zonda (Vigor), Mytyl / Joule (heal), Zed (heal, Vigor, Block), Muse Zonda (damage reduction), Nova / MOTHER (damage %, from your EP / Kudos). Effects on enemies, and Asimov / Azure Striker / Kirin / Quinn / Xiao Wu / Lola Bot, aren't shared.
+- [ ] Not done: power icons for the new non-IP powers (placeholder).

@@ -9,7 +9,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// Songs (the Song keyword) replace the run music while their power is on the Tagged-In character: Lumen's "Beyond the
 /// Blue" (Gunvolt), Lola's "Beyond Probability" (Darkness Trigger, Copen), Lumen's "Memoria of He" (Gunvolt), Lumen and Lola's
-/// "Indigo Destiny" (Indigo Duet, both) and the Djinn's "Boundless Myth" (Djinn's Wish, both). A singer's song is paused while their character is Tagged out, and resumes where it was on Tag-In. Anthem's
+/// "Indigo Destiny" (Indigo Duet and Cychronicle, both) and the Djinn's "Boundless Myth" (Djinn's Wish, both). A singer's song is paused while their character is Tagged out, and resumes where it was on Tag-In. Anthem's
 /// music (<see cref="AnthemMusic"/>) takes precedence. Local audio only; synced from the duo HUD's refresh.
 /// </summary>
 public static class SongMusic
@@ -23,6 +23,8 @@ public static class SongMusic
         : creature.HasPower<DjinnsWishPower>() ? "boundless_myth"
         : creature.HasPower<DarknessTriggerPower>() ? "beyond_probability"
         : creature.HasPower<IndigoDuetPower>() ? "indigo_destiny"
+        // Cychronicle: Lumen and Lola's duet too
+        : creature.HasPower<CychroniclePower>() ? "indigo_destiny"
         : creature.HasPower<MemoriaOfHePower>() ? "memoria_of_he"
         : creature.HasPower<BeyondTheBluePower>() ? "beyond_the_blue"
         : null;

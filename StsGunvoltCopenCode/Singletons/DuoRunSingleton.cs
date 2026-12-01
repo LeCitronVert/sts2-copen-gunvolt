@@ -89,12 +89,16 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
 
     // ── Copen Lv. / Gunvolt Lv. ──────────────────────────────────────────────
 
-    /// <summary>Level cards never join the deck: they become a permanent damage bonus instead.</summary>
-    public override bool ShouldAddToDeck(CardModel card) => card is not LevelCard;
+    /// <summary>
+    /// Level cards and Mighty GV never join the deck: they become a permanent damage bonus, or upgrades of every Oversurge
+    /// card, instead.
+    /// </summary>
+    public override bool ShouldAddToDeck(CardModel card) => card is not (LevelCard or MightyGv);
 
     public override Task AfterAddToDeckPrevented(CardModel card)
     {
         if (card is LevelCard level) DuoSave.AddLevelBonus(card.Owner, level.Member, level.Percent);
+        if (card is MightyGv mighty) mighty.UpgradeDeck();
         return Task.CompletedTask;
     }
 

@@ -61,11 +61,48 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     /// <summary>True when the art faces left: it's then flipped so the IP faces the enemies (to the right).</summary>
     public virtual bool SpriteFacesLeft => false;
 
+    /// <summary>Extra scale on the sprite, for art drawn bigger than the others (Lola Bot).</summary>
+    public virtual float SpriteScale => 1f;
+
     /// <summary>Its current tint (Kirin XX is greyed), applied to the sprite.</summary>
     public virtual Godot.Color SpriteTint => Godot.Colors.White;
 
     /// <summary>Unblocked attack hits taken since the IP was summoned.</summary>
     public int HitsTaken { get; private set; }
+
+    /// <summary>Gives back one of its squares (Avenger Form).</summary>
+    public void HealHit()
+    {
+        if (HitsTaken <= 0) return;
+        HitsTaken--;
+        Changed?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="creature"/> benefits from this IP's passive effects: its owner, and with Mission Control
+    /// every other player too (only while the IP is active, i.e. its owner's Tagged-In character's).
+    /// </summary>
+    public bool Benefits(Creature? creature) =>
+        creature != null && IsActive
+        && (creature == Owner || (creature.IsPlayer && Owner.HasPower<MissionControlPower>()));
+
+    /// <summary>The other players its triggered effects are shared with (Mission Control).</summary>
+    private List<Player> SharedWith()
+    {
+        if (!Owner.HasPower<MissionControlPower>() || Owner.CombatState is not { } combatState) return [];
+        return combatState.PlayerCreatures
+            .Where(c => c != Owner && c.IsAlive && c.Player != null)
+            .Select(c => c.Player!)
+            .ToList();
+    }
+
+    private async Task Share(PlayerChoiceContext choiceContext, List<Player> others, bool turnStart)
+    {
+        foreach (var other in others)
+        {
+            foreach (var card in _cards.ToList()) await card.SharePulse(choiceContext, this, other, turnStart);
+        }
+    }
 
     public int HealthLeft => Math.Max(0, Health - HitsTaken);
 
@@ -116,7 +153,9 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     /// <summary>Start of your turn: the copies with a start-of-turn effect trigger (the IP's character shows up).</summary>
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
-        if (player.Creature != Owner || !IsActive || !_cards.Any(c => c.TriggersAtTurnStart)) return;
+        if (player.Creature != Owner || !IsActive) return;
+        var others = _cards.Any(c => c.SharesAtTurnStart) ? SharedWith() : [];
+        if (!_cards.Any(c => c.TriggersAtTurnStart) && others.Count == 0) return;
         Flash();
         Triggering?.Invoke(this);
         await Cmd.CustomScaledWait(0.15f, 0.35f);
@@ -124,6 +163,7 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         {
             await card.TriggerPulseTurnStart(choiceContext, this);
         }
+        await Share(choiceContext, others, turnStart: true);
         await Cmd.CustomScaledWait(0.15f, 0.3f);
         Triggered?.Invoke(this);
     }
@@ -141,7 +181,9 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (!participants.Contains(Owner) || !IsActive || !_cards.Any(c => c.TriggersAtTurnEnd)) return;
+        if (!participants.Contains(Owner) || !IsActive) return;
+        var others = _cards.Any(c => c.SharesAtTurnEnd) ? SharedWith() : [];
+        if (!_cards.Any(c => c.TriggersAtTurnEnd) && others.Count == 0) return;
         Flash();
 
         // The IP's character only shows up while its effect triggers
@@ -151,6 +193,7 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         {
             await card.TriggerPulse(choiceContext, this);
         }
+        await Share(choiceContext, others, turnStart: false);
         await Cmd.CustomScaledWait(0.15f, 0.3f);
         Triggered?.Invoke(this);
     }
