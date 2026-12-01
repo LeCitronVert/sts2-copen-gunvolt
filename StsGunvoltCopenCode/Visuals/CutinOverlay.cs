@@ -269,8 +269,18 @@ public static class CutinOverlay
         banner.AddChild(GvcUi.Rect(palette.Accent, new Vector2(0, bannerHeight + 2f), new Vector2(bannerWidth, 8f)));
         banner.AddChild(GvcUi.Rect(Colors.White, new Vector2(viewport.X * 0.05f, bannerHeight + 15f), new Vector2(bannerWidth * 0.6f, 3f)));
 
-        var label = GvcUi.MakeLabel((int)(bannerHeight * 0.72f), Colors.White, GvcUi.SlantedBoldFont(), 22, palette.Accent.Darkened(0.15f));
-        label.Text = title.ToUpperInvariant();
+        // Long names (Kirin XX's Rite) shrink to fit the screen's width
+        var titleFont = GvcUi.SlantedBoldFont();
+        var titleText = title.ToUpperInvariant();
+        var fontSize = (int)(bannerHeight * 0.72f);
+        if (titleFont != null)
+        {
+            var maxWidth = viewport.X * 0.86f;
+            var width = titleFont.GetStringSize(titleText, HorizontalAlignment.Left, -1, fontSize).X;
+            if (width > maxWidth) fontSize = Math.Max(12, (int)(fontSize * maxWidth / width));
+        }
+        var label = GvcUi.MakeLabel(fontSize, Colors.White, titleFont, 22, palette.Accent.Darkened(0.15f));
+        label.Text = titleText;
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.VerticalAlignment = VerticalAlignment.Center;
         label.Size = new Vector2(viewport.X, bannerHeight);
