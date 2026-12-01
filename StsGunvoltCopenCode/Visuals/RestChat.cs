@@ -13,8 +13,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// The rest site chats played by Talk (<see cref="RestSiteOptions.TalkOption"/>), Gunvolt style (see
 /// dialogues/dialogue_screen_example.png): a geometric backdrop, torn black ink panels, two jagged ovals (top left, and
 /// bottom right mirrored to face it), the one talking lit with their line typed out in their panel, the other dimmed,
-/// and a streak of energy between the two. Click to finish the line, click again for the next one; lines also advance
-/// on their own. Local and visual only.
+/// and a streak of energy between the two. Click to finish the line, click again for the next one; lines never advance
+/// on their own. A Skip button (top right) closes it at once. Local and visual only.
 /// <para>Which chat plays (<see cref="RestConversations"/>):
 /// <list type="bullet">
 /// <item>"Fast mode rest site chats" on: one short line, in order, looping forever (the Multiplayer ones in
@@ -30,7 +30,6 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// </summary>
 public static class RestChat
 {
-    private const float AutoAdvanceSeconds = 7f;
     private const float CharactersPerSecond = 45f;
 
     public const string KeyPrefix = "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat";
@@ -227,13 +226,11 @@ public static class RestChat
         var active = 0;
         var textSlot = -1;
         Tween? typing = null;
-        Tween? auto = null;
 
         void Close()
         {
             if (closing || !GodotObject.IsInstanceValid(root)) return;
             closing = true;
-            auto?.Kill();
             var fade = root.CreateTween();
             fade.TweenProperty(root, "modulate:a", 0f, 0.2f);
             fade.TweenCallback(Callable.From(layer.QueueFree));
@@ -318,11 +315,6 @@ public static class RestChat
             typing = body.CreateTween();
             typing.TweenInterval(speakerChanged ? 0.25f : 0.1f);
             typing.TweenProperty(body, "visible_ratio", 1f, typeTime);
-
-            auto?.Kill();
-            auto = root.CreateTween();
-            auto.TweenInterval(AutoAdvanceSeconds + typeTime);
-            auto.TweenCallback(Callable.From(Advance));
         }
 
         // A "Game" line: the card pops up in the middle, everyone dimmed, no text
@@ -343,10 +335,6 @@ public static class RestChat
                 shownCard.CreateTween().TweenProperty(shownCard, "scale", Vector2.One, 0.35f)
                     .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
             }
-            auto?.Kill();
-            auto = root.CreateTween();
-            auto.TweenInterval(AutoAdvanceSeconds);
-            auto.TweenCallback(Callable.From(Advance));
         }
 
         void Advance()
@@ -368,6 +356,35 @@ public static class RestChat
             }
             Advance();
         };
+
+        // ── Skip button, top right: closes the chat at once ──────────────
+        var skipStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(Ink, 0.85f),
+            BorderColor = PinkAccent,
+            ContentMarginLeft = 22, ContentMarginRight = 22, ContentMarginTop = 8, ContentMarginBottom = 8,
+            Skew = new Vector2(0.25f, 0f),
+        };
+        skipStyle.SetBorderWidthAll(3);
+        var skipHover = (StyleBoxFlat)skipStyle.Duplicate();
+        skipHover.BgColor = new Color(PinkAccent, 0.35f);
+        var skip = new Button
+        {
+            Text = (LocString.GetIfExists("characters", $"{KeyPrefix}.skip")?.GetFormattedText() ?? "SKIP") + "  \u25b6\u25b6",
+            FocusMode = Control.FocusModeEnum.None,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+        };
+        if (GvcUi.BoldFont() is { } skipFont) skip.AddThemeFontOverride("font", skipFont);
+        skip.AddThemeFontSizeOverride("font_size", 28);
+        skip.AddThemeColorOverride("font_color", Colors.White);
+        skip.AddThemeColorOverride("font_hover_color", Colors.White);
+        skip.AddThemeColorOverride("font_pressed_color", PinkAccent);
+        skip.AddThemeStyleboxOverride("normal", skipStyle);
+        skip.AddThemeStyleboxOverride("hover", skipHover);
+        skip.AddThemeStyleboxOverride("pressed", skipHover);
+        skip.Pressed += Close;
+        root.AddChild(skip);
+        skip.Position = new Vector2(vp.X - skip.GetCombinedMinimumSize().X - h * 0.04f, h * 0.04f);
 
         // Intro: fade in, the panels slide in from the sides
         var intro = root.CreateTween().SetParallel();
