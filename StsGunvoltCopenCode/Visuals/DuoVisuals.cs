@@ -35,6 +35,20 @@ public static class DuoVisualsPatch
     }
 }
 
+/// <summary>The duo's HUD hides and fades with the vanilla health bar (event scenes, game over).</summary>
+[HarmonyPatch]
+public static class DuoUiVisibilityPatch
+{
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.ToggleIsInteractable))]
+    public static void Toggle(NCreature __instance, bool on) => DuoVisuals.SetUiShown(__instance, on);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimDisableUi))]
+    public static void Disable(NCreature __instance) => DuoVisuals.FadeUi(__instance, 0f);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimEnableUi))]
+    public static void Enable(NCreature __instance) => DuoVisuals.FadeUi(__instance, 1f);
+}
+
 /// <summary>
 /// The duo's combat visuals, on the player creature:
 /// <list type="bullet">
@@ -83,6 +97,9 @@ public static class DuoVisuals
 
         var ui = new DuoHud(player, creature, visuals, hud, bounds);
         ui.Refresh(swapped: false);
+        // Follows the health bar: hidden where the game hides it (event scenes like the Architect's)
+        ui.UiRoot.Visible = node.IsInteractable;
+        UiRoots.AddOrUpdate(node, ui.UiRoot);
 
         void OnChanged(Player changed)
         {
@@ -133,6 +150,23 @@ public static class DuoVisuals
         };
     }
 
+    /// <summary>Each duo creature's HUD node (Kudos, EP, heads, Image Pulse button; not Lola).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NCreature, Node2D> UiRoots = new();
+
+    /// <summary>Shows or hides the duo's HUD with the creature's health bar (<see cref="NCreature.ToggleIsInteractable"/>).</summary>
+    public static void SetUiShown(NCreature node, bool shown)
+    {
+        if (UiRoots.TryGetValue(node, out var root) && GodotObject.IsInstanceValid(root)) root.Visible = shown;
+    }
+
+    /// <summary>Fades the duo's HUD like the health bar (<see cref="NCreature.AnimDisableUi"/>/<see cref="NCreature.AnimEnableUi"/>).</summary>
+    public static void FadeUi(NCreature node, float alpha)
+    {
+        if (!UiRoots.TryGetValue(node, out var root) || !GodotObject.IsInstanceValid(root)) return;
+        root.CreateTween().TweenProperty(root, "modulate:a", alpha, 0.5).SetDelay(0.5)
+            .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Expo);
+    }
+
     /// <summary>The nodes of one duo's HUD.</summary>
     private sealed class DuoHud
     {
@@ -157,6 +191,9 @@ public static class DuoVisuals
 
         private DuoMember _shown;
 
+        /// <summary>The HUD's UI part (everything but the companions), hidden with the health bar.</summary>
+        public Node2D UiRoot { get; }
+
         public DuoHud(Player player, Creature creature, NCreatureVisuals visuals, Node2D hud, Rect2 bounds)
         {
             _player = player;
@@ -168,16 +205,19 @@ public static class DuoVisuals
             var top = bounds.Position.Y;
             var bottom = bounds.End.Y;
 
+            UiRoot = new Node2D { Name = "GvcDuoUi" };
+            hud.AddChild(UiRoot);
+
             // Kudos, above the head
             _kudos = new KudosDisplay(new Vector2(centerX - 120f, top - 110f));
-            hud.AddChild(_kudos.Root);
+            UiRoot.AddChild(_kudos.Root);
             HookHoverTip(_kudos.Root, KudosTip);
 
             // EP, Gunvolt's arc hanging under the feet (its bottom just above the health bar)
             var radii = new Vector2(Math.Max(90f, bounds.Size.X * 0.55f + 20f), 0f);
             radii.Y = radii.X * 0.38f;
             _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp / EpKudos.EpPerTurn);
-            hud.AddChild(_ep.Root);
+            UiRoot.AddChild(_ep.Root);
             HookHoverTip(_ep.HoverArea, EpTip);
 
             _partnerStat = GvcUi.MakeLabel(15, Colors.White, GvcUi.BoldFont(), 5);
@@ -185,16 +225,16 @@ public static class DuoVisuals
             _partnerStat.Position = _ep.RightLabelPosition;
             _partnerStat.HorizontalAlignment = HorizontalAlignment.Center;
             _partnerStat.MouseFilter = Control.MouseFilterEnum.Stop;
-            hud.AddChild(_partnerStat);
+            UiRoot.AddChild(_partnerStat);
             HookHoverTip(_partnerStat, () => DuoSave.Active(_player) == DuoMember.Copen ? EpTip() : KudosTip());
 
             // The Tagged-In one's head, next to the health bar
             _activeHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 14f));
-            hud.AddChild(_activeHead);
+            UiRoot.AddChild(_activeHead);
 
             // The Image Pulse pile's button, left of the head (bottom left of the duo)
             _ipPile = new ImagePulsePileButton(player, new Vector2(bounds.Position.X - 92f, bottom + 8f));
-            hud.AddChild(_ipPile.Root);
+            UiRoot.AddChild(_ipPile.Root);
 
             // Lola (faces left in her sprites: flipped to face the enemies) and Lumen
             _lola = new Sprite2D

@@ -271,8 +271,6 @@ public static class CutinOverlay
             root.AddChild(GvcUi.Rect(palette.FrameInner, pos, size));
         }
 
-        var chantLabels = chant != null ? AddChant(root, viewport, chant, palette) : [];
-
         // ── The skill name banner ─────────────────────────────────────────
         var bannerHeight = viewport.Y * 0.2f;
         var bannerWidth = viewport.X * 1.3f;
@@ -319,6 +317,10 @@ public static class CutinOverlay
         banner.AddChild(label);
 
         tree.Root.AddChild(layer);
+
+        // The chant is laid out once in the tree: a Label only measures its theme's font size there
+        var chantLabels = chant != null ? AddChant(root, viewport, chant, palette) : [];
+        foreach (var (chantLabel, _, _, _) in chantLabels) root.MoveChild(chantLabel, banner.GetIndex());
 
         // ── Timeline ──────────────────────────────────────────────────────
         var hasChant = chantLabels.Count > 0;
@@ -414,15 +416,24 @@ public static class CutinOverlay
             label.AddThemeConstantOverride("shadow_outline_size", outline);
             label.AddThemeConstantOverride("shadow_offset_x", Math.Max(3, fontSize / 22));
             label.AddThemeConstantOverride("shadow_offset_y", Math.Max(3, fontSize / 22));
+            label.Modulate = new Color(1, 1, 1, 0);
+            root.AddChild(label); // In the tree first, or its minimum size ignores the font size override
             label.Size = label.GetMinimumSize();
+            // The skewed strip leans out past the label's box on both sides
+            var lean = backing.Skew.X * label.Size.Y / 2f + 8f;
+            var fit = viewport.X - lean * 2f - viewport.X * 0.04f;
+            if (label.Size.X > fit)
+            {
+                label.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(fontSize * fit / label.Size.X)));
+                label.Size = Vector2.Zero;
+                label.Size = label.GetMinimumSize();
+            }
             label.PivotOffset = label.Size / 2f;
-            // The middle line comes to rest centred on the screen; the others at their left edge
+            // The middle line comes to rest centred on the screen; the others at their left edge, kept on screen
             var restX = fromLeft
-                ? Math.Min(viewport.X * slots[i].X, viewport.X * 0.9f - label.Size.X)
+                ? Math.Max(lean, Math.Min(viewport.X * slots[i].X, viewport.X * 0.96f - lean - label.Size.X))
                 : (viewport.X - label.Size.X) / 2f;
             label.Position = new Vector2(restX, viewport.Y * slots[i].Y - label.Size.Y / 2f);
-            label.Modulate = new Color(1, 1, 1, 0);
-            root.AddChild(label);
             result.Add((label, restX, fromLeft, i * 0.3f)); // One after the other, in reading order
         }
         return result;
