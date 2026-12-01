@@ -19,9 +19,10 @@ SCENES = ROOT / "StsGunvoltCopen" / "scenes"
 # cell: frame size of every strip. Each animation comes from an existing strip ("strip", file, frame count) or from
 # bounding boxes (x0, y0, x1, y1) in the source sheet ("sheet", [boxes], register vertically too).
 # All sources are read before anything is written, so a strip can be reused under another name (Copen's old attack
-# is his cast). die: how many of the first hit frames play on a lethal hit.
+# is his cast). die: how many of the first hit frames play on a lethal hit. idle_play: the idle frames the loop plays
+# (ping-ponged), leaving out ones that pop at the turnaround (Copen's last frame hops up, GV's last two flare the cape).
 CHARACTERS = {
-    "copen": dict(cell=(54, 63), die=3, anims={
+    "copen": dict(cell=(54, 63), die=3, idle_play=range(9), anims={
         "idle": ("strip", "copen_idle.png", 10),
         "attack": ("sheet", [(369, 196, 412, 245), (420, 196, 466, 245), (469, 196, 516, 245), (519, 196, 566, 245),
                              (569, 196, 616, 245), (619, 196, 666, 245), (666, 196, 710, 245),
@@ -31,7 +32,7 @@ CHARACTERS = {
         "hit": ("sheet", [(335, 4, 381, 63), (391, 3, 441, 63), (447, 3, 498, 63), (787, 3, 832, 63),
                           (837, 8, 883, 65)], True),
     }),
-    "gunvolt": dict(cell=(59, 57), die=2, anims={
+    "gunvolt": dict(cell=(59, 57), die=2, idle_play=range(5), anims={
         "idle": ("strip", "gunvolt_idle.png", 7),
         "attack": ("strip", "gunvolt_attack.png", 4),
         "cast": ("sheet", [(775, 215, 813, 269), (824, 214, 866, 269), (874, 214, 919, 269), (922, 214, 969, 269),
@@ -130,10 +131,10 @@ def build(name, cfg, sheet_dir):
             out.alpha_composite(f, (0, i * h))
         out.save(SPRITES / f"{name}_{anim}.png")
 
-    write_tres(name, w, h, {k: len(v) for k, v in strips.items()}, cfg["die"])
+    write_tres(name, w, h, {k: len(v) for k, v in strips.items()}, cfg["die"], cfg.get("idle_play"))
 
 
-def write_tres(name, w, h, counts, die):
+def write_tres(name, w, h, counts, die, idle_play=None):
     files = ["idle", "attack", "cast", "hit"]
     subs, lines = [], []
     for i, f in enumerate(files):
@@ -144,7 +145,7 @@ def write_tres(name, w, h, counts, die):
                         f'region = Rect2(0, {k * h}, {w}, {h})\n')
     anims = {}
     for f in files:
-        order = list(range(counts[f]))
+        order = list(idle_play if f == "idle" and idle_play is not None else range(counts[f]))
         if f in PING_PONG:
             order += order[-2:0:-1]
         anims[f] = [f"{f}{k}" for k in order]

@@ -168,12 +168,6 @@ animations = [{
 "texture": SubResource("AtlasTexture_idle8")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_idle9")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_idle8")
-}, {
-"duration": 1.0,
 "texture": SubResource("AtlasTexture_idle7")
 }, {
 "duration": 1.0,
