@@ -3,6 +3,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
@@ -21,6 +22,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <para>Visual only. The card play waits for the whole cut-in (fade-out included) before the card resolves, on the
 /// clients that show it (like Fast Mode, the wait is local). Fast Mode plays it sped up.</para>
 /// How often it plays is a mod setting (<see cref="GvcConfig.CutinMode"/>).
+/// <para>Skills with a chant (cards.json "(ID).chant", three lines split by "/") show it during the close-up, in the
+/// cut-in's colour: the top and bottom lines slide in slowly from the left, the middle one from the right, and they
+/// vanish in the de-zoom.</para>
 /// </summary>
 public static class CutinOverlay
 {
@@ -103,16 +107,17 @@ public static class CutinOverlay
     /// </summary>
     public static async Task PlaySkill(GvcCard card, DuoMember member, string skillName, bool force = false)
     {
+        var chant = ChantFor(card);
         if (!force && !ShouldShow("skill_" + card.Id.Entry, card.CombatState?.Encounter?.RoomType)) return;
         var (art, color) = member == DuoMember.Gunvolt ? ("gunvolt", GunvoltPalette) : ("copen", CopenPalette);
         var character = card.Owner?.Character;
         if (character != null && !DuoSave.IsDuo(card.Owner) && MakeCharacterSelectArt(character.CharacterSelectBg) is { } scene)
         {
-            Show(scene, Vector2.Zero, OtherCharacterFace, skillName, Palette.From(character.NameColor));
+            Show(scene, Vector2.Zero, OtherCharacterFace, skillName, Palette.From(character.NameColor), chant);
         }
         else if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is { } texture)
         {
-            Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], skillName, color);
+            Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], skillName, color, chant);
         }
         await WaitUntilPlayed();
     }
@@ -120,14 +125,15 @@ public static class CutinOverlay
     /// <summary>
     /// A cut-in with its own art (images/cutins/(art).png): Kirin's Rites, Lola's Darkness Trigger.
     /// <paramref name="face"/>: where the face is, as a fraction of the art. <paramref name="always"/> ignores the
-    /// cut-in setting (Kirin's cut-ins are always played).
+    /// cut-in setting (Kirin's cut-ins are always played). <paramref name="chant"/>: its lines (<see cref="ChantFor"/>).
     /// </summary>
-    public static async Task PlayArt(string art, Vector2 face, Color color, string title, bool always)
+    public static async Task PlayArt(string art, Vector2 face, Color color, string title, bool always,
+        IReadOnlyList<string>? chant = null)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;
         if (!always && !ShouldShow("art_" + art, roomType)) return;
         if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
-        Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color));
+        Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color), chant);
         await WaitUntilPlayed();
     }
 
@@ -142,6 +148,14 @@ public static class CutinOverlay
             Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], title, color);
         }
         await WaitUntilPlayed();
+    }
+
+    /// <summary>A card's skill chant: cards.json "(ID).chant", its lines split by "/" (null if it has none).</summary>
+    public static IReadOnlyList<string>? ChantFor(CardModel card)
+    {
+        if (LocString.GetIfExists("cards", $"{card.Id.Entry}.chant") is not { } loc) return null;
+        var lines = loc.GetFormattedText().Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return lines.Length > 0 ? lines : null;
     }
 
     private static bool ShouldShow(string key, RoomType? roomType)
@@ -186,7 +200,9 @@ public static class CutinOverlay
     /// <param name="content">The art, stretched over its holder.</param>
     /// <param name="contentSize">The art's natural size, to cover the window keeping its aspect (zero = the window's).</param>
     /// <param name="facePoint">Where the face is, as a fraction of the art (the close-up centers on it).</param>
-    private static void Show(Control content, Vector2 contentSize, Vector2 facePoint, string title, Palette palette)
+    /// <param name="chant">The skill chant's lines, shown during the close-up (none if null).</param>
+    private static void Show(Control content, Vector2 contentSize, Vector2 facePoint, string title, Palette palette,
+        IReadOnlyList<string>? chant = null)
     {
         if (Engine.GetMainLoop() is not SceneTree tree)
         {
@@ -247,6 +263,8 @@ public static class CutinOverlay
             root.AddChild(GvcUi.Rect(palette.FrameInner, pos, size));
         }
 
+        var chantLabels = chant != null ? AddChant(root, viewport, chant, palette) : [];
+
         // ── The skill name banner ─────────────────────────────────────────
         var bannerHeight = viewport.Y * 0.2f;
         var bannerWidth = viewport.X * 1.3f;
@@ -304,8 +322,26 @@ public static class CutinOverlay
         tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), FaceHold - 0.1f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 
+        // The chant slides slowly through the close-up (top and bottom from the left, middle from the right)
+        foreach (var (chantLabel, restX, fromLeft, delay) in chantLabels)
+        {
+            var drift = viewport.X * 0.22f;
+            chantLabel.Position = new Vector2(restX + (fromLeft ? -drift : drift), chantLabel.Position.Y);
+            tween.Parallel().TweenProperty(chantLabel, "position:x", restX + (fromLeft ? 1f : -1f) * viewport.X * 0.02f,
+                    PunchIn + FaceHold - 0.1f - delay)
+                .SetDelay(delay).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            tween.Parallel().TweenProperty(chantLabel, "modulate:a", 1f, 0.18f).SetDelay(delay);
+        }
+
         // Elastic de-zoom to the whole art, with a flash, while the name slams in
         tween.Chain().TweenProperty(flash, "color:a", 0.75f, Flash);
+        // The chant bursts away in the cross zoom
+        foreach (var (chantLabel, _, _, _) in chantLabels)
+        {
+            tween.Parallel().TweenProperty(chantLabel, "scale", Vector2.One * 1.35f, 0.2f)
+                .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
+            tween.Parallel().TweenProperty(chantLabel, "modulate:a", 0f, 0.16f);
+        }
         tween.Chain().TweenProperty(flash, "color:a", 0f, 0.25f);
         tween.Parallel().TweenProperty(art, "scale", Vector2.One, ZoomOut)
             .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
@@ -322,6 +358,47 @@ public static class CutinOverlay
         tween.Chain().TweenInterval(NameHold);
         tween.Chain().TweenProperty(root, "modulate:a", 0f, FadeOut);
         tween.Chain().TweenCallback(Callable.From(layer.QueueFree));
+    }
+
+    /// <summary>
+    /// The chant's three lines, in the cut-in's colour (pale fill, glowing outline): the top line on the upper left,
+    /// the middle one on the right, the bottom one lower centre-left, like the games. Hidden until the timeline brings
+    /// them in. Returns each label with its resting x, which side it slides from, and its delay.
+    /// </summary>
+    private static List<(Label Label, float RestX, bool FromLeft, float Delay)> AddChant(Control root, Vector2 viewport,
+        IReadOnlyList<string> lines, Palette palette)
+    {
+        var result = new List<(Label, float, bool, float)>();
+        var font = GvcUi.BoldFont();
+        var maxWidth = viewport.X * 0.8f;
+        // Top, middle, bottom: (left edge or right edge as a fraction of the screen, vertical centre)
+        (float X, float Y)[] slots = [(0.07f, 0.15f), (0.93f, 0.56f), (0.2f, 0.86f)];
+        for (var i = 0; i < Math.Min(lines.Count, slots.Length); i++)
+        {
+            var fromLeft = i != 1;
+            var fontSize = (int)(viewport.Y * 0.085f);
+            if (font != null)
+            {
+                var width = font.GetStringSize(lines[i], HorizontalAlignment.Left, -1, fontSize).X;
+                if (width > maxWidth) fontSize = Math.Max(12, (int)(fontSize * maxWidth / width));
+            }
+            var label = GvcUi.MakeLabel(fontSize, palette.Accent.Lightened(0.7f), font, 10, palette.Accent.Darkened(0.1f));
+            label.Text = lines[i];
+            label.AddThemeConstantOverride("shadow_outline_size", 26);
+            label.AddThemeColorOverride("font_shadow_color", new Color(palette.Accent, 0.7f));
+            label.AddThemeConstantOverride("shadow_offset_x", 0);
+            label.AddThemeConstantOverride("shadow_offset_y", 0);
+            label.Size = label.GetMinimumSize();
+            label.PivotOffset = label.Size / 2f;
+            var restX = fromLeft
+                ? Math.Min(viewport.X * slots[i].X, viewport.X * 0.97f - label.Size.X)
+                : Math.Max(viewport.X * slots[i].X - label.Size.X, viewport.X * 0.03f);
+            label.Position = new Vector2(restX, viewport.Y * slots[i].Y - label.Size.Y / 2f);
+            label.Modulate = new Color(1, 1, 1, 0);
+            root.AddChild(label);
+            result.Add((label, restX, fromLeft, i * 0.08f));
+        }
+        return result;
     }
 
     /// <summary>The four sides of a rectangular frame of the given thickness, drawn outside the rectangle.</summary>

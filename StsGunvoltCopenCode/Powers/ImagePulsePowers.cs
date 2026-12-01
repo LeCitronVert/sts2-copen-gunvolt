@@ -170,7 +170,7 @@ public abstract class KirinRitePower : ImagePulsePower
 
         var rite = CreateRite(player, card.IsUpgraded);
         await CutinOverlay.PlayArt(CutinArt, new Vector2(0.46f, 0.38f), new Color("4fb8ff"),
-            rite.TitleLocString.GetFormattedText(), always: true);
+            rite.TitleLocString.GetFormattedText(), always: true, CutinOverlay.ChantFor(rite));
         await CardCmd.AutoPlay(choiceContext, rite, null);
         await Release(card);
     }

@@ -203,7 +203,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
                 var skillName = CutinSkillName ?? TitleLocString.GetFormattedText();
                 if (CutinArt is { } art && DuoSave.IsDuo(Owner))
                 {
-                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin);
+                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, CutinOverlay.ChantFor(this));
                 }
                 else
                 {
