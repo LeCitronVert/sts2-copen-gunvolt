@@ -1,0 +1,40 @@
+using Godot;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
+using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+
+namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
+
+/// <summary>Tags-In Copen. EX Skill. The enemy loses Strength equal to your Kudos / 10. Upgrade: Retain.</summary>
+public class MusesKiss() : GvcCard(3, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy)
+{
+    public override DuoMember? TagsIn => DuoMember.Copen;
+    public override bool IsExSkill => true;
+
+    protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Apex];
+
+    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new CalculationBaseVar(0M),
+        new CalculationExtraVar(1M),
+        new CalculatedVar("StrengthLoss").WithMultiplier((card, _) => EpKudos.KudosAfterTagIn(card.Owner, DuoMember.Copen) / 10),
+    ];
+
+    protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
+    {
+        ArgumentNullException.ThrowIfNull(play.Target);
+        var loss = EpKudos.Get(Owner).Kudos / 10;
+        if (loss > 0) await PowerCmd.Apply<StrengthPower>(choiceContext, play.Target, -loss, Owner.Creature, this);
+    }
+
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
+}

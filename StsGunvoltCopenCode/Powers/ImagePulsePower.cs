@@ -222,26 +222,3 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
         foreach (var card in cards) await ReturnToDiscard(card);
     }
 }
-
-public class IpKohakuPower : ImagePulsePower
-{
-    public override DuoMember? Member => DuoMember.Copen;
-    public override string SpriteName => "ip_kohaku";
-    public override bool SpriteFacesLeft => true;
-    public override (int Width, int Height, int Frames) SpriteStrip => (31, 57, 4);
-}
-
-public class IpNullPower : ImagePulsePower
-{
-    public override DuoMember? Member => DuoMember.Copen;
-    public override string SpriteName => "ip_null";
-    public override bool SpriteFacesLeft => true;
-    public override (int Width, int Height, int Frames) SpriteStrip => (28, 60, 6);
-}
-
-public class IpCopenAdeptSlayerPower : ImagePulsePower
-{
-    public override DuoMember? Member => DuoMember.Copen;
-    public override string SpriteName => "ip_copen_adept_slayer";
-    public override (int Width, int Height, int Frames) SpriteStrip => (45, 65, 6);
-}

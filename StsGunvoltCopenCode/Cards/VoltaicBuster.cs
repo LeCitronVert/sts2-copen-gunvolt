@@ -1,0 +1,69 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
+using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
+using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
+
+namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
+
+/// <summary>
+/// Oversurge. Holds charges equal to your missing EP - 50. Kills an enemy with less HP than its charges; can only be
+/// played on such an enemy. Per level: the -50 goes down by 10; once it's gone, +3 charges per level instead.
+/// No cut-in: Gunvolt grabs the enemy and throws it into the edge of the screen (<see cref="SkillFx.VoltaicBuster"/>).
+/// </summary>
+public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy), IRestrictedTarget
+{
+    public override DuoMember? CutinMember => null;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("Penalty", 50M),
+        new DynamicVar("Bonus", 0M),
+        new CalculationBaseVar(0M),
+        new CalculationExtraVar(1M),
+        new CalculatedVar("Charges").WithMultiplier((card, _) => ((VoltaicBuster)card).Charges),
+    ];
+
+    /// <summary>Missing EP (none for other characters: they always have enough) - penalty + bonus.</summary>
+    public int Charges
+    {
+        get
+        {
+            var missing = DuoSave.IsDuo(Owner) && CombatState != null ? EpKudos.MaxEp(Owner) - EpKudos.Get(Owner).Ep : 0;
+            return Math.Max(0, missing - DynamicVars["Penalty"].IntValue + DynamicVars["Bonus"].IntValue);
+        }
+    }
+
+    public bool CanKill(Creature target) => target.IsAlive && target.IsEnemy && target.CurrentHp < Charges;
+
+    public bool CanTarget(Creature target) => CanKill(target);
+
+    protected override bool IsPlayable =>
+        base.IsPlayable && (CombatState == null || CombatState.HittableEnemies.Any(CanKill));
+
+    protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
+    {
+        ArgumentNullException.ThrowIfNull(play.Target);
+        // Replays and odd cases: only a valid target dies
+        if (!CanKill(play.Target)) return;
+        await SkillFx.VoltaicBuster(Owner.Creature, play.Target);
+        await CreatureCmd.Kill(play.Target);
+        SkillFx.RestoreVoltaicBusterTarget(play.Target);
+    }
+
+    protected override void OnUpgrade()
+    {
+        if (DynamicVars["Penalty"].IntValue > 0) DynamicVars["Penalty"].UpgradeValueBy(-10M);
+        else DynamicVars["Bonus"].UpgradeValueBy(3M);
+    }
+}

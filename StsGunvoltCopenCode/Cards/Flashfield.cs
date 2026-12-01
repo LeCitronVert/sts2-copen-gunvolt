@@ -52,6 +52,3 @@ public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetT
         DynamicVars[EpVar].UpgradeValueBy(2M);
     }
 }
-
-/// <summary>Cards that go back to the hand after being played, unless their owner is Overheated.</summary>
-public interface IReturnsToHandUnlessOverheated;

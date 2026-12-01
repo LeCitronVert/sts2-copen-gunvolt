@@ -7,9 +7,6 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
-/// <summary>Powers that don't count as "gaining a buff" for Kudos (they're re-applied every fight).</summary>
-public interface INoKudosPower;
-
 /// <summary>
 /// Shows (and applies) a character's permanent damage bonus from the Copen Lv. / Gunvolt Lv. cards: +Amount% damage
 /// dealt while that character is Tagged-In (always, for characters other than the duo). Applied at the start of every
@@ -29,14 +26,4 @@ public abstract class LevelUpPower : StsGunvoltCopenPower, IDuoSharedPower, INoK
         if (Owner.Player is { } player && DuoSave.IsDuo(player) && DuoSave.Active(player) != Member) return 1m;
         return 1m + Amount / 100m;
     }
-}
-
-public class CopenLevelUpPower : LevelUpPower
-{
-    protected override DuoMember Member => DuoMember.Copen;
-}
-
-public class GunvoltLevelUpPower : LevelUpPower
-{
-    protected override DuoMember Member => DuoMember.Gunvolt;
 }
