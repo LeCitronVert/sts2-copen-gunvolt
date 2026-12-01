@@ -6,8 +6,8 @@ StsGunvoltCopen.json::JSON::-1::1795962726::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796099344
-StsGunvoltCopen.deps.json::JSON::-1::1796099344::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796100601
+StsGunvoltCopen.deps.json::JSON::-1::1796100160::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
 ::res://ci/game-refs-beta/::1795931973
@@ -292,7 +292,7 @@ gunvolt_frames.tres::SpriteFrames::-1::1796097942::0::1::::<><><>0<>0<><>::res:/
 gvc_visuals.gd::GDScript::5264554097110383897::1795931592::0::1::::<>AnimatedSprite2D<><>0<>0<><>::
 ko_bubbles.gd::GDScript::1480942754497182197::1795964442::0::1::::<>Node2D<><>0<>0<><>::
 ko_bubbles.tscn::PackedScene::-1::1795964442::0::1::::<><><>0<>0<><>::res://StsGunvoltCopen/scenes/ko_bubbles.gd
-::res://StsGunvoltCopenCode/::1795932186
+::res://StsGunvoltCopenCode/::1796100357
 MainFile.cs::CSharpScript::4916967277913671226::1795962404::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Cards/::1796098770
 BullitDash.cs::CSharpScript::153456903950846370::1795933706::0::1::::<><><>0<>0<><>::
@@ -354,7 +354,7 @@ TagPower.cs::CSharpScript::1283367766770677736::1795962105::0::1::::<><><>0<>0<>
 IndigoDuo.cs::CSharpScript::3866443755192159213::1795931437::0::1::::<><><>0<>0<><>::
 StsGunvoltCopenRelic.cs::CSharpScript::1799548608997676636::1795931103::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/RestSiteOptions/::1795962489
-TalkOption.cs::CSharpScript::9151650705808637042::1795962489::0::1::::<><><>0<>0<><>::
+TalkOption.cs::CSharpScript::9151650705808637042::1796099453::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Singletons/::1796095115
 DuoCombatSingleton.cs::CSharpScript::2139950053775408581::1796095115::0::1::::<><><>0<>0<><>::
 DuoRunSingleton.cs::CSharpScript::8944297671648834684::1796093294::0::1::::<><><>0<>0<><>::
@@ -368,9 +368,9 @@ DuoVisuals.cs::CSharpScript::4893307874386624075::1796097123::0::1::::<><><>0<>0
 GvcUi.cs::CSharpScript::7005751050919592252::1795933027::0::1::::<><><>0<>0<><>::
 ImagePulseVisuals.cs::CSharpScript::5502314384105748447::1796091802::0::1::::<><><>0<>0<><>::
 RestChat.cs::CSharpScript::5335154520414520922::1796092272::0::1::::<><><>0<>0<><>::
-RestConversations.cs::CSharpScript::3472120492082138940::1796092272::0::1::::<><><>0<>0<><>::
+RestConversations.cs::CSharpScript::3472120492082138940::1796099453::0::1::::<><><>0<>0<><>::
 SkillFx.cs::CSharpScript::5786243380421710783::1796091850::0::1::::<><><>0<>0<><>::
 SongMusic.cs::CSharpScript::8075757996159950550::1796092550::0::1::::<><><>0<>0<><>::
-TalkMusic.cs::CSharpScript::2025405759330307382::1795965362::0::1::::<><><>0<>0<><>::
+TalkMusic.cs::CSharpScript::2025405759330307382::1796100463::0::1::::<><><>0<>0<><>::
 ::res://tools/::1796091639
 ::res://tools/__pycache__/::1796097942
