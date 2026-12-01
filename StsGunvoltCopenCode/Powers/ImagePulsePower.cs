@@ -50,6 +50,9 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
 
     public abstract (int Width, int Height, int Frames) SpriteStrip { get; }
 
+    /// <summary>True when the art faces left: it's then flipped so the IP faces the enemies (to the right).</summary>
+    public virtual bool SpriteFacesLeft => false;
+
     /// <summary>Its current tint (Kirin XX is greyed), applied to the sprite.</summary>
     public virtual Godot.Color SpriteTint => Godot.Colors.White;
 
@@ -167,6 +170,7 @@ public class IpKohakuPower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Copen;
     public override string SpriteName => "ip_kohaku";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (31, 57, 4);
 }
 
@@ -174,6 +178,7 @@ public class IpNullPower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Copen;
     public override string SpriteName => "ip_null";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (28, 60, 6);
 }
 

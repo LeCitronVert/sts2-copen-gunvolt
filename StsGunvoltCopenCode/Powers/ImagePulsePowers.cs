@@ -21,6 +21,7 @@ public class IpNoriPower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Copen;
     public override string SpriteName => "ip_nori";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (38, 67, 1);
 }
 
@@ -28,6 +29,7 @@ public class IpMytylPower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Copen;
     public override string SpriteName => "ip_mytyl";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (23, 47, 1);
 }
 
@@ -35,6 +37,7 @@ public class IpJoulePower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Gunvolt;
     public override string SpriteName => "ip_joule";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (21, 52, 1);
 }
 
@@ -46,6 +49,8 @@ public class IpZondaPower : ImagePulsePower
     private bool OddTurn => (Owner.CombatState?.RoundNumber ?? 1) % 2 == 1;
 
     public override string SpriteName => OddTurn ? "ip_zonda_female" : "ip_zonda_male";
+    // Female Zonda's art faces left, male Zonda's faces right
+    public override bool SpriteFacesLeft => OddTurn;
 
     public override (int Width, int Height, int Frames) SpriteStrip => OddTurn ? (67, 72, 1) : (49, 76, 1);
 }
@@ -55,6 +60,7 @@ public class IpMuseZondaPower : ImagePulsePower
 {
     public override DuoMember? Member => null;
     public override string SpriteName => "ip_muse_zonda";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (32, 58, 1);
 
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
@@ -76,6 +82,7 @@ public class IpAsimovPower : ImagePulsePower
 
     public override DuoMember? Member => null;
     public override string SpriteName => "ip_asimov";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (31, 72, 1);
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -94,6 +101,7 @@ public class IpAsimovAzureStrikerPower : ImagePulsePower
 {
     public override DuoMember? Member => DuoMember.Gunvolt;
     public override string SpriteName => "ip_asimov_azure_striker";
+    public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (44, 84, 1);
 
     /// <summary>Whether this IP makes <paramref name="card"/> Exhaust (the card's owner's own IP, while active).</summary>
@@ -144,6 +152,7 @@ public abstract class KirinRitePower : ImagePulsePower
     public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
 
     public override (int Width, int Height, int Frames) SpriteStrip => (49, 58, 2);
+    public override bool SpriteFacesLeft => true;
 
     protected abstract string CutinArt { get; }
 

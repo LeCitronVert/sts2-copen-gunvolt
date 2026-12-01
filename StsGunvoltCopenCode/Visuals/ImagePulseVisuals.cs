@@ -206,6 +206,7 @@ public static class ImagePulseVisuals
             {
                 var center = new Vector2((col + 0.5f) * piece.X - region.Size.X / 2f,
                     (row + 0.5f) * piece.Y - region.Size.Y / 2f);
+                if (sprite.FlipH) center.X = -center.X; // Mirrored like the sprite
                 var shard = new Sprite2D
                 {
                     Texture = new AtlasTexture
@@ -214,6 +215,7 @@ public static class ImagePulseVisuals
                         Region = new Rect2(region.Position + new Vector2(col * piece.X, row * piece.Y), piece),
                     },
                     Position = center,
+                    FlipH = sprite.FlipH,
                     Modulate = tint,
                 };
                 sprite.AddChild(shard);
@@ -251,6 +253,7 @@ public static class ImagePulseVisuals
             Name = "Sprite",
             SpriteFrames = frames,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            FlipH = power.SpriteFacesLeft, // Every assist faces the enemies
             Scale = Vector2.One * PixelScale,
         };
         holder.AddChild(sprite);

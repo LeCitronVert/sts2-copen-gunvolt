@@ -265,8 +265,7 @@ public static class DuoVisuals
             _lolaIdol = new AnimatedSprite2D
             {
                 SpriteFrames = MakeStripFrames(Image("sprites", "lola_idol_idle.png"), 34, 62, 5, 8f),
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                FlipH = true,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest, // Her Idol art already faces right
                 Scale = new Vector2(2.5f, 2.5f),
                 Position = new Vector2(bounds.Position.X - 50f, top + 70f),
                 Visible = false,
