@@ -5,6 +5,8 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Config;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
@@ -16,7 +18,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// The camera starts tight on the character's face for about a second, then springs back out (elastic) to the whole art
 /// while the skill's name slams in on a slanted banner. Oversurge cards play Gunvolt's; Anthem plays the singer's
 /// (Lola for Copen, Lumen for Gunvolt).
-/// <para>Visual only. The card play waits for it on the clients that show it (like Fast Mode, the wait is local).</para>
+/// <para>Visual only. The card play waits for the whole cut-in (fade-out included) before the card resolves, on the
+/// clients that show it (like Fast Mode, the wait is local). Fast Mode plays it sped up.</para>
 /// How often it plays is a mod setting (<see cref="GvcConfig.CutinMode"/>).
 /// </summary>
 public static class CutinOverlay
@@ -28,9 +31,20 @@ public static class CutinOverlay
     private const float FadeOut = 0.25f;
     private const float FaceZoom = 2.6f;
 
-    /// <summary>How long the card play waits (standard speed): until the name has landed.</summary>
-    private const float WaitStandard = FadeIn + FaceHold + ZoomOut + 0.3f;
-    private const float WaitFast = 1.2f;
+    private const float PunchIn = 0.18f;     // Fade-in and punch on the face, together
+    private const float Flash = 0.04f;
+
+    /// <summary>The whole timeline at normal speed (see <see cref="Show"/>): the card resolves once it has ended.</summary>
+    private const float Duration = PunchIn + (FaceHold - 0.1f) + Flash + ZoomOut + NameHold + FadeOut;
+
+    /// <summary>Fast Mode plays the whole cut-in in this long.</summary>
+    private const float DurationFast = 1.4f;
+
+    private static float SpeedScale =>
+        SaveManager.Instance.PrefsSave.FastMode == FastModeType.Fast ? Duration / DurationFast : 1f;
+
+    /// <summary>Waits until the cut-in has fully played (none in Instant mode).</summary>
+    private static Task WaitUntilPlayed() => Cmd.CustomScaledWait(DurationFast, Duration);
 
     /// <summary>A cut-in's colours: the window frame, the grid backdrop and its lines, the name banner's accent.</summary>
     private sealed record Palette(Color Frame, Color FrameInner, Color Backdrop, Color Grid, Color BannerFill, Color Accent)
@@ -100,7 +114,7 @@ public static class CutinOverlay
         {
             Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], skillName, color);
         }
-        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
+        await WaitUntilPlayed();
     }
 
     /// <summary>
@@ -114,7 +128,7 @@ public static class CutinOverlay
         if (!always && !ShouldShow("art_" + art, roomType)) return;
         if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
         Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color));
-        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
+        await WaitUntilPlayed();
     }
 
     public static async Task PlayAnthem(DuoMember revived)
@@ -127,7 +141,7 @@ public static class CutinOverlay
         {
             Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], title, color);
         }
-        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
+        await WaitUntilPlayed();
     }
 
     private static bool ShouldShow(string key, RoomType? roomType)
@@ -271,17 +285,17 @@ public static class CutinOverlay
         tree.Root.AddChild(layer);
 
         // ── Timeline ──────────────────────────────────────────────────────
-        var tween = root.CreateTween();
+        var tween = root.CreateTween().SetSpeedScale(SpeedScale);
         tween.TweenProperty(root, "modulate:a", 1f, FadeIn);
 
         // Close-up: punch in on the face, then a slow push while it holds
-        tween.Parallel().TweenProperty(art, "scale", Vector2.One * FaceZoom, 0.18f)
+        tween.Parallel().TweenProperty(art, "scale", Vector2.One * FaceZoom, PunchIn)
             .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
         tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), FaceHold - 0.1f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 
         // Elastic de-zoom to the whole art, with a flash, while the name slams in
-        tween.Chain().TweenProperty(flash, "color:a", 0.75f, 0.04f);
+        tween.Chain().TweenProperty(flash, "color:a", 0.75f, Flash);
         tween.Chain().TweenProperty(flash, "color:a", 0f, 0.25f);
         tween.Parallel().TweenProperty(art, "scale", Vector2.One, ZoomOut)
             .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
