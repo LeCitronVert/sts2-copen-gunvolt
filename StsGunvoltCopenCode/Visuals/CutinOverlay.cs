@@ -336,7 +336,8 @@ public static class CutinOverlay
         {
             var drift = viewport.X * 0.22f;
             chantLabel.Position = new Vector2(restX + (fromLeft ? -drift : drift), chantLabel.Position.Y);
-            tween.Parallel().TweenProperty(chantLabel, "position:x", restX + (fromLeft ? 1f : -1f) * viewport.X * 0.02f,
+            // The side lines drift a little past their rest; the centred one stops exactly in the middle
+            tween.Parallel().TweenProperty(chantLabel, "position:x", restX + (fromLeft ? viewport.X * 0.02f : 0f),
                     PunchIn + faceHold - 0.1f - delay)
                 .SetDelay(delay).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
             tween.Parallel().TweenProperty(chantLabel, "modulate:a", 1f, 0.18f).SetDelay(delay);
@@ -371,7 +372,7 @@ public static class CutinOverlay
 
     /// <summary>
     /// The chant's three lines, in the cut-in's colour (pale fill, glowing outline): the top line on the upper left,
-    /// the middle one on the right, the bottom one lower centre-left, like the games. Hidden until the timeline brings
+    /// the middle one centred (sliding in from the right), the bottom one lower centre-left, like the games. Hidden until the timeline brings
     /// them in. Returns each label with its resting x, which side it slides from, and its delay.
     /// </summary>
     private static List<(Label Label, float RestX, bool FromLeft, float Delay)> AddChant(Control root, Vector2 viewport,
@@ -380,8 +381,8 @@ public static class CutinOverlay
         var result = new List<(Label, float, bool, float)>();
         var font = GvcUi.BoldFont();
         var maxWidth = viewport.X * 0.8f;
-        // Top, middle, bottom: (left edge or right edge as a fraction of the screen, vertical centre)
-        (float X, float Y)[] slots = [(0.12f, 0.28f), (0.88f, 0.52f), (0.2f, 0.76f)];
+        // Top, middle, bottom: (left edge as a fraction of the screen, vertical centre); the middle one is centred
+        (float X, float Y)[] slots = [(0.12f, 0.28f), (0.5f, 0.52f), (0.2f, 0.76f)];
         for (var i = 0; i < Math.Min(lines.Count, slots.Length); i++)
         {
             var fromLeft = i != 1;
@@ -399,9 +400,10 @@ public static class CutinOverlay
             label.AddThemeConstantOverride("shadow_offset_y", 0);
             label.Size = label.GetMinimumSize();
             label.PivotOffset = label.Size / 2f;
+            // The middle line comes to rest centred on the screen; the others at their left edge
             var restX = fromLeft
                 ? Math.Min(viewport.X * slots[i].X, viewport.X * 0.9f - label.Size.X)
-                : Math.Max(viewport.X * slots[i].X - label.Size.X, viewport.X * 0.1f);
+                : (viewport.X - label.Size.X) / 2f;
             label.Position = new Vector2(restX, viewport.Y * slots[i].Y - label.Size.Y / 2f);
             label.Modulate = new Color(1, 1, 1, 0);
             root.AddChild(label);
