@@ -372,7 +372,7 @@ public static class CutinOverlay
     }
 
     /// <summary>
-    /// The chant's three lines, in the cut-in's colour (pale fill, glowing outline): the top line on the upper left,
+    /// The chant's three lines on opaque dark strips edged in the cut-in's colour (white text, thick dark outline): the top line on the upper left,
     /// the middle one centred (sliding in from the right), the bottom one lower centre-left, like the games. Hidden until the timeline brings
     /// them in. Returns each label with its resting x, which side it slides from, and its delay.
     /// </summary>
@@ -393,22 +393,27 @@ public static class CutinOverlay
                 var width = font.GetStringSize(lines[i], HorizontalAlignment.Left, -1, fontSize).X;
                 if (width > maxWidth) fontSize = Math.Max(12, (int)(fontSize * maxWidth / width));
             }
-            var label = GvcUi.MakeLabel(fontSize, palette.Accent.Lightened(0.7f), font, 14, palette.Accent.Darkened(0.1f));
+            // Legibility first, whatever is behind: near-white fill, a thick near-black outline scaled to the size, a
+            // hard dark drop shadow, and an opaque dark strip. No soft glow: it bled into the letters and the art.
+            var outline = Math.Max(6, (int)(fontSize * 0.13f));
+            var label = GvcUi.MakeLabel(fontSize, new Color(1f, 1f, 1f).Lerp(palette.Accent, 0.08f), font, outline,
+                new Color(0.02f, 0.02f, 0.04f));
             label.Text = lines[i];
-            // A dark slanted strip behind each line, so it reads over any part of the art (the middle one sits on the face)
             var backing = new StyleBoxFlat
             {
-                BgColor = new Color(palette.BannerFill, 0.78f),
-                BorderColor = new Color(palette.Accent, 0.9f),
-                BorderWidthTop = 3, BorderWidthBottom = 3,
-                ContentMarginLeft = 34, ContentMarginRight = 34, ContentMarginTop = 2, ContentMarginBottom = 6,
+                BgColor = new Color(palette.BannerFill.Darkened(0.35f), 0.96f),
+                BorderColor = palette.Accent,
+                BorderWidthTop = 4, BorderWidthBottom = 4,
+                ContentMarginLeft = 40, ContentMarginRight = 40, ContentMarginTop = 4, ContentMarginBottom = 8,
                 Skew = new Vector2(0.3f, 0f),
+                ShadowColor = new Color(0f, 0f, 0f, 0.6f),
+                ShadowSize = 18,
             };
             label.AddThemeStyleboxOverride("normal", backing);
-            label.AddThemeConstantOverride("shadow_outline_size", 34);
-            label.AddThemeColorOverride("font_shadow_color", new Color(palette.Accent, 0.7f));
-            label.AddThemeConstantOverride("shadow_offset_x", 0);
-            label.AddThemeConstantOverride("shadow_offset_y", 0);
+            label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.85f));
+            label.AddThemeConstantOverride("shadow_outline_size", outline);
+            label.AddThemeConstantOverride("shadow_offset_x", Math.Max(3, fontSize / 22));
+            label.AddThemeConstantOverride("shadow_offset_y", Math.Max(3, fontSize / 22));
             label.Size = label.GetMinimumSize();
             label.PivotOffset = label.Size / 2f;
             // The middle line comes to rest centred on the screen; the others at their left edge

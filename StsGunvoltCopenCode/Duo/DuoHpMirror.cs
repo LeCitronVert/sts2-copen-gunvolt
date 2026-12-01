@@ -8,7 +8,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 
 /// <summary>
 /// Out of combat, whatever happens to the Tagged-In character's HP happens to the partner too: heals, HP loss and max
-/// HP changes (events, rest sites, relics…). In combat, only the Tagged-In character is affected.
+/// HP changes (events, rest sites, relics…). In combat, only the Tagged-In character is affected. Heals give the partner
+/// their full amount, even when the Tagged-In character was capped by their max HP (<see cref="HealPatch"/>).
 /// <para>The game's out-of-combat heals don't run HP hooks, so this listens to the creature's own HP events instead.
 /// They fire on every client in the same order, so the partner's HP stays in sync.</para>
 /// <para>The partner can't die out of combat: HP loss leaves them at 1 at least. A KO'd partner (0 HP, e.g. after an
@@ -20,6 +21,9 @@ public static class DuoHpMirror
 
     /// <summary>Set while <see cref="Creature.SetMaxHpInternal"/> runs, so its clamp of the current HP isn't mirrored twice.</summary>
     [ThreadStatic] private static Creature? _maxHpChanging;
+
+    /// <summary>Set while <see cref="Creature.HealInternal"/> runs: the partner gets the heal's full amount instead.</summary>
+    [ThreadStatic] private static Creature? _healing;
 
     public static void EnsureSubscribed(Player player)
     {
@@ -36,12 +40,36 @@ public static class DuoHpMirror
 
     private static void OnCurrentHpChanged(Player player, Creature creature, int oldHp, int newHp)
     {
-        if (_maxHpChanging == creature || !ShouldMirror(player, creature)) return;
+        if (_maxHpChanging == creature || _healing == creature || !ShouldMirror(player, creature)) return;
         if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
         var delta = newHp - oldHp;
         var max = DuoSave.PartnerMaxHp[player];
         DuoSave.PartnerHp[player] = Math.Clamp(DuoSave.PartnerHp[player] + delta, 1, Math.Max(1, max));
         EpKudos.NotifyChanged(player);
+    }
+
+    /// <summary>
+    /// Heals reach the partner in full, not just what the Tagged-In character could take: at a rest site with Gunvolt at
+    /// 29/30 and Copen at 1/40, Copen still gets the whole heal (and gets it even if the Tagged-In one is at full HP).
+    /// </summary>
+    [HarmonyPatch(typeof(Creature), nameof(Creature.HealInternal))]
+    public static class HealPatch
+    {
+        [HarmonyPrefix]
+        public static void Prefix(Creature __instance) => _healing = __instance;
+
+        [HarmonyPostfix]
+        public static void Postfix(Creature __instance, decimal amount)
+        {
+            _healing = null;
+            if (amount <= 0m || __instance.Player is not { } player || !DuoSave.IsDuo(player)) return;
+            if (!ShouldMirror(player, __instance)) return;
+            if (DuoSave.PartnerMaxHp[player] < 0) return; // Run setup: not initialized yet
+            if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
+            var max = Math.Max(1, DuoSave.PartnerMaxHp[player]);
+            DuoSave.PartnerHp[player] = (int)Math.Clamp(DuoSave.PartnerHp[player] + amount, 1m, max);
+            EpKudos.NotifyChanged(player);
+        }
     }
 
     [HarmonyPatch(typeof(Creature), nameof(Creature.SetMaxHpInternal))]
