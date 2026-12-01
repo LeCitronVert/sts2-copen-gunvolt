@@ -13,12 +13,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
-/// An active Image Pulse (one power per kind; its amount is how many copies are active).
+/// An active Image Pulse: every copy equipped is its own instance, with its own squares (Kirin's amount is its countdown).
 /// <list type="bullet">
 /// <item>At the end of your turn, its character appears and each copy's card effect triggers (<see cref="ImagePulseCard.TriggerPulse"/>), only while
 /// its character is Tagged-In for restricted IPs (<see cref="ImagePulseCard.PulseMember"/>). It stays through Tag-Ins.</item>
 /// <item><see cref="Health"/> squares: every unblocked attack hit taken empties one (on every active IP). When they're
-/// all gone, the IP is destroyed and its cards are shuffled into the Discard Pile. Playing another copy refills them.</item>
+/// all gone, the IP is destroyed and its card is shuffled into the Discard Pile. Another copy is a separate IP with its own.</item>
 /// </list>
 /// The card is put aside in the <see cref="ImagePulsePile"/> while its IP is active; the power knows which ones are its.
 /// </summary>
@@ -47,7 +47,8 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     }
 
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
 
     /// <summary>The character the IP is restricted to (null: both).</summary>
     public abstract DuoMember? Member { get; }
@@ -63,7 +64,7 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     /// <summary>Its current tint (Kirin XX is greyed), applied to the sprite.</summary>
     public virtual Godot.Color SpriteTint => Godot.Colors.White;
 
-    /// <summary>Unblocked attack hits taken since the IP was summoned (or refilled).</summary>
+    /// <summary>Unblocked attack hits taken since the IP was summoned.</summary>
     public int HitsTaken { get; private set; }
 
     public int HealthLeft => Math.Max(0, Health - HitsTaken);

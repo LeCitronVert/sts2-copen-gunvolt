@@ -89,7 +89,7 @@ public class IpAsimovPower : ImagePulsePower
     {
         if (cardPlay.Card.Owner.Creature != Owner || Owner.Player is not { } player) return;
         if (DuoSave.IsDuo(player) && DuoSave.Active(player) != DuoMember.Gunvolt) return;
-        await EpKudos.GainEp(player, EpBonus * Amount);
+        await EpKudos.GainEp(player, EpBonus);
     }
 }
 
@@ -108,7 +108,7 @@ public class IpAsimovAzureStrikerPower : ImagePulsePower
     public bool Affects(CardModel card) => IsActive && card.Owner.Creature == Owner && card is GvcCard { IsOversurge: true };
 
     public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount) =>
-        Affects(card) ? playCount + Amount : playCount;
+        Affects(card) ? playCount + 1 : playCount;
 }
 
 /// <summary>Nova: your attack damage +X%, X = your remaining EP % (full for other characters), per copy.</summary>
@@ -122,8 +122,8 @@ public class IpNovaPower : ImagePulsePower
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
         if (dealer != Owner || !IsActive || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
-        if (!DuoSave.IsDuo(player)) return 1m + Amount;
-        return 1m + Amount * EpKudos.Get(player).Ep / (decimal)EpKudos.MaxEp(player);
+        if (!DuoSave.IsDuo(player)) return 2m;
+        return 1m + EpKudos.Get(player).Ep / (decimal)EpKudos.MaxEp(player);
     }
 }
 
@@ -138,18 +138,18 @@ public class IpMotherPower : ImagePulsePower
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
         if (dealer != Owner || !IsActive || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
-        return 1m + Amount * EpKudos.Get(player).Kudos / 1000m;
+        return 1m + EpKudos.Get(player).Kudos / 1000m;
     }
 }
 
 /// <summary>
-/// Kirin and Kirin XX: every copy equipped is its own instance (like The Bomb), its amount counting down the turns left.
+/// Kirin and Kirin XX: its amount counts down the turns left (like The Bomb).
 /// When a copy's countdown runs out at the start of your turn, it plays its Rite (with Kirin's own cut-in, always
 /// shown), then is unequipped (its card goes to the Discard Pile).
 /// </summary>
 public abstract class KirinRitePower : ImagePulsePower
 {
-    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override (int Width, int Height, int Frames) SpriteStrip => (49, 58, 2);
 

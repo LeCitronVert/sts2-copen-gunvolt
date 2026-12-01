@@ -328,10 +328,12 @@ public static class EpKudos
 
         KudosEarned?.Invoke(player, credit, amount, gathers);
         // IP: Asimov, while Copen is Tagged-In (always for other characters)
-        if (player.Creature.GetPower<IpAsimovPower>() is { } asimov
+        // (every copy is its own instance)
+        var asimovs = player.Creature.Powers.OfType<IpAsimovPower>().ToList();
+        if (asimovs.FirstOrDefault() is { } asimov
             && (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen))
         {
-            var bonus = IpAsimovPower.KudosBonus * asimov.Amount;
+            var bonus = IpAsimovPower.KudosBonus * asimovs.Count;
             amount += bonus;
             KudosEarned?.Invoke(player, asimov.Title.GetFormattedText(), bonus, gathers);
         }

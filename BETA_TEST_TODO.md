@@ -173,7 +173,7 @@ Builds (live and beta), **not tested in game**.
 ### Decisions I made
 - ⚠️ todo: Razor Combo, Continuous Slice and IP: Kohaku have no upgrade in the sheet, so they can't be upgraded.
 - Stellar Spark's "ApeX 300/600" are bonuses, not requirements (the card says it can be used without Kudos).
-- IP cards Tag-In their character ("Tags-In: Copen" in the sheet). A second copy of an active IP stacks on the same icon (effects trigger once per copy) and refills its squares.
+- IP cards Tag-In their character ("Tags-In: Copen" in the sheet). Every copy of an IP is its own instance (own icon, own 3 squares), like Kirin.
 - Kudos are now gained for buffs from power cards (Break Shift etc.), but not from the Level Up powers re-applied each fight.
 - Bullit Shift's Strength goes to whoever is Tagged-In (Razor cards Tag-In Copen first, so normally Copen).
 - Break Shift and Bullit Shift together: Break Shift wins (no conversion at all).
