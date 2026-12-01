@@ -78,6 +78,12 @@ public sealed class EpGauge
     /// <summary>Where the mouse shows the gauge's hover tip.</summary>
     public Control HoverArea { get; }
 
+    /// <summary>
+    /// Where a label like the EP number goes above the arc's right end, in the parent's coordinates (its top left, for a
+    /// 120 x 20 label).
+    /// </summary>
+    public Vector2 RightLabelPosition => Root.Position + Point(EndDeg, 0f) + new Vector2(-60f, -Thickness - 22f);
+
     public void Set(int ep, int maxEp, int forecast, bool overheated)
     {
         _ratio = Math.Clamp(ep / (float)maxEp, 0f, 1f);

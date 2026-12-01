@@ -43,7 +43,9 @@ public static class DuoVisualsPatch
 /// for what earned them, 3 squares for the hits left before they're lost (2 = yellow, 1 = red).</item>
 /// <item>EP as Gunvolt's arc under the feet (<see cref="EpGauge"/>): cyan, draining from its right end; flashing red
 /// and orange while Overheated.</item>
-/// <item>Both gauges show an info hover tip with their current values.</item>
+/// <item>Only the Tagged-In one's gauge shows (Kudos: Copen, EP: Gunvolt); the partner's stat is a small "EP N" / "KDO N"
+/// number above the arc's right end, like the EP number.</item>
+/// <item>Both gauges (and the small number) show an info hover tip with their current values.</item>
 /// <item>The Image Pulse pile's button at the bottom left (<see cref="ImagePulsePileButton"/>).</item>
 /// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
 /// the player list: under the health bar it hid the first buffs.)</item>
@@ -53,7 +55,6 @@ public static class DuoVisualsPatch
 /// <item>EP absorbing a hit: two see-through afterimages of Gunvolt split to his left and right, then merge back. The
 /// EP the enemies' attack intents would absorb pulses red at the end of the EP gauge (like Damage Debt on HP).</item>
 /// </list>
-/// Each gauge is brighter for the character it belongs to (Kudos: Copen, EP: Gunvolt).
 /// Visual state only: nothing here touches the game state. Positions are first guesses (to tune in game).
 /// </summary>
 public static class DuoVisuals
@@ -66,7 +67,7 @@ public static class DuoVisuals
     private static readonly Color AfterimageTint = new(0.55f, 0.85f, 1f);
     private const float AfterimageSpread = 70f;
 
-    private const float InactiveAlpha = 0.5f;
+    private static readonly Color OverheatOrange = new("ff9a1a");
 
     public static void Attach(NCreature node)
     {
@@ -143,6 +144,9 @@ public static class DuoVisuals
 
         private readonly EpGauge _ep;
 
+        /// <summary>The partner's stat (EP for Copen, Kudos for Gunvolt), small, above the arc's right end.</summary>
+        private readonly Label _partnerStat;
+
         private readonly TextureRect _activeHead;
 
         private readonly ImagePulsePileButton _ipPile;
@@ -175,6 +179,14 @@ public static class DuoVisuals
             _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp / EpKudos.EpPerTurn);
             hud.AddChild(_ep.Root);
             HookHoverTip(_ep.HoverArea, EpTip);
+
+            _partnerStat = GvcUi.MakeLabel(15, Colors.White, GvcUi.BoldFont(), 5);
+            _partnerStat.Size = new Vector2(120f, 20f);
+            _partnerStat.Position = _ep.RightLabelPosition;
+            _partnerStat.HorizontalAlignment = HorizontalAlignment.Center;
+            _partnerStat.MouseFilter = Control.MouseFilterEnum.Stop;
+            hud.AddChild(_partnerStat);
+            HookHoverTip(_partnerStat, () => DuoSave.Active(_player) == DuoMember.Copen ? EpTip() : KudosTip());
 
             // The Tagged-In one's head, next to the health bar
             _activeHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 14f));
@@ -237,12 +249,25 @@ public static class DuoVisuals
             var state = EpKudos.Get(_player);
             var gathering = EpKudos.GunvoltGathers(_player);
             var left = EpKudos.KudosHitsAllowed - (gathering ? state.GunvoltKudosHits : state.KudosHits);
-            _kudos.Refresh(state.Kudos, state.GunvoltKudos, gathering, left,
-                active == DuoMember.Copen || gathering ? 1f : InactiveAlpha);
+            _kudos.Refresh(state.Kudos, state.GunvoltKudos, gathering, left, 1f);
 
             // EP
-            _ep.Set(state.Ep, EpKudos.MaxEp, EpKudos.ForecastAbsorbedEp(_player), EpKudos.IsOverheated(_player));
-            _ep.Root.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Gunvolt ? 1f : InactiveAlpha + 0.2f);
+            var overheated = EpKudos.IsOverheated(_player);
+            _ep.Set(state.Ep, EpKudos.MaxEp, EpKudos.ForecastAbsorbedEp(_player), overheated);
+
+            // Only the Tagged-In one's gauge; the partner's stat as a small number
+            _kudos.Root.Visible = active == DuoMember.Copen;
+            _ep.Root.Visible = active == DuoMember.Gunvolt;
+            if (active == DuoMember.Copen)
+            {
+                _partnerStat.Text = overheated ? $"OVERHEAT {state.Ep}" : $"EP {state.Ep}";
+                _partnerStat.AddThemeColorOverride("font_color", overheated ? OverheatOrange : Colors.White);
+            }
+            else
+            {
+                _partnerStat.Text = gathering ? $"KDO {state.Kudos} +{state.GunvoltKudos}" : $"KDO {state.Kudos}";
+                _partnerStat.AddThemeColorOverride("font_color", Colors.White);
+            }
 
             _activeHead.Texture = GvcUi.Head(active);
 
