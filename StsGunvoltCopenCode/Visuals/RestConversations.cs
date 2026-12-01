@@ -1,4 +1,4 @@
-using FileAccess = Godot.FileAccess;
+using Godot;
 using MegaCrit.Sts2.Core.Entities.Players;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
@@ -74,8 +74,7 @@ public static class RestConversations
         seen.Add(key);
         try
         {
-            using var file = FileAccess.Open(SeenFile, FileAccess.ModeFlags.Write);
-            file?.StoreString(string.Join("\n", seen));
+            File.WriteAllText(SeenPath(), string.Join("\n", seen));
         }
         catch (Exception e)
         {
@@ -83,19 +82,20 @@ public static class RestConversations
         }
     }
 
+    // System.IO rather than Godot.FileAccess: the game's GodotSharp doesn't have the FileAccess.GetAsText() overload
+    // the SDK compiles against (MissingMethodException at JIT time, which the try/catch can't even catch).
+    private static string SeenPath() => ProjectSettings.GlobalizePath(SeenFile);
+
     private static List<string> Seen()
     {
         if (_seen != null) return _seen;
         _seen = [];
         try
         {
-            if (FileAccess.FileExists(SeenFile))
+            var path = SeenPath();
+            if (File.Exists(path))
             {
-                using var file = FileAccess.Open(SeenFile, FileAccess.ModeFlags.Read);
-                if (file != null)
-                {
-                    _seen.AddRange(file.GetAsText().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-                }
+                _seen.AddRange(File.ReadAllText(path).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             }
         }
         catch (Exception e)

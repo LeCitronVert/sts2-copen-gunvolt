@@ -38,7 +38,18 @@ public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(o
         else DuoSave.TalkCopen[Owner] = talks + 1;
 
         // Cosmetic, local only: never awaited by the game logic
-        if (LocalContext.IsMe(Owner)) RestChat.Play(Owner, Member, talks);
+        // A failure here must not fault the option: the rest site would stay open and Talk could be picked again forever
+        if (LocalContext.IsMe(Owner))
+        {
+            try
+            {
+                RestChat.Play(Owner, Member, talks);
+            }
+            catch (Exception e)
+            {
+                MainFile.Logger.Error($"Couldn't play the rest site chat: {e}");
+            }
+        }
         return Task.FromResult(true);
     }
 }
