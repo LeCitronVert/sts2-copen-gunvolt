@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
@@ -37,6 +38,12 @@ public sealed class DuoCombatState
 
     /// <summary>What <see cref="DuoTagIn.DecideOnDeath"/> picked, for <see cref="DuoTagIn.AfterDeathPrevented"/>.</summary>
     public DuoTagIn.DeathOutcome PendingDeath;
+
+    /// <summary>EP just absorbed a hit (<see cref="EpKudos.AbsorbDamage"/>): play the visual once the hit is resolved.</summary>
+    public bool AbsorbPending;
+
+    /// <summary>That absorption used up the last EP: Overheat once the hit is resolved.</summary>
+    public bool AbsorbOverheat;
 }
 
 /// <summary>
@@ -44,7 +51,9 @@ public sealed class DuoCombatState
 /// <list type="bullet">
 /// <item>EP: max <see cref="MaxEp"/>, +<see cref="EpPerTurn"/> every turn (from turn 2). "EP X:" cards spend X EP; with
 /// less, they spend what's left and you Overheat after the card. While Overheated, EP cards can't be played until EP is
-/// full again. Other characters always have enough EP but Overheat for 1 turn per <see cref="EpPerTurn"/> EP used.</item>
+/// full again. Other characters always have enough EP but Overheat for 1 turn per <see cref="EpPerTurn"/> EP used.
+/// While Gunvolt is Tagged-In (and not Overheated), EP absorbs unblocked attack damage: <see cref="EpPerAbsorbedDamage"/>
+/// EP per damage, up to all of it; using up the last EP this way Overheats (<see cref="AbsorbDamage"/>).</item>
 /// <item>Kudos: +<see cref="KudosPerDamage"/> per unblocked damage dealt, +<see cref="KudosPerDebuff"/> per debuff
 /// applied to an enemy, +<see cref="KudosPerBuff"/> per buff gained. All lost on the 3rd unblocked attack hit taken.
 /// For the duo, only Copen gains them; with Sprinting Through Darkness, Gunvolt gathers his own (with his own hit count)
@@ -64,6 +73,7 @@ public static class EpKudos
     public const int MaxKudosPerAct = 300;
     public const int TalkGunvoltEp = 10;
     public const int TalkCopenKudos = 50;
+    public const int EpPerAbsorbedDamage = 3;
 
     public static readonly SpireField<Player, DuoCombatState> State = new(() => new DuoCombatState());
 
@@ -179,6 +189,90 @@ public static class EpKudos
             await PowerCmd.Remove(overheat);
         }
         NotifyChanged(player);
+    }
+
+    // ── EP absorbing damage (Gunvolt's Prevasion) ────────────────────────────
+
+    /// <summary>
+    /// Raised when EP absorbs a hit (visual listeners only: the afterimages). Raised once the hit is resolved.
+    /// </summary>
+    public static event Action<Player>? Absorbed;
+
+    /// <summary>
+    /// Whether EP absorbs unblocked attack damage right now: the duo with Gunvolt Tagged-In, some EP left, not
+    /// Overheated, and not under Anthem (already invincible).
+    /// </summary>
+    public static bool CanAbsorb(Player player) =>
+        DuoSave.IsDuo(player) && DuoSave.Active(player) == DuoMember.Gunvolt && Get(player).Ep > 0
+        && !IsOverheated(player) && !player.Creature.HasPower<AnthemPower>();
+
+    /// <summary>
+    /// <paramref name="damage"/> unblocked damage against <paramref name="ep"/> EP: spends <see cref="EpPerAbsorbedDamage"/>
+    /// EP per damage, up to all of it, and absorbs the damage those EP cover (rounded up).
+    /// </summary>
+    public static (int Absorbed, int Spent) AbsorbCost(int ep, int damage)
+    {
+        if (ep <= 0 || damage <= 0) return (0, 0);
+        var spent = Math.Min(ep, damage * EpPerAbsorbedDamage);
+        var absorbed = Math.Min(damage, (spent + EpPerAbsorbedDamage - 1) / EpPerAbsorbedDamage);
+        return (absorbed, spent);
+    }
+
+    /// <summary>
+    /// Real damage only (<see cref="Singletons.DuoCombatSingleton.ModifyHpLostAfterOsty"/>): spends the EP, returns the
+    /// damage absorbed. Overheat and the visual follow in <see cref="AfterAbsorb"/>.
+    /// </summary>
+    public static int AbsorbDamage(Player player, int damage)
+    {
+        if (!CanAbsorb(player)) return 0;
+        var state = Get(player);
+        var (absorbed, spent) = AbsorbCost(state.Ep, damage);
+        if (absorbed <= 0) return 0;
+        state.Ep -= spent;
+        state.AbsorbPending = true;
+        if (state.Ep <= 0) state.AbsorbOverheat = true;
+        NotifyChanged(player);
+        return absorbed;
+    }
+
+    /// <summary>Once the hit is resolved: Overheat if the absorption emptied EP, and the afterimages.</summary>
+    public static async Task AfterAbsorb(Player player)
+    {
+        var state = Get(player);
+        if (!state.AbsorbPending) return;
+        state.AbsorbPending = false;
+        Absorbed?.Invoke(player);
+        if (!state.AbsorbOverheat) return;
+        state.AbsorbOverheat = false;
+        await EnterOverheat(new ThrowingPlayerChoiceContext(), player, 1);
+    }
+
+    /// <summary>
+    /// The EP the enemies' attack intents will spend if they all hit this turn, after Block (for the EP gauge).
+    /// </summary>
+    public static int ForecastAbsorbedEp(Player player)
+    {
+        if (!CanAbsorb(player) || player.Creature.CombatState is not { } combat) return 0;
+        var startEp = Get(player).Ep;
+        var ep = startEp;
+        var block = player.Creature.Block;
+        foreach (var enemy in combat.Enemies)
+        {
+            if (!enemy.IsAlive || enemy.Monster is not { } monster) continue;
+            foreach (var intent in monster.NextMove.Intents.OfType<AttackIntent>())
+            {
+                if (intent.DamageCalc == null) continue;
+                var damage = intent.GetSingleDamage(combat.Allies, enemy);
+                for (var hit = 0; hit < Math.Max(1, intent.Repeats); hit++)
+                {
+                    var unblocked = Math.Max(0, damage - block);
+                    block = Math.Max(0, block - damage);
+                    ep -= AbsorbCost(ep, unblocked).Spent;
+                    if (ep <= 0) return startEp;
+                }
+            }
+        }
+        return startEp - ep;
     }
 
     /// <summary>Start of the player's turn: +20 EP for the duo, other characters' Overheat counts down.</summary>

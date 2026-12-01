@@ -47,7 +47,9 @@ public static class DuoVisualsPatch
 /// health bar.</item>
 /// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
-/// Copen's Anthem plays. Lumen hovers behind the duo only while Gunvolt is Tagged-In (fully visible during his Anthem).</item>
+/// Copen's Anthem plays. (Lumen has no combat sprite, so she isn't shown.)</item>
+/// <item>EP absorbing a hit: two see-through afterimages of Gunvolt split to his left and right, then merge back. The
+/// EP the enemies' attack intents would absorb pulses red at the end of the EP bar (like Damage Debt on HP).</item>
 /// </list>
 /// Each gauge is brighter for the character it belongs to (Kudos: Copen, EP: Gunvolt).
 /// Visual state only: nothing here touches the game state. Positions are first guesses (to tune in game).
@@ -64,6 +66,26 @@ public static class DuoVisuals
     private static readonly Color EpLow = new("ff4a4a");
     private static readonly Color Empty = new(0.1f, 0.1f, 0.15f, 0.8f);
     private static readonly Color KudosFull = new("ff8ad1");
+    private static readonly Color ForecastColor = new("ff1a1a");
+    private static readonly Color AfterimageTint = new(0.55f, 0.85f, 1f);
+    private const float AfterimageSpread = 70f;
+
+    /// <summary>Damage Debt's pulse: fades the forecast in and out over the EP fill.</summary>
+    private static ShaderMaterial? _forecastPulse;
+    private static ShaderMaterial ForecastPulse => _forecastPulse ??= new ShaderMaterial
+    {
+        Shader = new Shader
+        {
+            Code = """
+                shader_type canvas_item;
+                uniform float period = 1.8;
+                void fragment() {
+                    float pulse = 0.5 - 0.5 * cos(TIME * TAU / period);
+                    COLOR.a *= pulse;
+                }
+                """,
+        },
+    };
 
     private const float InactiveAlpha = 0.5f;
     private const float EpBarHeight = 16f;
@@ -102,12 +124,19 @@ public static class DuoVisuals
             if (GodotObject.IsInstanceValid(hud)) ui.Refresh(swapped: false);
         }
 
+        void OnAbsorbed(Player changed)
+        {
+            if (changed == player && GodotObject.IsInstanceValid(hud)) PlayAfterimages(visuals);
+        }
+
         EpKudos.Changed += OnChanged;
+        EpKudos.Absorbed += OnAbsorbed;
         DuoTagIn.Swapped += OnSwapped;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
         hud.TreeExiting += () =>
         {
             EpKudos.Changed -= OnChanged;
+            EpKudos.Absorbed -= OnAbsorbed;
             DuoTagIn.Swapped -= OnSwapped;
             CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
             ui.Dispose();
@@ -128,6 +157,7 @@ public static class DuoVisuals
         private readonly Control? _powerContainer;
         private readonly Control _epRoot;
         private readonly ColorRect _epFill;
+        private readonly ColorRect _epForecast;
         private readonly Label _epLabel;
 
         private readonly TextureRect _activeHead;
@@ -136,7 +166,6 @@ public static class DuoVisuals
 
         private readonly Sprite2D _lola;
         private readonly AnimatedSprite2D _lolaIdol;
-        private readonly Sprite2D _lumen;
         private readonly AnimatedSprite2D _lolaDarkness;
 
         private DuoMember _shown;
@@ -185,6 +214,10 @@ public static class DuoVisuals
             _epRoot.AddChild(GvcUi.Rect(Empty, Vector2.Zero, _epRoot.Size));
             _epFill = GvcUi.Rect(EpFull, Vector2.Zero, _epRoot.Size);
             _epRoot.AddChild(_epFill);
+            _epForecast = GvcUi.Rect(ForecastColor, Vector2.Zero, new Vector2(0f, EpBarHeight));
+            _epForecast.Material = ForecastPulse;
+            _epForecast.Visible = false;
+            _epRoot.AddChild(_epForecast);
             // One tick every 20 EP (a turn's worth)
             for (var i = 1; i < EpKudos.MaxEp / EpKudos.EpPerTurn; i++)
             {
@@ -260,16 +293,6 @@ public static class DuoVisuals
             };
             hud.AddChild(_lolaDarkness);
             _lolaDarkness.Play("idle");
-
-            _lumen = new Sprite2D
-            {
-                Texture = GvcUi.LoadTexture(Image("portraits", "lumen_portrait.png")),
-                Position = new Vector2(centerX - 40f, top + 40f),
-                Scale = new Vector2(0.28f, 0.28f),
-                ZIndex = -10,
-                Visible = false,
-            };
-            hud.AddChild(_lumen);
         }
 
         public void Dispose()
@@ -321,6 +344,15 @@ public static class DuoVisuals
             var epColor = overheated ? EpLow : ratio > 0.5f ? EpFull : ratio > 0.2f ? EpMid : EpLow;
             _epFill.Size = new Vector2(_epRoot.Size.X * ratio, EpBarHeight);
             _epFill.Color = epColor;
+            // Forecast: the EP the enemies' attacks would absorb, pulsing at the end of the fill
+            var forecast = EpKudos.ForecastAbsorbedEp(_player);
+            _epForecast.Visible = forecast > 0;
+            if (forecast > 0)
+            {
+                var forecastWidth = _epRoot.Size.X * Math.Min(forecast, state.Ep) / EpKudos.MaxEp;
+                _epForecast.Size = new Vector2(forecastWidth, EpBarHeight);
+                _epForecast.Position = new Vector2(_epFill.Size.X - forecastWidth, 0f);
+            }
             _epLabel.Text = overheated ? $"OVERHEAT {state.Ep}" : $"EP {state.Ep}/{EpKudos.MaxEp}";
             _epRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Gunvolt ? 1f : InactiveAlpha + 0.2f);
 
@@ -333,16 +365,12 @@ public static class DuoVisuals
             _partnerHp.AddThemeColorOverride("font_color", hp <= 0 ? EpLow : Colors.White);
             _partnerHead.Modulate = hp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;
 
-            // Companions: Lola only with Copen, Lumen only with Gunvolt
+            // Companion: Lola only with Copen
             var anthem = _creature.HasPower<AnthemPower>();
             var darkness = _creature.HasPower<DarknessTriggerPower>();
             _lolaDarkness.Visible = darkness && active == DuoMember.Copen;
             _lolaIdol.Visible = anthem && active == DuoMember.Copen && !darkness;
             _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible && !darkness;
-            _lumen.Visible = active == DuoMember.Gunvolt;
-            // Lumen fully appears while she sings (Anthem, Songs)
-            var singing = _creature.HasPower<BeyondTheBluePower>();
-            _lumen.Modulate = new Color(1f, 1f, 1f, anthem || singing ? 1f : 0.6f);
 
             SongMusic.Sync(_creature, state.PartnerBuffs.Any(SongMusic.IsSong));
         }
@@ -354,6 +382,7 @@ public static class DuoVisuals
             description.Add("Ep", state.Ep);
             description.Add("MaxEp", EpKudos.MaxEp);
             description.Add("PerTurn", EpKudos.EpPerTurn);
+            description.Add("PerDamage", EpKudos.EpPerAbsorbedDamage);
             var text = description.GetFormattedText();
             if (EpKudos.IsOverheated(_player))
             {
@@ -388,6 +417,47 @@ public static class DuoVisuals
             if (!flash) return;
             body.Modulate = new Color(3f, 3f, 3f);
             body.CreateTween().TweenProperty(body, "modulate", Colors.White, 0.25f);
+        }
+    }
+
+    /// <summary>
+    /// EP absorbed a hit: two see-through copies of the current frame split to the left and right of the body, then merge
+    /// back into it.
+    /// </summary>
+    private static void PlayAfterimages(NCreatureVisuals visuals)
+    {
+        if (visuals.GetCurrentBody() is not AnimatedSprite2D body || body.SpriteFrames == null
+            || body.GetParent() is not { } parent) return;
+        if (!body.SpriteFrames.HasAnimation(body.Animation)) return;
+        var texture = body.SpriteFrames.GetFrameTexture(body.Animation, body.Frame);
+        if (texture == null) return;
+
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var ghost = new Sprite2D
+            {
+                Texture = texture,
+                Centered = body.Centered,
+                Offset = body.Offset,
+                FlipH = body.FlipH,
+                FlipV = body.FlipV,
+                TextureFilter = body.TextureFilter,
+                Position = body.Position,
+                Rotation = body.Rotation,
+                Scale = body.Scale,
+                Modulate = AfterimageTint with { A = 0f },
+            };
+            parent.AddChild(ghost);
+            parent.MoveChild(ghost, body.GetIndex()); // Behind the body
+
+            var tween = ghost.CreateTween().SetParallel();
+            tween.TweenProperty(ghost, "position:x", body.Position.X + side * AfterimageSpread, 0.15f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(ghost, "modulate:a", 0.5f, 0.15f);
+            tween.Chain().TweenProperty(ghost, "position:x", body.Position.X, 0.3f).SetDelay(0.12f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            tween.TweenProperty(ghost, "modulate:a", 0f, 0.3f).SetDelay(0.12f);
+            tween.Chain().TweenCallback(Callable.From(ghost.QueueFree));
         }
     }
 

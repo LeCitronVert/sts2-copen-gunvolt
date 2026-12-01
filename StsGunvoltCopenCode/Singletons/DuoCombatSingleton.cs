@@ -58,6 +58,26 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
 
     // ── EP ───────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Gunvolt Tagged-In: EP absorbs unblocked attack damage (<see cref="EpKudos.AbsorbDamage"/>). The game only calls
+    /// this for real damage, never for previews, so spending EP here is safe.
+    /// </summary>
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
+        CardModel? cardSource)
+    {
+        if (!CombatManager.Instance.IsInProgress || amount < 1m || !props.IsPoweredAttack()) return amount;
+        if (target.Player is not { } player || target != player.Creature || dealer == target) return amount;
+        return amount - EpKudos.AbsorbDamage(player, (int)amount);
+    }
+
+    public override async Task AfterModifyingHpLostAfterOsty()
+    {
+        foreach (var player in CombatManager.Instance.DebugOnlyGetState()?.Players ?? [])
+        {
+            await EpKudos.AfterAbsorb(player);
+        }
+    }
+
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         await EpKudos.OnTurnStart(player, player.Creature.CombatState?.RoundNumber ?? 1);
