@@ -55,7 +55,6 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
     public override bool ShouldDie(Creature creature)
     {
         if (creature.Player is not { } player || !DuoSave.IsDuo(player) || creature != player.Creature) return true;
-        if (!CombatManager.Instance.IsInProgress) return true;
         return DuoTagIn.DecideOnDeath(player) == DuoTagIn.DeathOutcome.None;
     }
 

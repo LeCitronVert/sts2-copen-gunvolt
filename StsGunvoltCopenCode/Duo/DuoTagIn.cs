@@ -21,7 +21,8 @@ public interface IDuoSharedPower;
 /// <item>Block, debuffs and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
 /// </list>
 /// KO: when the Tagged-In character would die, they're knocked out (<see cref="DuoKoFx"/>), then Anthem may revive them (10% per Talk with them), else the partner
-/// Tags-In immediately if alive, else the run ends.
+/// Tags-In immediately if alive, else the run ends. Out of combat (events) there's no Anthem roll and no KO animation:
+/// the partner just Tags-In, and the KO'd one stays at 0 HP until the next combat ends.
 /// </summary>
 public static class DuoTagIn
 {
@@ -141,8 +142,9 @@ public static class DuoTagIn
         var active = DuoSave.Active(player);
         var outcome = DeathOutcome.None;
 
+        // Out of combat (events…) there's no Anthem roll: the partner just takes over
         var chance = AnthemChancePerTalk * DuoSave.TalkCount(player, active);
-        if (chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
+        if (CombatManager.Instance.IsInProgress && chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
             && (decimal)player.RunState.Rng.Niche.NextFloat() < chance)
         {
             outcome = DeathOutcome.Anthem;
@@ -178,6 +180,10 @@ public static class DuoTagIn
                     AnthemPower.Turns, player.Creature, null);
                 break;
             }
+            case DeathOutcome.PartnerTagsIn when !CombatManager.Instance.IsInProgress:
+                // Out of combat: same swap, no KO animation. The KO'd one gets back up after the next combat.
+                Swap(player);
+                break;
             case DeathOutcome.PartnerTagsIn:
                 // The KO'd character goes aside with 0 HP
                 await DuoKoFx.PlayKo(player.Creature);

@@ -11,7 +11,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 /// HP changes (events, rest sites, relics…). In combat, only the Tagged-In character is affected.
 /// <para>The game's out-of-combat heals don't run HP hooks, so this listens to the creature's own HP events instead.
 /// They fire on every client in the same order, so the partner's HP stays in sync.</para>
-/// <para>The partner can't die out of combat: HP loss leaves them at 1 at least.</para>
+/// <para>The partner can't die out of combat: HP loss leaves them at 1 at least. A KO'd partner (0 HP, e.g. after an
+/// event killed the Tagged-In one) stays KO'd: neither heals nor HP loss reach them until the next combat ends.</para>
 /// </summary>
 public static class DuoHpMirror
 {
@@ -36,6 +37,7 @@ public static class DuoHpMirror
     private static void OnCurrentHpChanged(Player player, Creature creature, int oldHp, int newHp)
     {
         if (_maxHpChanging == creature || !ShouldMirror(player, creature)) return;
+        if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
         var delta = newHp - oldHp;
         var max = DuoSave.PartnerMaxHp[player];
         DuoSave.PartnerHp[player] = Math.Clamp(DuoSave.PartnerHp[player] + delta, 1, Math.Max(1, max));
@@ -63,7 +65,7 @@ public static class DuoHpMirror
             if (delta == 0) return;
             var newMax = Math.Max(1, DuoSave.PartnerMaxHp[player] + delta);
             DuoSave.PartnerMaxHp[player] = newMax;
-            DuoSave.PartnerHp[player] = Math.Clamp(DuoSave.PartnerHp[player], 1, newMax);
+            if (DuoSave.PartnerHp[player] > 0) DuoSave.PartnerHp[player] = Math.Clamp(DuoSave.PartnerHp[player], 1, newMax);
             EpKudos.NotifyChanged(player);
         }
     }

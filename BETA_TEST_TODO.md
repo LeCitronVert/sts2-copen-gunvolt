@@ -39,6 +39,7 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 ## 2. HP out of combat
 
 - [ ] Out of combat, heals, HP loss and max HP changes apply to both (partner can't drop below 1). In combat only the Tagged-In one is affected.
+- [ ] Out of combat, if HP loss (event…) takes the Tagged-In one to 0, the partner Tags-In instead of a game over (no Anthem roll, no KO animation). The KO'd one stays at 0 HP (heals don't reach them) and gets back up with 1 HP after the next combat. Game over only if the partner was already KO'd.
 - [ ] ⚠️ todo: rest heals are scaled on the combined max HP (30% of 70 = 21) and then applied to *both* (literal reading of "scaled on combined max HP, applied to both"). Might be too strong.
 - [ ] ⚠️ todo: losing max HP out of combat while the active one is at full also removes that HP from the partner's current HP.
 
