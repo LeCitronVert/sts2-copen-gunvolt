@@ -377,7 +377,7 @@ public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncom
         if (!CanKill(play.Target)) return;
         await SkillFx.VoltaicBuster(Owner.Creature, play.Target);
         await CreatureCmd.Kill(play.Target);
-        if (play.Target.IsAlive) SkillFx.RestoreVoltaicBusterTarget(play.Target);
+        SkillFx.RestoreVoltaicBusterTarget(play.Target);
     }
 
     protected override void OnUpgrade()

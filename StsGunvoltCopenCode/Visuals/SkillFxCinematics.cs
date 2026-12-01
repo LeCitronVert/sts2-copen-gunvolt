@@ -49,12 +49,16 @@ public static partial class SkillFx
 
     // ── Voltaic Buster ───────────────────────────────────────────────────────
 
+    /// <summary>Where each Voltaic Buster target stood, to put it back if it survives.</summary>
+    private static readonly Dictionary<Creature, Vector2> BusterHomes = new();
+
     /// <summary>
-    /// Gunvolt dashes to the enemy and pushes it, flies off the top of the screen; 1.5 s later he comes back grabbing it,
-    /// flying left to right, right to left or top to bottom. He stops halfway, the enemy keeps going, hits the edge of
-    /// the screen and explodes. Gunvolt drops to the ground with a hop and goes back to his place.
-    /// The enemy's visuals are left invisible off screen: the card kills it next (<see cref="RestoreVoltaicBusterTarget"/>
-    /// puts it back if it survived).
+    /// Gunvolt dashes to the enemy and grabs it, then flies off the top of the screen carrying it. 1.5 s later he comes
+    /// back holding it, flying left to right, right to left or top to bottom; halfway across he drops it: he stops, the
+    /// enemy keeps going, hits the edge of the screen and explodes. Gunvolt drops to the ground with a hop and goes back
+    /// to his place.
+    /// The enemy's whole node is moved (its visuals alone get put back by the game). It's left invisible against the
+    /// edge: the card kills it next (<see cref="RestoreVoltaicBusterTarget"/> puts it back if it survived).
     /// </summary>
     public static async Task VoltaicBuster(Creature owner, Creature enemy)
     {
@@ -64,81 +68,93 @@ public static partial class SkillFx
             return;
         }
         var gv = ownerNode.Visuals;
-        var target = enemyNode.Visuals;
         var gvHome = gv.Position;
         var gvGround = gv.GlobalPosition.Y;
-        var targetStart = target.GlobalPosition;
+        var enemyHome = enemyNode.GlobalPosition;
+        BusterHomes[enemy] = enemyHome;
+        // The enemy node's offset from its centre (moves are planned for its centre)
+        var enemyCenterOffset = enemyNode.VfxSpawnPosition - enemyHome;
         var body = gv.GetCurrentBody() as AnimatedSprite2D;
         var flip = body?.FlipH ?? false;
         var screen = ScreenSize;
         SetDuoHudVisible(ownerNode, false);
 
+        // Moves the enemy so that its centre ends up at `center`
+        void MoveEnemy(Vector2 center, float time, Tween.TransitionType trans, Tween.EaseType ease) =>
+            TweenOn(enemyNode)?.TweenProperty(enemyNode, "global_position", center - enemyCenterOffset, time)
+                .SetTrans(trans).SetEase(ease);
+
         try
         {
-            // Dash to the enemy, push it a little
+            // Dash to the enemy and grab it (a hit spark, a little shove)
             await CreatureCmd.TriggerAnim(owner, "Attack", 0f);
-            var dashTo = new Vector2(targetStart.X - 140f, gv.GlobalPosition.Y);
+            var enemyCenter = enemyNode.VfxSpawnPosition;
+            var dashTo = new Vector2(enemyCenter.X - 140f, gv.GlobalPosition.Y);
             TweenOn(gv)?.TweenProperty(gv, "global_position", dashTo, 0.18f)
                 .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
             await Cmd.Wait(0.18f);
             PlayOn(enemy, "astrasphere_hit", 24f, 2.2f);
-            TweenOn(target)?.TweenProperty(target, "global_position", targetStart + new Vector2(45f, 0f), 0.12f)
-                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            await Cmd.Wait(0.15f);
+            enemyCenter += new Vector2(30f, 0f);
+            MoveEnemy(enemyCenter, 0.12f, Tween.TransitionType.Back, Tween.EaseType.Out);
+            await Cmd.Wait(0.2f);
 
-            // Off the top of the screen
-            TweenOn(gv)?.TweenProperty(gv, "global_position:y", -400f, 0.28f)
+            // Off the top of the screen, carrying it
+            var rise = 0.32f;
+            var gvRise = gv.GlobalPosition.Y + 400f + screen.Y * 0.2f;
+            TweenOn(gv)?.TweenProperty(gv, "global_position:y", gv.GlobalPosition.Y - gvRise, rise)
                 .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            await Cmd.Wait(0.28f);
+            MoveEnemy(enemyCenter - new Vector2(0f, gvRise), rise, Tween.TransitionType.Quad, Tween.EaseType.In);
+            await Cmd.Wait(rise);
             gv.Visible = false;
+            enemyNode.Visible = false;
             await Cmd.Wait(1.5f);
 
-            // Back, grabbing the enemy
+            // Back, holding it
             var direction = VisualRng.Next(3);
-            var center = new Vector2(screen.X / 2f, Math.Min(targetStart.Y, screen.Y * 0.55f));
+            var center = new Vector2(screen.X / 2f, Math.Min(enemyHome.Y + enemyCenterOffset.Y, screen.Y * 0.55f));
             Vector2 move, start, wall;
             switch (direction)
             {
                 case 0: // left to right
                     move = Vector2.Right;
-                    start = new Vector2(-250f, center.Y);
+                    start = new Vector2(-300f, center.Y);
                     wall = new Vector2(screen.X - 90f, center.Y);
                     break;
                 case 1: // right to left
                     move = Vector2.Left;
-                    start = new Vector2(screen.X + 250f, center.Y);
+                    start = new Vector2(screen.X + 300f, center.Y);
                     wall = new Vector2(90f, center.Y);
                     break;
                 default: // top to bottom
                     move = Vector2.Down;
-                    center = new Vector2(targetStart.X, screen.Y * 0.4f);
-                    start = new Vector2(center.X, -300f);
+                    center = new Vector2(screen.X / 2f, screen.Y * 0.4f);
+                    start = new Vector2(center.X, -350f);
                     wall = new Vector2(center.X, screen.Y - 60f);
                     break;
             }
             var grip = move * 110f; // the enemy is just ahead of him
             gv.GlobalPosition = start;
-            target.GlobalPosition = start + grip;
+            enemyNode.GlobalPosition = start + grip - enemyCenterOffset;
             gv.Visible = true;
+            enemyNode.Visible = true;
             if (body != null) body.FlipH = direction == 1 ? !flip : flip;
 
-            var flyIn = 0.35f;
-            TweenOn(gv)?.TweenProperty(gv, "global_position", center, flyIn)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            TweenOn(target)?.TweenProperty(target, "global_position", center + grip, flyIn)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            // Flying in together, at full speed (no easing: he lets go mid-flight)
+            var flyIn = 0.3f;
+            TweenOn(gv)?.TweenProperty(gv, "global_position", center, flyIn);
+            MoveEnemy(center + grip, flyIn, Tween.TransitionType.Linear, Tween.EaseType.In);
             await Cmd.Wait(flyIn);
 
-            // He lets go: the enemy keeps going into the edge of the screen
-            var throwTime = 0.22f;
-            TweenOn(target)?.TweenProperty(target, "global_position", wall, throwTime)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            // Halfway: he drops it and brakes, it keeps going into the edge of the screen
+            TweenOn(gv)?.TweenProperty(gv, "global_position", center + move * 40f, 0.15f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            var throwTime = 0.2f;
+            MoveEnemy(wall, throwTime, Tween.TransitionType.Linear, Tween.EaseType.In);
             await Cmd.Wait(throwTime);
-            var impact = enemyNode.VfxSpawnPosition;
-            ElectricBurst(impact, 1.3f);
+            ElectricBurst(wall, 1.3f);
             PlayOn(enemy, "astrasphere_hit", 24f, 4f);
             ScreenFlash(new Color(0.75f, 0.9f, 1f, 0.8f), 0.35f);
-            TweenOn(target)?.TweenProperty(target, "modulate:a", 0f, 0.2f);
+            TweenOn(enemyNode)?.TweenProperty(enemyNode, "modulate:a", 0f, 0.2f);
             await Cmd.Wait(0.35f);
 
             // Down to the ground with a hop, then home
@@ -166,16 +182,19 @@ public static partial class SkillFx
                 gv.Position = gvHome;
                 if (body != null && GodotObject.IsInstanceValid(body)) body.FlipH = flip;
             }
+            if (GodotObject.IsInstanceValid(enemyNode)) enemyNode.Visible = true;
             if (GodotObject.IsInstanceValid(ownerNode)) SetDuoHudVisible(ownerNode, true);
         }
     }
 
-    /// <summary>The Voltaic Buster target survived (death prevented): its visuals come back.</summary>
+    /// <summary>After Voltaic Buster's kill: a target that survived (death prevented) comes back to its place.</summary>
     public static void RestoreVoltaicBusterTarget(Creature enemy)
     {
-        if (NodeOf(enemy) is not { } node || !GodotObject.IsInstanceValid(node.Visuals)) return;
-        node.Visuals.Position = Vector2.Zero;
-        node.Visuals.Modulate = Colors.White;
+        if (!BusterHomes.Remove(enemy, out var home) || enemy.IsDead) return;
+        if (NodeOf(enemy) is not { } node || !GodotObject.IsInstanceValid(node)) return;
+        node.GlobalPosition = home;
+        node.Modulate = Colors.White;
+        node.Visible = true;
     }
 
     // ── Vanishing World ──────────────────────────────────────────────────────
