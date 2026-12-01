@@ -73,7 +73,7 @@ public class IpKohaku() : ImagePulseCard(1, CardRarity.Common)
     public override async Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
-        EpKudos.GainKudos(Owner, DynamicVars["Kudos"].IntValue);
+        EpKudos.GainKudos(Owner, DynamicVars["Kudos"].IntValue, power.Title.GetFormattedText());
     }
 
     protected override void OnUpgrade()

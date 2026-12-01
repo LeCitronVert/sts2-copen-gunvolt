@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
@@ -27,7 +28,9 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
     {
         if (dealer?.Player is { } player && dealer == player.Creature && target.IsEnemy && result.UnblockedDamage > 0)
         {
-            EpKudos.GainKudos(player, EpKudos.KudosPerDamage * result.UnblockedDamage);
+            EpKudos.GainKudos(player, EpKudos.KudosPerDamage * result.UnblockedDamage,
+                cardSource?.TitleLocString.GetFormattedText()
+                ?? new LocString("static_hover_tips", "STSGUNVOLTCOPEN-KUDOS_CREDIT.damage").GetFormattedText());
         }
         return Task.CompletedTask;
     }
@@ -41,7 +44,7 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
         if (power.Owner.IsEnemy && power.Type == PowerType.Debuff && applier?.Player is { } applierPlayer
             && applier == applierPlayer.Creature)
         {
-            EpKudos.GainKudos(applierPlayer, EpKudos.KudosPerDebuff);
+            EpKudos.GainKudos(applierPlayer, EpKudos.KudosPerDebuff, power.Title.GetFormattedText());
         }
 
         // Razor Sliced / Tag applied: that enemy's stacks don't decay this turn
@@ -51,7 +54,7 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
         if (power.Owner.Player is { } owner && power.Owner == owner.Creature && power.Type == PowerType.Buff
             && power is not INoKudosPower && !EpKudos.Get(owner).Swapping)
         {
-            EpKudos.GainKudos(owner, EpKudos.KudosPerBuff);
+            EpKudos.GainKudos(owner, EpKudos.KudosPerBuff, power.Title.GetFormattedText());
         }
         return Task.CompletedTask;
     }

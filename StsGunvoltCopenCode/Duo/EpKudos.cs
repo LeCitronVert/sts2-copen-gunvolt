@@ -84,6 +84,19 @@ public static class EpKudos
 
     public static void NotifyChanged(Player player) => Changed?.Invoke(player);
 
+    /// <summary>
+    /// Raised when Kudos are earned, before <see cref="Changed"/> (visual listeners only: the credit notifications).
+    /// Credit: what earned them (a card or power name, shown upper-case); amount; whether they went to Gunvolt's pool
+    /// (Sprinting Through Darkness).
+    /// </summary>
+    public static event Action<Player, string, int, bool>? KudosEarned;
+
+    /// <summary>
+    /// Raised when Kudos are lost to the 3rd hit, before <see cref="Changed"/> (visual listeners only: the number
+    /// crashes to 0 in red). The bool: Gunvolt's pool rather than Copen's.
+    /// </summary>
+    public static event Action<Player, bool>? KudosLost;
+
     // ── Setup ────────────────────────────────────────────────────────────────
 
     public static void ResetForCombat(Player player)
@@ -297,27 +310,31 @@ public static class EpKudos
         DuoSave.IsDuo(player) && DuoSave.Active(player) == DuoMember.Gunvolt
         && player.Creature.HasPower<SprintingThroughDarknessPower>();
 
-    public static void GainKudos(Player player, int amount)
+    /// <param name="credit">What earned them, for the credit notification (a card or power name).</param>
+    public static void GainKudos(Player player, int amount, string credit)
     {
         if (amount <= 0) return;
         var state = Get(player);
+        var gathers = GunvoltGathers(player);
+        // Gunvolt can't gain Kudos on his own
+        if (!gathers && DuoSave.IsDuo(player) && DuoSave.Active(player) != DuoMember.Copen) return;
+
+        KudosEarned?.Invoke(player, credit, amount, gathers);
         // IP: Asimov, while Copen is Tagged-In (always for other characters)
         if (player.Creature.GetPower<IpAsimovPower>() is { } asimov
             && (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen))
         {
-            amount += IpAsimovPower.KudosBonus * asimov.Amount;
+            var bonus = IpAsimovPower.KudosBonus * asimov.Amount;
+            amount += bonus;
+            KudosEarned?.Invoke(player, asimov.Title.GetFormattedText(), bonus, gathers);
         }
-        if (GunvoltGathers(player))
+        if (gathers)
         {
             state.GunvoltKudos = Math.Min(state.MaxKudos, state.GunvoltKudos + amount);
         }
-        else if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen)
-        {
-            state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
-        }
         else
         {
-            return; // Gunvolt can't gain Kudos on his own
+            state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);
         }
         NotifyChanged(player);
     }
@@ -333,6 +350,7 @@ public static class EpKudos
             state.GunvoltKudosHits++;
             if (state.GunvoltKudosHits >= KudosHitsAllowed)
             {
+                if (state.GunvoltKudos > 0) KudosLost?.Invoke(player, true);
                 state.GunvoltKudos = 0;
                 state.GunvoltKudosHits = 0;
             }
@@ -342,6 +360,7 @@ public static class EpKudos
             state.KudosHits++;
             if (state.KudosHits >= KudosHitsAllowed)
             {
+                if (state.Kudos > 0) KudosLost?.Invoke(player, false);
                 state.Kudos = 0;
                 state.KudosHits = 0;
             }
@@ -354,6 +373,7 @@ public static class EpKudos
     {
         var state = Get(player);
         if (state.GunvoltKudos <= 0 && state.GunvoltKudosHits == 0) return;
+        if (state.GunvoltKudos > 0) KudosEarned?.Invoke(player, "Gunvolt", state.GunvoltKudos, false);
         state.Kudos = Math.Min(state.MaxKudos, state.Kudos + state.GunvoltKudos);
         state.GunvoltKudos = 0;
         state.GunvoltKudosHits = 0;

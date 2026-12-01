@@ -39,7 +39,8 @@ public static class DuoVisualsPatch
 /// The duo's combat visuals, on the player creature:
 /// <list type="bullet">
 /// <item>The sprite shows whoever is Tagged-In (Copen's or Gunvolt's animations, swapped on Tag-In with a flash).</item>
-/// <item>Kudos above the head, with 3 squares below for the hits left before they're lost (2 = yellow, 1 = red).</item>
+/// <item>Kudos above the head, Gunvolt style (<see cref="KudosDisplay"/>): a rolling number, credit notifications
+/// for what earned them, 3 squares for the hits left before they're lost (2 = yellow, 1 = red).</item>
 /// <item>EP as a segmented bar right under the buffs/debuffs list (it moves down as rows of powers are added): blue,
 /// then yellow, then red as it dries up; red while Overheated.</item>
 /// <item>Both gauges show an info hover tip with their current values.</item>
@@ -65,7 +66,6 @@ public static class DuoVisuals
     private static readonly Color EpMid = new("ffd84a");
     private static readonly Color EpLow = new("ff4a4a");
     private static readonly Color Empty = new(0.1f, 0.1f, 0.15f, 0.8f);
-    private static readonly Color KudosFull = new("ff8ad1");
     private static readonly Color ForecastColor = new("ff1a1a");
     private static readonly Color AfterimageTint = new(0.55f, 0.85f, 1f);
     private const float AfterimageSpread = 70f;
@@ -129,14 +129,28 @@ public static class DuoVisuals
             if (changed == player && GodotObject.IsInstanceValid(hud)) PlayAfterimages(visuals);
         }
 
+        void OnKudosEarned(Player changed, string credit, int amount, bool gunvoltPool)
+        {
+            if (changed == player && GodotObject.IsInstanceValid(hud)) ui.AddKudosCredit(credit, amount, gunvoltPool);
+        }
+
+        void OnKudosLost(Player changed, bool gunvoltPool)
+        {
+            if (changed == player && GodotObject.IsInstanceValid(hud)) ui.PlayKudosLoss(gunvoltPool);
+        }
+
         EpKudos.Changed += OnChanged;
         EpKudos.Absorbed += OnAbsorbed;
+        EpKudos.KudosEarned += OnKudosEarned;
+        EpKudos.KudosLost += OnKudosLost;
         DuoTagIn.Swapped += OnSwapped;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
         hud.TreeExiting += () =>
         {
             EpKudos.Changed -= OnChanged;
             EpKudos.Absorbed -= OnAbsorbed;
+            EpKudos.KudosEarned -= OnKudosEarned;
+            EpKudos.KudosLost -= OnKudosLost;
             DuoTagIn.Swapped -= OnSwapped;
             CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
             ui.Dispose();
@@ -150,9 +164,7 @@ public static class DuoVisuals
         private readonly Creature _creature;
         private readonly NCreatureVisuals _visuals;
 
-        private readonly Control _kudosRoot;
-        private readonly Label _kudosLabel;
-        private readonly ColorRect[] _kudosSquares = new ColorRect[EpKudos.KudosHitsAllowed];
+        private readonly KudosDisplay _kudos;
 
         private readonly Control? _powerContainer;
         private readonly Control _epRoot;
@@ -181,23 +193,9 @@ public static class DuoVisuals
             var bottom = bounds.End.Y;
 
             // Kudos, above the head
-            _kudosRoot = new Control
-            {
-                Position = new Vector2(centerX - 80f, top - 60f),
-                Size = new Vector2(160f, 46f),
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            hud.AddChild(_kudosRoot);
-            _kudosLabel = GvcUi.MakeLabel(22, KudosFull);
-            _kudosLabel.Size = new Vector2(160f, 28f);
-            _kudosLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            _kudosRoot.AddChild(_kudosLabel);
-            for (var i = 0; i < _kudosSquares.Length; i++)
-            {
-                _kudosSquares[i] = GvcUi.Rect(Empty, new Vector2(56f + i * 17f, 30f), new Vector2(12f, 12f));
-                _kudosRoot.AddChild(_kudosSquares[i]);
-            }
-            HookHoverTip(_kudosRoot, KudosTip);
+            _kudos = new KudosDisplay(new Vector2(centerX - 120f, top - 110f));
+            hud.AddChild(_kudos.Root);
+            HookHoverTip(_kudos.Root, KudosTip);
 
             // EP, a bar under the powers list (falls back to under the feet if the state display isn't found)
             _powerContainer = stateDisplay?.GetNodeOrNull<Control>("%PowerContainer");
@@ -287,6 +285,10 @@ public static class DuoVisuals
             _lolaDarkness.Play("idle");
         }
 
+        public void AddKudosCredit(string credit, int amount, bool gunvoltPool) => _kudos.AddCredit(credit, amount, gunvoltPool);
+
+        public void PlayKudosLoss(bool gunvoltPool) => _kudos.PlayLoss(gunvoltPool);
+
         public void Dispose()
         {
             if (_powerContainer == null || !GodotObject.IsInstanceValid(_powerContainer)) return;
@@ -320,15 +322,12 @@ public static class DuoVisuals
             var active = DuoSave.Active(_player);
             if (active != _shown || swapped) ShowCharacter(active, flash: swapped);
 
-            // Kudos
             // Kudos (Gunvolt's own while he gathers them with Sprinting Through Darkness)
             var state = EpKudos.Get(_player);
             var gathering = EpKudos.GunvoltGathers(_player);
-            _kudosLabel.Text = gathering ? $"KUDOS {state.Kudos} (+{state.GunvoltKudos})" : $"KUDOS {state.Kudos}";
             var left = EpKudos.KudosHitsAllowed - (gathering ? state.GunvoltKudosHits : state.KudosHits);
-            var squareColor = left switch { >= 3 => KudosFull, 2 => EpMid, _ => EpLow };
-            for (var i = 0; i < _kudosSquares.Length; i++) _kudosSquares[i].Color = i < left ? squareColor : Empty;
-            _kudosRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Copen || gathering ? 1f : InactiveAlpha);
+            _kudos.Refresh(state.Kudos, state.GunvoltKudos, gathering, left,
+                active == DuoMember.Copen || gathering ? 1f : InactiveAlpha);
 
             // EP
             var overheated = EpKudos.IsOverheated(_player);
