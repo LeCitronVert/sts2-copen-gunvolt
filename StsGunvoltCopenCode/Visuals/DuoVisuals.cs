@@ -41,8 +41,8 @@ public static class DuoVisualsPatch
 /// <item>The sprite shows whoever is Tagged-In (Copen's or Gunvolt's animations, swapped on Tag-In with a flash).</item>
 /// <item>Kudos above the head, Gunvolt style (<see cref="KudosDisplay"/>): a rolling number, credit notifications
 /// for what earned them, 3 squares for the hits left before they're lost (2 = yellow, 1 = red).</item>
-/// <item>EP as a segmented bar right under the buffs/debuffs list (it moves down as rows of powers are added): blue,
-/// then yellow, then red as it dries up; red while Overheated.</item>
+/// <item>EP as Gunvolt's arc under the feet (<see cref="EpGauge"/>): cyan, draining from its right end; flashing red
+/// and orange while Overheated.</item>
 /// <item>Both gauges show an info hover tip with their current values.</item>
 /// <item>The Image Pulse pile's button at the bottom left (<see cref="ImagePulsePileButton"/>).</item>
 /// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
@@ -51,7 +51,7 @@ public static class DuoVisualsPatch
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
 /// Copen's Anthem plays. (Lumen has no combat sprite, so she isn't shown.)</item>
 /// <item>EP absorbing a hit: two see-through afterimages of Gunvolt split to his left and right, then merge back. The
-/// EP the enemies' attack intents would absorb pulses red at the end of the EP bar (like Damage Debt on HP).</item>
+/// EP the enemies' attack intents would absorb pulses red at the end of the EP gauge (like Damage Debt on HP).</item>
 /// </list>
 /// Each gauge is brighter for the character it belongs to (Kudos: Copen, EP: Gunvolt).
 /// Visual state only: nothing here touches the game state. Positions are first guesses (to tune in game).
@@ -63,34 +63,10 @@ public static class DuoVisuals
 
     private static string Image(params string[] parts) => GvcUi.Image(parts);
 
-    private static readonly Color EpFull = new("3ec8ff");
-    private static readonly Color EpMid = new("ffd84a");
-    private static readonly Color EpLow = new("ff4a4a");
-    private static readonly Color Empty = new(0.1f, 0.1f, 0.15f, 0.8f);
-    private static readonly Color ForecastColor = new("ff1a1a");
     private static readonly Color AfterimageTint = new(0.55f, 0.85f, 1f);
     private const float AfterimageSpread = 70f;
 
-    /// <summary>Damage Debt's pulse: fades the forecast in and out over the EP fill.</summary>
-    private static ShaderMaterial? _forecastPulse;
-    private static ShaderMaterial ForecastPulse => _forecastPulse ??= new ShaderMaterial
-    {
-        Shader = new Shader
-        {
-            Code = """
-                shader_type canvas_item;
-                uniform float period = 1.8;
-                void fragment() {
-                    float pulse = 0.5 - 0.5 * cos(TIME * TAU / period);
-                    COLOR.a *= pulse;
-                }
-                """,
-        },
-    };
-
     private const float InactiveAlpha = 0.5f;
-    private const float EpBarHeight = 16f;
-    private const float EpGap = 6f;
 
     public static void Attach(NCreature node)
     {
@@ -104,8 +80,7 @@ public static class DuoVisuals
 
         AnthemAuraFx.Attach(node);
 
-        var stateDisplay = node.GetNodeOrNull<NCreatureStateDisplay>("%HealthBar");
-        var ui = new DuoHud(player, creature, visuals, hud, bounds, stateDisplay);
+        var ui = new DuoHud(player, creature, visuals, hud, bounds);
         ui.Refresh(swapped: false);
 
         void OnChanged(Player changed)
@@ -154,7 +129,6 @@ public static class DuoVisuals
             EpKudos.KudosLost -= OnKudosLost;
             DuoTagIn.Swapped -= OnSwapped;
             CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
-            ui.Dispose();
         };
     }
 
@@ -167,11 +141,7 @@ public static class DuoVisuals
 
         private readonly KudosDisplay _kudos;
 
-        private readonly Control? _powerContainer;
-        private readonly Control _epRoot;
-        private readonly ColorRect _epFill;
-        private readonly ColorRect _epForecast;
-        private readonly Label _epLabel;
+        private readonly EpGauge _ep;
 
         private readonly TextureRect _activeHead;
 
@@ -183,8 +153,7 @@ public static class DuoVisuals
 
         private DuoMember _shown;
 
-        public DuoHud(Player player, Creature creature, NCreatureVisuals visuals, Node2D hud, Rect2 bounds,
-            NCreatureStateDisplay? stateDisplay)
+        public DuoHud(Player player, Creature creature, NCreatureVisuals visuals, Node2D hud, Rect2 bounds)
         {
             _player = player;
             _creature = creature;
@@ -200,50 +169,12 @@ public static class DuoVisuals
             hud.AddChild(_kudos.Root);
             HookHoverTip(_kudos.Root, KudosTip);
 
-            // EP, a bar under the powers list (falls back to under the feet if the state display isn't found)
-            _powerContainer = stateDisplay?.GetNodeOrNull<Control>("%PowerContainer");
-            var width = Math.Max(120f, bounds.Size.X);
-            _epRoot = new Control
-            {
-                Name = "GvcEpGauge",
-                Size = new Vector2(width, EpBarHeight),
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            _epRoot.AddChild(GvcUi.Rect(Colors.Black, new Vector2(-2f, -2f), _epRoot.Size + new Vector2(4f, 4f)));
-            _epRoot.AddChild(GvcUi.Rect(Empty, Vector2.Zero, _epRoot.Size));
-            _epFill = GvcUi.Rect(EpFull, Vector2.Zero, _epRoot.Size);
-            _epRoot.AddChild(_epFill);
-            _epForecast = GvcUi.Rect(ForecastColor, Vector2.Zero, new Vector2(0f, EpBarHeight));
-            _epForecast.Material = ForecastPulse;
-            _epForecast.Visible = false;
-            _epRoot.AddChild(_epForecast);
-            // One tick every 20 EP (a turn's worth)
-            for (var i = 1; i < EpKudos.MaxEp / EpKudos.EpPerTurn; i++)
-            {
-                _epRoot.AddChild(GvcUi.Rect(new Color(0, 0, 0, 0.7f),
-                    new Vector2(width * i * EpKudos.EpPerTurn / EpKudos.MaxEp - 1f, 0f), new Vector2(2f, EpBarHeight)));
-            }
-            _epLabel = GvcUi.MakeLabel(17, Colors.White, GvcUi.BoldFont());
-            _epLabel.Size = _epRoot.Size;
-            _epLabel.Position = new Vector2(0f, -1f);
-            _epLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            _epLabel.VerticalAlignment = VerticalAlignment.Center;
-            _epRoot.AddChild(_epLabel);
-            HookHoverTip(_epRoot, EpTip);
-
-            if (stateDisplay != null && _powerContainer != null)
-            {
-                stateDisplay.AddChild(_epRoot);
-                _powerContainer.ChildEnteredTree += OnPowersChanged;
-                _powerContainer.ChildExitingTree += OnPowersChanged;
-                _powerContainer.ItemRectChanged += LayoutEpDeferred;
-                LayoutEpDeferred();
-            }
-            else
-            {
-                _epRoot.Position = new Vector2(centerX - width / 2f, bottom + 20f);
-                hud.AddChild(_epRoot);
-            }
+            // EP, Gunvolt's arc hanging under the feet (its bottom just above the health bar)
+            var radii = new Vector2(Math.Max(90f, bounds.Size.X * 0.55f + 20f), 0f);
+            radii.Y = radii.X * 0.38f;
+            _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp / EpKudos.EpPerTurn);
+            hud.AddChild(_ep.Root);
+            HookHoverTip(_ep.HoverArea, EpTip);
 
             // The Tagged-In one's head, next to the health bar
             _activeHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 14f));
@@ -296,34 +227,6 @@ public static class DuoVisuals
 
         public void PlayKudosLoss(bool gunvoltPool) => _kudos.PlayLoss(gunvoltPool);
 
-        public void Dispose()
-        {
-            if (_powerContainer == null || !GodotObject.IsInstanceValid(_powerContainer)) return;
-            _powerContainer.ChildEnteredTree -= OnPowersChanged;
-            _powerContainer.ChildExitingTree -= OnPowersChanged;
-            _powerContainer.ItemRectChanged -= LayoutEpDeferred;
-        }
-
-        private void OnPowersChanged(Node _) => LayoutEpDeferred();
-
-        private void LayoutEpDeferred() => Callable.From(LayoutEp).CallDeferred();
-
-        /// <summary>Puts the EP bar right under the last row of powers.</summary>
-        private void LayoutEp()
-        {
-            if (_powerContainer == null || !GodotObject.IsInstanceValid(_powerContainer) || !GodotObject.IsInstanceValid(_epRoot)) return;
-            var rowsBottom = 0f;
-            foreach (var child in _powerContainer.GetChildren())
-            {
-                if (child is not Control power || power.IsQueuedForDeletion() || !power.Visible) continue;
-                rowsBottom = Math.Max(rowsBottom, power.Position.Y + power.Size.Y);
-            }
-            var width = Math.Max(120f, _powerContainer.Size.X - 25f); // The container is 25 px wider than the creature
-            _epRoot.Size = new Vector2(width, EpBarHeight);
-            _epRoot.GlobalPosition = _powerContainer.GlobalPosition + new Vector2(0f, rowsBottom + EpGap);
-            Refresh(swapped: false);
-        }
-
         public void Refresh(bool swapped)
         {
             _ipPile.Bind();
@@ -338,22 +241,8 @@ public static class DuoVisuals
                 active == DuoMember.Copen || gathering ? 1f : InactiveAlpha);
 
             // EP
-            var overheated = EpKudos.IsOverheated(_player);
-            var ratio = Math.Clamp(state.Ep / (float)EpKudos.MaxEp, 0f, 1f);
-            var epColor = overheated ? EpLow : ratio > 0.5f ? EpFull : ratio > 0.2f ? EpMid : EpLow;
-            _epFill.Size = new Vector2(_epRoot.Size.X * ratio, EpBarHeight);
-            _epFill.Color = epColor;
-            // Forecast: the EP the enemies' attacks would absorb, pulsing at the end of the fill
-            var forecast = EpKudos.ForecastAbsorbedEp(_player);
-            _epForecast.Visible = forecast > 0;
-            if (forecast > 0)
-            {
-                var forecastWidth = _epRoot.Size.X * Math.Min(forecast, state.Ep) / EpKudos.MaxEp;
-                _epForecast.Size = new Vector2(forecastWidth, EpBarHeight);
-                _epForecast.Position = new Vector2(_epFill.Size.X - forecastWidth, 0f);
-            }
-            _epLabel.Text = overheated ? $"OVERHEAT {state.Ep}" : $"EP {state.Ep}/{EpKudos.MaxEp}";
-            _epRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Gunvolt ? 1f : InactiveAlpha + 0.2f);
+            _ep.Set(state.Ep, EpKudos.MaxEp, EpKudos.ForecastAbsorbedEp(_player), EpKudos.IsOverheated(_player));
+            _ep.Root.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Gunvolt ? 1f : InactiveAlpha + 0.2f);
 
             _activeHead.Texture = GvcUi.Head(active);
 
