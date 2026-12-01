@@ -30,6 +30,8 @@ public sealed class KudosDisplay
 
     private readonly Label _number;
     private readonly Label _gathered;
+    private readonly Label _max;
+    private readonly Font? _numberFont;
     private readonly ColorRect[] _squares = new ColorRect[EpKudos.KudosHitsAllowed];
     private readonly Control _credits;
     private readonly List<Control> _creditEntries = new();
@@ -69,6 +71,15 @@ public sealed class KudosDisplay
         _number.HorizontalAlignment = HorizontalAlignment.Center;
         _number.VerticalAlignment = VerticalAlignment.Center;
         Root.AddChild(_number);
+        _numberFont = slanted;
+
+        // "/max" in small, right after the number (follows its width as it rolls)
+        _max = GvcUi.MakeLabel(16, new Color(1f, 1f, 1f, 0.75f), slanted, 4, Accent.Darkened(0.7f));
+        _max.Size = new Vector2(70f, 20f);
+        _max.Position = new Vector2(Width / 2f, 32f);
+        _max.VerticalAlignment = VerticalAlignment.Center;
+        Root.AddChild(_max);
+        PlaceMax();
 
         _gathered = GvcUi.MakeLabel(18, GunvoltAccent, slanted, 5, GunvoltAccent.Darkened(0.7f));
         _gathered.Size = new Vector2(70f, 22f);
@@ -95,8 +106,9 @@ public sealed class KudosDisplay
     }
 
     /// <summary>Shows the current values (the number rolls to <paramref name="kudos"/>).</summary>
-    public void Refresh(int kudos, int gunvoltKudos, bool gathering, int hitsLeft, float alpha)
+    public void Refresh(int kudos, int maxKudos, int gunvoltKudos, bool gathering, int hitsLeft, float alpha)
     {
+        _max.Text = $"/{maxKudos}";
         SetTarget(kudos);
 
         _gathered.Visible = gathering;
@@ -129,7 +141,18 @@ public sealed class KudosDisplay
     private void SetShown(float value)
     {
         _shown = value;
-        if (GodotObject.IsInstanceValid(_number)) _number.Text = ((int)Math.Round(value)).ToString();
+        if (!GodotObject.IsInstanceValid(_number)) return;
+        _number.Text = ((int)Math.Round(value)).ToString();
+        PlaceMax();
+    }
+
+    /// <summary>Keeps the "/max" just right of the (centered) number.</summary>
+    private void PlaceMax()
+    {
+        if (!GodotObject.IsInstanceValid(_max)) return;
+        var text = _number.Text;
+        var width = _numberFont?.GetStringSize(text, HorizontalAlignment.Left, -1, 44).X ?? text.Length * 26f;
+        _max.Position = new Vector2(Width / 2f + width / 2f + 4f, _max.Position.Y);
     }
 
     /// <summary>Kudos lost: the number turns red, shakes, and falls to 0 fast (Gunvolt's "+N" flashes red).</summary>

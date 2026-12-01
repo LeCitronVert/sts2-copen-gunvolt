@@ -289,7 +289,7 @@ public static class DuoVisuals
             var state = EpKudos.Get(_player);
             var gathering = EpKudos.GunvoltGathers(_player);
             var left = EpKudos.KudosHitsAllowed - (gathering ? state.GunvoltKudosHits : state.KudosHits);
-            _kudos.Refresh(state.Kudos, state.GunvoltKudos, gathering, left, 1f);
+            _kudos.Refresh(state.Kudos, state.MaxKudos, state.GunvoltKudos, gathering, left, 1f);
 
             // EP
             var overheated = EpKudos.IsOverheated(_player);
