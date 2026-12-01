@@ -23,6 +23,8 @@ public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetT
 
     public override bool IsOversurge => true;
 
+    public override bool AppliesTags => true;
+
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<TagPower>()];

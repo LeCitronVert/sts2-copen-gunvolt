@@ -26,7 +26,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// effect and Overheats after it if there wasn't enough (<see cref="EpKudos"/>).</item>
 /// <item><see cref="ApexRequirement"/> ("ApeX X:", from the "Apex" dynamic var): unplayable with fewer Kudos.</item>
 /// <item><see cref="IsOversurge"/>: upgradable any number of times (named "Name Lv.X"), one copy per deck (another copy
-/// upgrades this one instead), Gunvolt's skill cut-in when played, and consumes every Tag.</item>
+/// upgrades this one instead), Gunvolt's skill cut-in when played, and consumes every Tag (unless it
+/// <see cref="AppliesTags"/>).</item>
 /// <item><see cref="IsExSkill"/>: Exhausts, consumes every Kudos after its effect, and
 /// plays Copen's cut-in when played with Kudos.</item>
 /// </list>
@@ -56,6 +57,9 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     public virtual DuoMember? TagsIn => null;
 
     public virtual bool IsOversurge => false;
+
+    /// <summary>Cards that apply Tags: as Oversurge cards, they don't consume Tags.</summary>
+    public virtual bool AppliesTags => false;
 
     /// <summary>EX Skill: Exhausts, consumes all Kudos. Upgrades once, like a normal card.</summary>
     public virtual bool IsExSkill => false;

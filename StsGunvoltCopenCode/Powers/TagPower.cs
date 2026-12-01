@@ -9,7 +9,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 /// <summary>
 /// Gunvolt's Tag: Tagged enemies deal 1 less attack damage per Tag, up to <see cref="MaxTags"/> Tags.
 /// Playing an Oversurge Attack or Skill consumes every Tag (<see cref="Singletons.DuoCombatSingleton.BeforeCardPlayed"/>),
-/// unless its owner has Angelic Adept, which also makes each Tag lower the damage by 10% per stack.
+/// except those that apply Tags, and unless its owner has Angelic Adept, which also makes each Tag lower the damage by 10% per stack.
 /// Loses 1 at the start of the enemy's turn unless the enemy got Razor Sliced or Tag that turn (<see cref="IDecayingEnemyPower"/>).
 /// </summary>
 public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower

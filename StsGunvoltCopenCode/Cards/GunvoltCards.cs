@@ -272,6 +272,8 @@ public class LockOnFlashfield() : OversurgeCard(0, CardType.Skill, CardRarity.An
 {
     public override DuoMember? CutinMember => null;
 
+    public override bool AppliesTags => true;
+
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<TagPower>()];

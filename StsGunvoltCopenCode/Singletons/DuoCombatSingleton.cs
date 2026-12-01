@@ -102,11 +102,12 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
     // ── Tags ─────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Oversurge Attacks and Skills consume every Tag on the enemies before their effect (not with Angelic Adept).
+    /// Oversurge Attacks and Skills consume every Tag on the enemies before their effect (not with Angelic Adept, nor
+    /// for the Oversurge cards that apply Tags).
     /// </summary>
     public override async Task BeforeCardPlayed(CardPlay cardPlay)
     {
-        if (cardPlay.Card is not GvcCard { IsOversurge: true } card) return;
+        if (cardPlay.Card is not GvcCard { IsOversurge: true, AppliesTags: false } card) return;
         if (card.Type is not (CardType.Attack or CardType.Skill) || card.CombatState is not { } combatState) return;
         if (card.Owner.Creature.HasPower<AngelicAdeptPower>()) return;
 
