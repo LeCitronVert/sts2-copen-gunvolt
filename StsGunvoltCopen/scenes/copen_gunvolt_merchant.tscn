@@ -73,15 +73,15 @@ _data = {
 
 [node name="Visuals" type="AnimatedSprite2D"]
 texture_filter = 1
-position = Vector2(95, -118)
-scale = Vector2(4, 4)
+position = Vector2(48, -59)
+scale = Vector2(2, 2)
 sprite_frames = ExtResource("1_copen")
 animation = &"idle"
 autoplay = "idle"
 flip_h = true
 
 [node name="Gunvolt" type="AnimatedSprite2D" parent="."]
-z_index = -1
+show_behind_parent = true
 texture_filter = 1
 position = Vector2(26, -1)
 sprite_frames = ExtResource("2_gunvolt")

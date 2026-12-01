@@ -5,6 +5,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
@@ -12,7 +14,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// The duo's KO: the Tagged-In character plays their lethal hurt animation ("die": the first hurt frames), holds its
 /// last frame, turns white, then bursts into white bubbles and disappears.
-/// Plays on a KO where the partner Tags-In, before Anthem revives them, and on a real death.
+/// Plays on a KO where the partner Tags-In, before Anthem revives them, and on a real death (in combat, or out of
+/// combat on the game-over screen).
 /// <see cref="Restore"/> (or a Tag-In, through <c>DuoVisuals</c>) brings the body back.
 /// Visual only: the waits are local, like the cut-ins.
 /// </summary>
@@ -58,39 +61,49 @@ public static class DuoKoFx
         if (!Playing.Add(creature)) return;
         try
         {
-            SavedMaterials.TryAdd(body.GetInstanceId(), body.Material);
-            body.Material = null;
-            body.Visible = true;
-            body.Modulate = Colors.White;
-
-            // Hurt, held on its last frame
-            body.Play("die");
-            await Cmd.Wait(AnimationLength(body, "die") + HoldTime, ignoreCombatEnd: true);
-            if (!GodotObject.IsInstanceValid(body)) return;
-
-            // White
-            var white = new ShaderMaterial { Shader = WhiteShader };
-            body.Material = white;
-            body.CreateTween().TweenMethod(Callable.From<float>(v => white.SetShaderParameter("white", v)), 0f, 1f, WhiteTime);
-            await Cmd.Wait(WhiteTime + WhiteHold, ignoreCombatEnd: true);
-            if (!GodotObject.IsInstanceValid(body) || !GodotObject.IsInstanceValid(node)) return;
-
-            // Bubbles
-            SfxCmd.Play("event:/sfx/enemy/enemy_fade");
-            var center = body.GlobalPosition;
-            body.Visible = false;
-            if (ResourceLoader.Exists(BubblesScene))
-            {
-                var bubbles = GD.Load<PackedScene>(BubblesScene).Instantiate<Node2D>();
-                node.AddChild(bubbles);
-                bubbles.GlobalPosition = center;
-            }
-            await Cmd.Wait(BubblesTime, ignoreCombatEnd: true);
+            await Explode(body, node, t => Cmd.Wait(t, ignoreCombatEnd: true), hideChildren: true);
         }
         finally
         {
             Playing.Remove(creature);
         }
+    }
+
+    /// <summary>
+    /// Hurt held on its last frame, white, then bubbles (added to <paramref name="fxParent"/>) and the body disappears.
+    /// With <paramref name="hideChildren"/> false only the body's own pixels go (the merchant scene's Gunvolt is a child of Copen).
+    /// </summary>
+    private static async Task Explode(AnimatedSprite2D body, Node fxParent, Func<float, Task> wait, bool hideChildren)
+    {
+        SavedMaterials.TryAdd(body.GetInstanceId(), body.Material);
+        body.Material = null;
+        body.Visible = true;
+        body.Modulate = Colors.White;
+
+        // Hurt, held on its last frame
+        body.Play("die");
+        await wait(AnimationLength(body, "die") + HoldTime);
+        if (!GodotObject.IsInstanceValid(body)) return;
+
+        // White
+        var white = new ShaderMaterial { Shader = WhiteShader };
+        body.Material = white;
+        body.CreateTween().TweenMethod(Callable.From<float>(v => white.SetShaderParameter("white", v)), 0f, 1f, WhiteTime);
+        await wait(WhiteTime + WhiteHold);
+        if (!GodotObject.IsInstanceValid(body) || !GodotObject.IsInstanceValid(fxParent)) return;
+
+        // Bubbles
+        SfxCmd.Play("event:/sfx/enemy/enemy_fade");
+        var center = body.GlobalPosition;
+        if (hideChildren) body.Visible = false;
+        else body.SelfModulate = Colors.Transparent;
+        if (ResourceLoader.Exists(BubblesScene))
+        {
+            var bubbles = GD.Load<PackedScene>(BubblesScene).Instantiate<Node2D>();
+            fxParent.AddChild(bubbles);
+            bubbles.GlobalPosition = center;
+        }
+        await wait(BubblesTime);
     }
 
     /// <summary>The body back after a KO (Anthem): idle, with a flash.</summary>
@@ -131,6 +144,50 @@ public static class DuoKoFx
             if (__instance.Entity is not { } creature || creature.Player is not { } player
                 || creature != player.Creature || !DuoSave.IsDuo(player)) return;
             TaskHelper.RunSafely(PlayKo(creature));
+        }
+    }
+
+    /// <summary>
+    /// A real death out of combat (event, merchant, rest site): the game-over screen shows the bodies with their "die"
+    /// animation, which our sprites don't have as a Spine anim. Play the same KO explosion on them instead.
+    /// </summary>
+    [HarmonyPatch(typeof(NGameOverScreen), "MoveCreaturesToDifferentLayerAndDisableUi")]
+    public static class GameOverPatch
+    {
+        private static readonly AccessTools.FieldRef<NGameOverScreen, Control> CreatureContainer =
+            AccessTools.FieldRefAccess<NGameOverScreen, Control>("_creatureContainer");
+
+        [HarmonyPostfix]
+        public static void Postfix(NGameOverScreen __instance)
+        {
+            if (NCombatRoom.Instance != null) return; // In combat, StartDeathAnim already plays it
+            var container = CreatureContainer(__instance);
+            if (container == null) return;
+            foreach (var child in container.GetChildren())
+            {
+                switch (child)
+                {
+                    case NCreatureVisuals visuals when visuals.GetCurrentBody() is AnimatedSprite2D body && IsOurs(body):
+                        TaskHelper.RunSafely(Explode(body, visuals, t => Wait(body, t), hideChildren: true));
+                        break;
+                    case NMerchantCharacter merchant:
+                        // Copen is the scene's root sprite, Gunvolt its child: both go
+                        if (merchant.GetChildCount() == 0 || merchant.GetChild(0) is not AnimatedSprite2D root || !IsOurs(root)) break;
+                        foreach (var sprite in root.GetChildren().OfType<AnimatedSprite2D>().Where(IsOurs))
+                            TaskHelper.RunSafely(Explode(sprite, merchant, t => Wait(sprite, t), hideChildren: true));
+                        TaskHelper.RunSafely(Explode(root, merchant, t => Wait(root, t), hideChildren: false));
+                        break;
+                }
+            }
+        }
+
+        private static bool IsOurs(AnimatedSprite2D sprite) =>
+            sprite.SpriteFrames?.ResourcePath.StartsWith(MainFile.ResPath) == true;
+
+        private static async Task Wait(Node node, float seconds)
+        {
+            if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree() || seconds <= 0f) return;
+            await node.ToSignal(node.GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
         }
     }
 }

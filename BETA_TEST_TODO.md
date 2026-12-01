@@ -13,6 +13,8 @@ Tick a box once it behaves as described; write a short note under it if not. **â
 - [ ] 3 energy, #4B0082 name, card backs and map drawing (card back HSV in `CopenGunvoltCardPool.cs` is still the template's 1/1/1).
 - [ ] Copen starts Tagged-In with 40 HP; Gunvolt has 30 HP.
 - [ ] Starting deck: 2 Cerberus Strike, 2 Razor Strike, 4 Defend, 1 Flashfield, 1 Bullit Dash. Starter relic: Indigo Duo.
+- [ ] Merchant scene shrunk (scale 4 â†’ 2) and Gunvolt drawn behind Copen with `show_behind_parent` instead of `z_index = -1` (which may have hidden him behind the room background). Tune in `scenes/copen_gunvolt_merchant.tscn`.
+- [ ] Dying out of combat (event, merchant, rest site): the game-over screen plays the KO explosion (hurt, white, bubbles) like a death in combat. At the merchant both Copen and Gunvolt explode.
 - [ ] Known: card rewards and shops throw, since there are no Common/Uncommon/Rare cards yet (fine for the proof of concept).
 - [ ] Merchant: Copen and Gunvolt both stand idling (Gunvolt a bit behind, to the right). Rest site: both stand idling next to the log, Copen closest to it (positions guessed from Shion's rest art, tune in `scenes/copen_gunvolt_rest.tscn`). The sheets have no separate idle loops, so both use their combat idle.
 - [ ] The energy counter still borrows the Silent's.
