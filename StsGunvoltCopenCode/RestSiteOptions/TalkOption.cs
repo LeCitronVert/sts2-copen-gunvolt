@@ -9,7 +9,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.RestSiteOptions;
 
 /// <summary>
 /// Talk (Gunvolt): +10 EP at the start of every fight from now on. Talk (Copen): +50 starting Kudos and +50 max Kudos.
-/// Both: +10% chance (stacking) for that character's Anthem to revive them. Plays the next rest site chat
+/// Both: +10% chance (stacking) for that character's Anthem to revive them, back to 0% once it triggers. Plays the next rest site chat
 /// (<see cref="RestChat"/>), only on the talking player's screen.
 /// </summary>
 public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(owner)
@@ -26,7 +26,7 @@ public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(o
         get
         {
             var description = base.Description;
-            description.Add("Anthem", (DuoSave.TalkCount(Owner, Member) + 1) * 10);
+            description.Add("Anthem", (DuoSave.AnthemTalks(Owner, Member) + 1) * 10);
             return description;
         }
     }

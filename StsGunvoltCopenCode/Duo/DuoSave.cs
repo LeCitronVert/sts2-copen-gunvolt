@@ -31,11 +31,20 @@ public static class DuoSave
     /// <summary>The partner's (not Tagged-In) max HP. -1 until the run sets it up.</summary>
     public static readonly SavedSpireField<Player, int> PartnerMaxHp = new(() => -1, "GvcPartnerMaxHp");
 
-    /// <summary>Times "Talk (Gunvolt)" was picked at rest sites: +10 starting EP and +10% Anthem chance each.</summary>
+    /// <summary>Times "Talk (Gunvolt)" was picked at rest sites: +10 starting EP and +10% Anthem chance each (Anthem's part resets on proc).</summary>
     public static readonly SavedSpireField<Player, int> TalkGunvolt = new(() => 0, "GvcTalkGunvolt");
 
-    /// <summary>Times "Talk (Copen)" was picked at rest sites: +50 starting/max Kudos and +10% Anthem chance each.</summary>
+    /// <summary>Times "Talk (Copen)" was picked at rest sites: +50 starting/max Kudos and +10% Anthem chance each (Anthem's part resets on proc).</summary>
     public static readonly SavedSpireField<Player, int> TalkCopen = new(() => 0, "GvcTalkCopen");
+
+    /// <summary>
+    /// Talks with Gunvolt already used up by an Anthem proc. Anthem's chance only counts the Talks since then, so it
+    /// drops to 0% once it triggers and has to be built back up (the EP bonus keeps every Talk).
+    /// </summary>
+    public static readonly SavedSpireField<Player, int> AnthemSpentGunvolt = new(() => 0, "GvcAnthemSpentGunvolt");
+
+    /// <summary>Talks with Copen already used up by an Anthem proc (see <see cref="AnthemSpentGunvolt"/>).</summary>
+    public static readonly SavedSpireField<Player, int> AnthemSpentCopen = new(() => 0, "GvcAnthemSpentCopen");
 
     /// <summary>Copen's permanent damage bonus in % (Copen Lv. cards). Saved for any character that gets them.</summary>
     public static readonly SavedSpireField<Player, int> CopenLevelBonus = new(() => 0, "GvcCopenLevelBonus");
@@ -58,6 +67,18 @@ public static class DuoSave
 
     public static int TalkCount(Player player, DuoMember member) =>
         member == DuoMember.Gunvolt ? TalkGunvolt[player] : TalkCopen[player];
+
+    /// <summary>Talks that count toward this character's Anthem chance (those since its last proc).</summary>
+    public static int AnthemTalks(Player player, DuoMember member) =>
+        Math.Max(0, TalkCount(player, member)
+                    - (member == DuoMember.Gunvolt ? AnthemSpentGunvolt[player] : AnthemSpentCopen[player]));
+
+    /// <summary>Anthem triggered: its chance goes back to 0% until more Talks.</summary>
+    public static void SpendAnthem(Player player, DuoMember member)
+    {
+        if (member == DuoMember.Gunvolt) AnthemSpentGunvolt[player] = TalkGunvolt[player];
+        else AnthemSpentCopen[player] = TalkCopen[player];
+    }
 
     /// <summary>Sets up the partner's HP the first time it's needed in a run (Gunvolt starts as the partner).</summary>
     public static void EnsureInitialized(Player player)

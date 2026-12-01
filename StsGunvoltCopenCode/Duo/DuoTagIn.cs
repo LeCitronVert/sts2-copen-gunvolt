@@ -20,7 +20,7 @@ public interface IDuoSharedPower;
 /// the incoming character's come back. Anthem is lost on Tag out.</item>
 /// <item>Block, debuffs and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
 /// </list>
-/// KO: when the Tagged-In character would die, they're knocked out (<see cref="DuoKoFx"/>), then Anthem may revive them (10% per Talk with them), else the partner
+/// KO: when the Tagged-In character would die, they're knocked out (<see cref="DuoKoFx"/>), then Anthem may revive them (10% per Talk with them since its last proc), else the partner
 /// Tags-In immediately if alive, else the run ends. Out of combat (events) there's no Anthem roll and no KO animation:
 /// the partner just Tags-In, and the KO'd one stays at 0 HP until the next combat ends.
 /// </summary>
@@ -143,11 +143,13 @@ public static class DuoTagIn
         var outcome = DeathOutcome.None;
 
         // Out of combat (events…) there's no Anthem roll: the partner just takes over
-        var chance = AnthemChancePerTalk * DuoSave.TalkCount(player, active);
+        var chance = AnthemChancePerTalk * DuoSave.AnthemTalks(player, active);
         if (CombatManager.Instance.IsInProgress && chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
             && (decimal)player.RunState.Rng.Niche.NextFloat() < chance)
         {
             outcome = DeathOutcome.Anthem;
+            // Spent right away (deterministic on every client): the chance has to be built back up with Talks
+            DuoSave.SpendAnthem(player, active);
         }
         else if (!IsKnockedOut(player, active.Other()))
         {
