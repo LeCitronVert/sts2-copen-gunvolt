@@ -131,17 +131,18 @@ public class IpAsimov() : ImagePulseCard(2, CardRarity.Uncommon)
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>Image Pulse: Gunvolt. Your Oversurge cards gain Replay 1, but Exhaust when played.</summary>
+/// <summary>Image Pulse: Gunvolt. Your Oversurge cards gain Replay 1, but Exhaust when played. 2 (1) cost.</summary>
 public class IpAsimovAzureStriker() : ImagePulseCard(2, CardRarity.Rare)
 {
     public override DuoMember? PulseMember => DuoMember.Gunvolt;
     public override bool TriggersAtTurnEnd => false;
-    protected override bool HasUpgrade => false;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.Oversurge)];
 
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
         await PowerCmd.Apply<IpAsimovAzureStrikerPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
+
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 /// <summary>Image Pulse: Gunvolt. Your Attack damage +X%, X = your remaining EP %. 3 (2) cost.</summary>

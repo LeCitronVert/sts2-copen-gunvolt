@@ -12,15 +12,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>X cost. Tags-In Copen. Deal 5 Razor damage X times (each hit applies its own Razor Sliced).</summary>
+/// <summary>X cost. Tags-In Copen. Deal 5 Razor damage X (X+1) times (each hit applies its own Razor Sliced).</summary>
 public class ContinuousSlice() : GvcCard(0, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override bool HasEnergyCostX => true;
-
-    //todo : upgrade not specified
-    protected override bool HasUpgrade => false;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Razor];
 
@@ -41,10 +38,12 @@ public class ContinuousSlice() : GvcCard(0, CardType.Attack, CardRarity.Uncommon
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        var hits = ResolveEnergyXValue();
+        var hits = ResolveEnergyXValue() + DynamicVars.CalculationBase.IntValue;
         for (var i = 0; i < hits && play.Target.IsAlive; i++)
         {
             await RazorHelper.RazorAttack(choiceContext, this, play, play.Target, DynamicVars.Damage.BaseValue);
         }
     }
+
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(1M);
 }

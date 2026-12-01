@@ -54,13 +54,10 @@ public abstract class ImagePulseCard(int cost, CardRarity rarity) : GvcCard(cost
         new(Owner, PileType.None, CardPilePosition.Bottom);
 }
 
-/// <summary>Image Pulse: Copen. At the end of your turn, gain 2 Block and 20 Kudos.</summary>
+/// <summary>Image Pulse: Copen. At the end of your turn, gain 2 (3) Block and 20 (30) Kudos.</summary>
 public class IpKohaku() : ImagePulseCard(1, CardRarity.Common)
 {
     public override DuoMember? PulseMember => DuoMember.Copen;
-
-    //todo : upgrade not specified
-    protected override bool HasUpgrade => false;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.Apex)];
 
@@ -77,6 +74,12 @@ public class IpKohaku() : ImagePulseCard(1, CardRarity.Common)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
         EpKudos.GainKudos(Owner, DynamicVars["Kudos"].IntValue);
+    }
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(1M);
+        DynamicVars["Kudos"].UpgradeValueBy(10M);
     }
 }
 

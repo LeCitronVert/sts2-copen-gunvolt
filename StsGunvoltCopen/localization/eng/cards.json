@@ -16,7 +16,7 @@
   "STSGUNVOLTCOPEN-RAZOR_COMBO.title": "Razor Combo",
   "STSGUNVOLTCOPEN-RAZOR_COMBO.description": "[gold]Tags-In[/gold] Copen and deal {Damage:diff()} [gold]Razor[/gold] damage {Hits:diff()} times.",
   "STSGUNVOLTCOPEN-CONTINUOUS_SLICE.title": "Continuous Slice",
-  "STSGUNVOLTCOPEN-CONTINUOUS_SLICE.description": "[gold]Tags-In[/gold] Copen and deal {Damage:diff()} [gold]Razor[/gold] damage X times.{InCombat:\n(Hits {HitAmount:diff()} {HitAmount:plural:time|times})|}",
+  "STSGUNVOLTCOPEN-CONTINUOUS_SLICE.description": "[gold]Tags-In[/gold] Copen and deal {Damage:diff()} [gold]Razor[/gold] damage {IfUpgraded:show:X+1|X} times.{InCombat:\n(Hits {HitAmount:diff()} {HitAmount:plural:time|times})|}",
   "STSGUNVOLTCOPEN-IP_KOHAKU.title": "IP: Kohaku",
   "STSGUNVOLTCOPEN-IP_KOHAKU.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nAt the end of your turn, gain {Block:diff()} [gold]Block[/gold] and {Kudos:diff()} [gold]Kudos[/gold].",
   "STSGUNVOLTCOPEN-IP_NULL.title": "IP: Null",

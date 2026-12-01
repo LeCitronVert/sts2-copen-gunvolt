@@ -75,11 +75,11 @@ public class Luxcalibur() : OversurgeCard(2, CardType.Attack, CardRarity.Common,
     }
 }
 
-/// <summary>EP 30: deal 14 damage to ALL enemies. Per level: +3 damage, +4 EP.</summary>
+/// <summary>EP 30: deal 22 damage to ALL enemies. Per level: +3 damage, +4 EP.</summary>
 public class VoltaicChains() : OversurgeCard(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(14M, ValueProp.Move), new DynamicVar(EpVar, 30M)];
+        [new DamageVar(22M, ValueProp.Move), new DynamicVar(EpVar, 30M)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
