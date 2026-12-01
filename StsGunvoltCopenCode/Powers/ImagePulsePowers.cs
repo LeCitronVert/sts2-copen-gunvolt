@@ -152,7 +152,6 @@ public abstract class KirinRitePower : ImagePulsePower
     public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
 
     public override (int Width, int Height, int Frames) SpriteStrip => (49, 58, 2);
-    public override bool SpriteFacesLeft => true;
 
     protected abstract string CutinArt { get; }
 

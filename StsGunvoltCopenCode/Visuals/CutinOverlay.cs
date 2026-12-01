@@ -30,6 +30,7 @@ public static class CutinOverlay
 {
     private const float FadeIn = 0.08f;
     private const float FaceHold = 1.0f;     // Close-up on the face
+    private const float ChantExtraHold = 1.8f; // Longer close-up when there's a chant, so it can be read
     private const float ZoomOut = 0.8f;      // Elastic de-zoom
     private const float NameHold = 0.9f;     // Full art + skill name
     private const float FadeOut = 0.25f;
@@ -38,17 +39,23 @@ public static class CutinOverlay
     private const float PunchIn = 0.18f;     // Fade-in and punch on the face, together
     private const float Flash = 0.04f;
 
+    /// <summary>The close-up's hold: longer when a chant has to be read.</summary>
+    private static float FaceHoldFor(bool chant) => FaceHold + (chant ? ChantExtraHold : 0f);
+
     /// <summary>The whole timeline at normal speed (see <see cref="Show"/>): the card resolves once it has ended.</summary>
-    private const float Duration = PunchIn + (FaceHold - 0.1f) + Flash + ZoomOut + NameHold + FadeOut;
+    private static float Duration(bool chant) =>
+        PunchIn + (FaceHoldFor(chant) - 0.1f) + Flash + ZoomOut + NameHold + FadeOut;
 
-    /// <summary>Fast Mode plays the whole cut-in in this long.</summary>
-    private const float DurationFast = 1.4f;
+    /// <summary>Fast Mode plays the whole cut-in in this long (a chant still gets some reading time).</summary>
+    private static float DurationFast(bool chant) => chant ? 2.4f : 1.4f;
 
-    private static float SpeedScale =>
-        SaveManager.Instance.PrefsSave.FastMode == FastModeType.Fast ? Duration / DurationFast : 1f;
+    private static float SpeedScale(bool chant) =>
+        SaveManager.Instance.PrefsSave.FastMode == FastModeType.Fast ? Duration(chant) / DurationFast(chant) : 1f;
 
     /// <summary>Waits until the cut-in has fully played (none in Instant mode).</summary>
-    private static Task WaitUntilPlayed() => Cmd.CustomScaledWait(DurationFast, Duration);
+    private static Task WaitUntilPlayed(bool chant) => Cmd.CustomScaledWait(DurationFast(chant), Duration(chant));
+
+    private static bool HasChant(IReadOnlyList<string>? chant) => chant is { Count: > 0 };
 
     /// <summary>A cut-in's colours: the window frame, the grid backdrop and its lines, the name banner's accent.</summary>
     private sealed record Palette(Color Frame, Color FrameInner, Color Backdrop, Color Grid, Color BannerFill, Color Accent)
@@ -119,7 +126,7 @@ public static class CutinOverlay
         {
             Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], skillName, color, chant);
         }
-        await WaitUntilPlayed();
+        await WaitUntilPlayed(HasChant(chant));
     }
 
     /// <summary>
@@ -134,7 +141,7 @@ public static class CutinOverlay
         if (!always && !ShouldShow("art_" + art, roomType)) return;
         if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
         Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color), chant);
-        await WaitUntilPlayed();
+        await WaitUntilPlayed(HasChant(chant));
     }
 
     public static async Task PlayAnthem(DuoMember revived)
@@ -147,7 +154,7 @@ public static class CutinOverlay
         {
             Show(MakeTextureArt(texture), texture.GetSize(), FacePoints[art], title, color);
         }
-        await WaitUntilPlayed();
+        await WaitUntilPlayed(false);
     }
 
     /// <summary>A card's skill chant: cards.json "(ID).chant", its lines split by "/" (null if it has none).</summary>
@@ -313,13 +320,15 @@ public static class CutinOverlay
         tree.Root.AddChild(layer);
 
         // ── Timeline ──────────────────────────────────────────────────────
-        var tween = root.CreateTween().SetSpeedScale(SpeedScale);
+        var hasChant = chantLabels.Count > 0;
+        var faceHold = FaceHoldFor(hasChant);
+        var tween = root.CreateTween().SetSpeedScale(SpeedScale(hasChant));
         tween.TweenProperty(root, "modulate:a", 1f, FadeIn);
 
         // Close-up: punch in on the face, then a slow push while it holds
         tween.Parallel().TweenProperty(art, "scale", Vector2.One * FaceZoom, PunchIn)
             .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-        tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), FaceHold - 0.1f)
+        tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), faceHold - 0.1f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 
         // The chant slides slowly through the close-up (top and bottom from the left, middle from the right)
@@ -328,7 +337,7 @@ public static class CutinOverlay
             var drift = viewport.X * 0.22f;
             chantLabel.Position = new Vector2(restX + (fromLeft ? -drift : drift), chantLabel.Position.Y);
             tween.Parallel().TweenProperty(chantLabel, "position:x", restX + (fromLeft ? 1f : -1f) * viewport.X * 0.02f,
-                    PunchIn + FaceHold - 0.1f - delay)
+                    PunchIn + faceHold - 0.1f - delay)
                 .SetDelay(delay).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
             tween.Parallel().TweenProperty(chantLabel, "modulate:a", 1f, 0.18f).SetDelay(delay);
         }
@@ -370,21 +379,21 @@ public static class CutinOverlay
     {
         var result = new List<(Label, float, bool, float)>();
         var font = GvcUi.BoldFont();
-        var maxWidth = viewport.X * 0.8f;
+        var maxWidth = viewport.X * 0.9f;
         // Top, middle, bottom: (left edge or right edge as a fraction of the screen, vertical centre)
         (float X, float Y)[] slots = [(0.07f, 0.15f), (0.93f, 0.56f), (0.2f, 0.86f)];
         for (var i = 0; i < Math.Min(lines.Count, slots.Length); i++)
         {
             var fromLeft = i != 1;
-            var fontSize = (int)(viewport.Y * 0.085f);
+            var fontSize = (int)(viewport.Y * 0.12f);
             if (font != null)
             {
                 var width = font.GetStringSize(lines[i], HorizontalAlignment.Left, -1, fontSize).X;
                 if (width > maxWidth) fontSize = Math.Max(12, (int)(fontSize * maxWidth / width));
             }
-            var label = GvcUi.MakeLabel(fontSize, palette.Accent.Lightened(0.7f), font, 10, palette.Accent.Darkened(0.1f));
+            var label = GvcUi.MakeLabel(fontSize, palette.Accent.Lightened(0.7f), font, 14, palette.Accent.Darkened(0.1f));
             label.Text = lines[i];
-            label.AddThemeConstantOverride("shadow_outline_size", 26);
+            label.AddThemeConstantOverride("shadow_outline_size", 34);
             label.AddThemeColorOverride("font_shadow_color", new Color(palette.Accent, 0.7f));
             label.AddThemeConstantOverride("shadow_offset_x", 0);
             label.AddThemeConstantOverride("shadow_offset_y", 0);
@@ -396,7 +405,7 @@ public static class CutinOverlay
             label.Position = new Vector2(restX, viewport.Y * slots[i].Y - label.Size.Y / 2f);
             label.Modulate = new Color(1, 1, 1, 0);
             root.AddChild(label);
-            result.Add((label, restX, fromLeft, i * 0.08f));
+            result.Add((label, restX, fromLeft, i * 0.3f)); // One after the other, in reading order
         }
         return result;
     }
