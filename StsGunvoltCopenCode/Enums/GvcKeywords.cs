@@ -29,7 +29,7 @@ public static class GvcKeywords
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword Apex;
 
-    /// <summary>"EX Skill.": one copy per deck, any number of upgrades, Exhausts, consumes Kudos (<see cref="Cards.GvcCard.IsExSkill"/>).</summary>
+    /// <summary>"EX Skill.": Exhausts, consumes Kudos (<see cref="Cards.GvcCard.IsExSkill"/>).</summary>
     [CustomEnum, KeywordProperties(AutoKeywordPosition.Before)]
     public static CardKeyword ExSkill;
 

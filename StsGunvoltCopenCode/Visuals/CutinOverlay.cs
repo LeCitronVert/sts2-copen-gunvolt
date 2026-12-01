@@ -103,6 +103,20 @@ public static class CutinOverlay
         await Cmd.CustomScaledWait(WaitFast, WaitStandard);
     }
 
+    /// <summary>
+    /// A cut-in with its own art (images/cutins/(art).png): Kirin's Rites, Lola's Darkness Trigger.
+    /// <paramref name="face"/>: where the face is, as a fraction of the art. <paramref name="always"/> ignores the
+    /// cut-in setting (Kirin's cut-ins are always played).
+    /// </summary>
+    public static async Task PlayArt(string art, Vector2 face, Color color, string title, bool always)
+    {
+        var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;
+        if (!always && !ShouldShow("art_" + art, roomType)) return;
+        if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
+        Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color));
+        await Cmd.CustomScaledWait(WaitFast, WaitStandard);
+    }
+
     public static async Task PlayAnthem(DuoMember revived)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;

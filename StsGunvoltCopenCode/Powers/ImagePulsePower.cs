@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -33,6 +34,8 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     public static event Action<ImagePulsePower>? Shattering;
     public static event Action<ImagePulsePower>? Changed;
     public static event Action<ImagePulsePower, Creature>? Dismissed;
+    /// <summary>A copy was just summoned: the IP's character shows up for a moment.</summary>
+    public static event Action<ImagePulsePower>? Summoned;
 
     private readonly List<ImagePulseCard> _cards = new();
 
@@ -42,10 +45,13 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     /// <summary>The character the IP is restricted to (null: both).</summary>
     public abstract DuoMember? Member { get; }
 
-    /// <summary>Its idle animation: images/sprites/(name)_idle.png, a vertical strip of frames.</summary>
+    /// <summary>Its idle animation: images/sprites/(name)_idle.png, a vertical strip of frames (read each time it shows).</summary>
     public abstract string SpriteName { get; }
 
     public abstract (int Width, int Height, int Frames) SpriteStrip { get; }
+
+    /// <summary>Its current tint (Kirin XX is greyed), applied to the sprite.</summary>
+    public virtual Godot.Color SpriteTint => Godot.Colors.White;
 
     /// <summary>Unblocked attack hits taken since the IP was summoned (or refilled).</summary>
     public int HitsTaken { get; private set; }
@@ -56,11 +62,53 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     public bool IsActive => Owner.Player is not { } player || !DuoSave.IsDuo(player) || Member is not { } member
                             || DuoSave.Active(player) == member;
 
+    /// <summary>The cards of the active copies (clones, in no pile).</summary>
+    public IReadOnlyList<ImagePulseCard> Cards => _cards;
+
     public void AddCard(ImagePulseCard card)
     {
         _cards.Add(card);
         HitsTaken = 0;
+        OnCardAdded(card);
         Changed?.Invoke(this);
+        Summoned?.Invoke(this);
+    }
+
+    /// <summary>A copy joined (Kirin's countdowns start here).</summary>
+    protected virtual void OnCardAdded(ImagePulseCard card)
+    {
+    }
+
+    /// <summary>
+    /// Unequips one copy without destroying the IP (Kirin's Rites): its card goes to the Discard Pile, and the IP
+    /// leaves once no copy is left.
+    /// </summary>
+    protected async Task Release(ImagePulseCard card)
+    {
+        if (!_cards.Remove(card)) return;
+        var player = Owner.Player;
+        if (_cards.Count == 0) await PowerCmd.Remove(this);
+        else
+        {
+            await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, -1m, Owner, null, silent: true);
+            Changed?.Invoke(this);
+        }
+        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Discard, player);
+    }
+
+    /// <summary>Start of your turn: the copies with a start-of-turn effect trigger (the IP's character shows up).</summary>
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player.Creature != Owner || !IsActive || !_cards.Any(c => c.TriggersAtTurnStart)) return;
+        Flash();
+        Triggering?.Invoke(this);
+        await Cmd.CustomScaledWait(0.15f, 0.35f);
+        foreach (var card in _cards.Where(c => c.TriggersAtTurnStart).ToList())
+        {
+            await card.TriggerPulseTurnStart(choiceContext, this);
+        }
+        await Cmd.CustomScaledWait(0.15f, 0.3f);
+        Triggered?.Invoke(this);
     }
 
     public override Task AfterRemoved(Creature oldOwner)
@@ -72,13 +120,13 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (!participants.Contains(Owner) || !IsActive || _cards.Count == 0) return;
+        if (!participants.Contains(Owner) || !IsActive || !_cards.Any(c => c.TriggersAtTurnEnd)) return;
         Flash();
 
         // The IP's character only shows up while its effect triggers
         Triggering?.Invoke(this);
         await Cmd.CustomScaledWait(0.15f, 0.35f);
-        foreach (var card in _cards.ToList())
+        foreach (var card in _cards.Where(c => c.TriggersAtTurnEnd).ToList())
         {
             await card.TriggerPulse(choiceContext, this);
         }

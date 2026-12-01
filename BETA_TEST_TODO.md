@@ -144,7 +144,7 @@ Builds (live and beta), **not tested in game**.
 - [ ] **Razor Sliced / Tag decay**: at the start of the enemy's turn, an enemy that got neither Razor Sliced nor Tag during your turn loses 1 of each (checked per enemy).
 - [ ] **Kudos**: only Copen gains them now (Gunvolt Tagged-In gains nothing), unless Sprinting Through Darkness is active.
 - [ ] **ApeX cut-in**: only at max Kudos, or when the hit looks lethal (base damage + Strength ≥ HP + Block).
-- [ ] **EX Skill**: "EX Skill." on top of the card. Exhausts, consumes all Kudos after its effect, Copen's cut-in only if played with Kudos. Unlimited upgrades, one copy per deck (like Oversurge).
+- [ ] **EX Skill**: "EX Skill." on top of the card. Exhausts, consumes all Kudos after its effect, Copen's cut-in only if played with Kudos. Upgrades once and can have several copies, like a normal card (only Oversurge has unlimited upgrades / one copy).
 - [ ] **Image Pulse**: the card leaves play; the IP's character only teleports in behind the duo (Valkyr beam) at end of turn while its effect triggers, then teleports out; buff icon = their head with 3 squares under it (blue, yellow at 2, red at 1). Every unblocked attack hit empties one square on every active IP, and each IP pops in for a moment shaking in its new HP colour; at 0 the IP pops in, shakes red, shatters into shards, teleports out, and a copy of its card goes to the Discard Pile. "Image Pulse: Copen" IPs do nothing (and don't appear) while Gunvolt is Tagged-In.
 
 ### Cards
@@ -169,7 +169,6 @@ Builds (live and beta), **not tested in game**.
 
 ### Decisions I made
 - ⚠️ todo: Razor Combo, Continuous Slice and IP: Kohaku have no upgrade in the sheet, so they can't be upgraded.
-- ⚠️ todo: Stellar Spark past Lv.2 gets +1 base and +1 per ApeX bonus per level (the sheet only gives the first upgrade). EX Skills keep the "Name+N" naming (Lv.X is only specified for Oversurge).
 - Stellar Spark's "ApeX 300/600" are bonuses, not requirements (the card says it can be used without Kudos).
 - IP cards Tag-In their character ("Tags-In: Copen" in the sheet). A second copy of an active IP stacks on the same icon (effects trigger once per copy) and refills its squares.
 - Kudos are now gained for buffs from power cards (Break Shift etc.), but not from the Level Up powers re-applied each fight.
@@ -178,3 +177,58 @@ Builds (live and beta), **not tested in game**.
 - Level bonuses also work for other characters who get the cards (always active for them).
 - "Copen: Sure. Impress me." had the speaker name in the line; I removed it.
 - The IP sprites face whatever way the sheet has them; their position behind the duo is a first guess (`ImagePulseVisuals.OnSummoned`).
+
+---
+
+## Batch 2 (2026-12-01): every card with art + Kirin chats
+
+- [ ] Re-export the `.pck` with MegaDot: new card art (`card_portraits/`), IP sprites/icons, `images/fx/` (skill animations), `cutins/kirin*.png`, `cutins/lola_darkness.png`, `portraits/kirin_portrait.png`, `sprites/lola_darkness_idle.png`, `audio/beyond_the_blue.mp3` and `audio/beyond_probability.mp3` (43 MB each). All need importing first. Re-run `python3 tools/import_batch2.py` if the source files change.
+
+### Rules shared by the new cards
+- [ ] Replays (Shadowstriker, Septimal Burst, Azure Striker) pay EP and show the cut-in only on the first play; EX Skills consume Kudos after the last play.
+- [ ] **EP All** (Grand Strizer, Galvanic Patch): uses all current EP and spends it (Septimal Surge: half of it; Infinite Surge: none, but still uses it all). Can't be played while Overheated. Never Overheats for the duo; other characters count as 100 EP (5 turns of Overheat).
+- [ ] Newly summoned IPs pop in for about a second (so the passive ones show up at least once).
+
+### Gunvolt (Oversurge: Tags-In Gunvolt, "Lv.X" upgrades)
+- [ ] **Astrasphere** (C, 1) EP 20: 1 damage to ALL ×3. Lv: +1 dmg, +1 EP. Three orbs orbit Gunvolt, then fly through the enemies.
+- [ ] **Luxcalibur** (C, 2) EP 20: 10 damage. Lv: +2/+2 EP. Blade appears in front of Gunvolt and slices right.
+- [ ] **Voltaic Chains** (R, 3) EP 30: 14 to ALL. Lv: +3/+4 EP. Chains snap in over each enemy, light up, bolt.
+- [ ] **Grand Strizer** (R, 3, EX Skill) EP All: 1 + EP/10 + Copen's Kudos/100. Lv: EP divisor −1 and Kudos divisor −10 (min 1), then +3 base per level. In-combat preview. Luxcalibur-style animation.
+- [ ] **Crashbolt** (C, 1) EP 10: 4 to the first enemy, then 3, 2… down the line. Lv: +1/+2 EP. Column behind Gunvolt, then on each enemy.
+- [ ] **Dragonsphere** (C, 0): 1 damage, +3 per Lv. Gunvolt's cast animation, then the sphere on the enemy.
+- [ ] **Shadowstriker** (U, 2) EP 40: next card this turn played +1 time (Lv: +1 time, +5 EP). Two muted blue doubles stand at his sides until then.
+- [ ] **Septimal Surge** (U, 2): EP costs halved (rounded up) for 2 turns (+1/Lv).
+- [ ] **Galvanic Patch** (U, 1) EP All: heal EP/10 (+1 per Lv).
+- [ ] **Septimal Burst** (U, 2, Power) EP 40: Oversurge Attacks played +1 time (Lv: +1, +5 EP).
+- [ ] **Infinite Surge** (R, 2, Power): EP costs 0 and Kudos can't be lost for 2 turns (+1/Lv).
+- [ ] **Lock-On Flashfield** (Ancient, 0): Flashfield, +2 Block per Lv only. Upgrading any other Oversurge card (smith, gaining a copy, in combat) also upgrades it (deck one if the other was in the deck, else the ones in combat).
+- [ ] **Septimal Shield** (R, 1): Copen and Gunvolt gain 1 (2) Buffer each (the partner's waits for their Tag-In).
+- [ ] **Handmade Necklace** (U, 2→1): Gunvolt takes 1 less damage from enemies, +1 less per Tagged enemy.
+- [ ] **Beyond the Blue** (U, 1, Song): +1 energy now and at the start of the next 3 (5) turns. Lumen fully visible, her song replaces the music; paused while Copen is Tagged-In, resumes on Gunvolt's return.
+
+### Copen
+- [ ] **Darkness Trigger** (Ancient, 0, EX Skill): 2 Strength + 1 (2) per 100 Kudos. End of turn: random curse with Retain in hand. Lola turns into her Darkness Trigger form and sings "Beyond Probability" (Song: paused while Gunvolt is Tagged-In); cut-in uses her in deep purple.
+- [ ] **Anchor Nexus** (C, 1, Power): +1 (2) damage against enemies without Block.
+- [ ] **Photon Detonator** (U, 1→0): this turn, each attack hit makes the enemy lose 2 HP (blue explosion).
+- [ ] **Muse's Kiss** (R, 3, EX Skill): target loses Strength = Kudos/10. Upgrade: Retain.
+- [ ] **Cryo-Flash** (R, 2): Slow on ALL enemies, Exhaust. Upgrade: Innate.
+
+### Image Pulses
+- [ ] **Nori** (U, 1, Copen): start of turn +1 (2) Vigor. **Mytyl** (R, 2, Copen) / **Joule** (R, 2, Gunvolt): end of turn heal 1 (2).
+- [ ] **Zonda** (C, 2): odd turns end: 1 (2) Weak to ALL (female sprite); even turns start: 1 (2) Vigor (male sprite).
+- [ ] **Muse Zonda** (R, 2): incoming damage −20% (30%), Anthem can't roll.
+- [ ] **Asimov** (U, 2→1): Copen in: +20 to every Kudos gain; Gunvolt in: +10 EP per card played. Per copy.
+- [ ] **Asimov, Azure Striker** (R, 2, Gunvolt): Oversurge cards played once more but Exhaust (Flashfield included).
+- [ ] **Nova** (R, 3→2, Gunvolt): attack damage + EP% (100 EP = double). **MOTHER** (R, 3→2, Copen): attack damage + Kudos/10 %.
+- [ ] **Kirin** (U, 2, Gunvolt): at the start of the 5th turn after equipping, her cut-in (always shown), then 92nd Rite - Divine Ruin Arc (50/60 to ALL) is auto-played and Kirin goes to the Discard Pile. **Kirin XX** (R, 2): same after 8 turns, Pale Mist Refined 99/120, Kirin's sprite tinted cold.
+- [ ] **ZedΩ** (R, 2): end of turn heal 3 if under 30% HP; start of turn: −3 Block on enemies with Block, +3 Vigor, +3 Block (all 4 upgraded).
+
+### Rest chats
+- [ ] Gunvolt: "Kirin" (IP: Kirin in deck) and "Kirin XX" (IP: Kirin XX in deck) conversations, after the low-HP ones. Kirin uses `dialogues/kirin.png` (face position guessed).
+
+### Decisions I made (batch 2)
+- ⚠️ todo: Kirin's countdown runs whoever is Tagged-In, and the Rite fires even if Copen is in.
+- ⚠️ todo: Muse's Kiss past Lv.2 and Darkness Trigger past Lv.2 (+1 per 100 Kudos per level) aren't in the sheet.
+- ⚠️ todo: Septimal Surge / Infinite Surge / Shadowstriker / Septimal Burst / Photon Detonator are shared by both characters (they're about EP or "this turn"); Anchor Nexus, Handmade Necklace, Darkness Trigger and Beyond the Blue belong to the character who played them.
+- ⚠️ todo: "Hit 1 additional time" (Septimal Burst) is done as replaying the card (the whole attack again).
+- Zonda's and Asimov's EP for other characters: they always "have" EP, so Nova counts as 100% for them.

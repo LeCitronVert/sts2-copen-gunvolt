@@ -67,6 +67,12 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
     public override CardLocation ModifyCardPlayResultLocation(CardModel card, bool isAutoPlay, ResourceInfo resources,
         CardLocation cardLocation)
     {
+        // IP: Asimov, Azure Striker: Oversurge cards Exhaust
+        if (card.Owner.Creature.GetPower<IpAsimovAzureStrikerPower>() is { } azure && azure.Affects(card))
+        {
+            return cardLocation with { pileType = PileType.Exhaust };
+        }
+
         if (card is not (GvcCard gvcCard and IReturnsToHandUnlessOverheated)) return cardLocation;
         if (cardLocation.pileType != PileType.Discard) return cardLocation;
         if (EpKudos.IsOverheated(card.Owner) || EpKudos.WillOverheat(card.Owner, gvcCard.EpCost)) return cardLocation;

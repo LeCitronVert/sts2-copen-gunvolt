@@ -60,8 +60,28 @@ public static class DuoTagIn
         await Cmd.CustomScaledWait(0.05f, 0.15f);
     }
 
+    /// <summary>
+    /// Gives a buff to the Tagged-out partner (Septimal Shield): the duo swaps silently, the buff is applied, and they
+    /// swap back, so the buff waits with the partner like their other buffs. Nothing happens if the partner is KO'd.
+    /// </summary>
+    public static async Task ApplyToPartner<T>(PlayerChoiceContext choiceContext, Player player, decimal amount,
+        CardModel? cardSource) where T : PowerModel
+    {
+        if (!DuoSave.IsDuo(player) || IsKnockedOut(player, DuoSave.Active(player).Other())) return;
+        Swap(player, silent: true);
+        try
+        {
+            await PowerCmd.Apply<T>(choiceContext, player.Creature, amount, player.Creature, cardSource);
+        }
+        finally
+        {
+            Swap(player, silent: true);
+        }
+    }
+
     /// <summary>The swap itself. Synchronous on purpose: nothing can run in the middle of it.</summary>
-    private static void Swap(Player player)
+    /// <param name="silent">A back-and-forth swap (<see cref="ApplyToPartner{T}"/>): no Kudos hand-over, no visuals.</param>
+    private static void Swap(Player player, bool silent = false)
     {
         DuoSave.EnsureInitialized(player);
         var creature = player.Creature;
@@ -97,6 +117,8 @@ public static class DuoTagIn
             state.Swapping = false;
         }
 
+        if (silent) return;
+
         // Sprinting Through Darkness: Gunvolt hands his Kudos to Copen
         if (DuoSave.Active(player) == DuoMember.Copen && creature.HasPower<SprintingThroughDarknessPower>())
         {
@@ -120,7 +142,7 @@ public static class DuoTagIn
         var outcome = DeathOutcome.None;
 
         var chance = AnthemChancePerTalk * DuoSave.TalkCount(player, active);
-        if (chance > 0m && !player.Creature.HasPower<AnthemPower>()
+        if (chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
             && (decimal)player.RunState.Rng.Niche.NextFloat() < chance)
         {
             outcome = DeathOutcome.Anthem;

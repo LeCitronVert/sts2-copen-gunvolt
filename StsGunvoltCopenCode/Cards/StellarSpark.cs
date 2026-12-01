@@ -57,7 +57,6 @@ public class StellarSpark() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, T
 
     protected override void OnUpgrade()
     {
-        // Lv.2 per the sheet: 13 base, +4 per ApeX. //todo : upgrade not specified past the first (+1/+1 per level)
         DynamicVars.CalculationBase.UpgradeValueBy(1M);
         DynamicVars.ExtraDamage.UpgradeValueBy(1M);
     }

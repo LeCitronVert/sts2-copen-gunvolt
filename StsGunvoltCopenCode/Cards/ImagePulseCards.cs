@@ -29,8 +29,18 @@ public abstract class ImagePulseCard(int cost, CardRarity rarity) : GvcCard(cost
     /// <summary>Applies this IP's power (adds a copy if it's already active) and returns it.</summary>
     protected abstract Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext);
 
+    /// <summary>Whether this IP does something at the end of your turn (<see cref="TriggerPulse"/>).</summary>
+    public virtual bool TriggersAtTurnEnd => true;
+
+    /// <summary>Whether this IP does something at the start of your turn (<see cref="TriggerPulseTurnStart"/>).</summary>
+    public virtual bool TriggersAtTurnStart => false;
+
     /// <summary>This copy's end-of-turn effect.</summary>
-    public abstract Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power);
+    public virtual Task TriggerPulse(PlayerChoiceContext choiceContext, ImagePulsePower power) => Task.CompletedTask;
+
+    /// <summary>This copy's start-of-turn effect.</summary>
+    public virtual Task TriggerPulseTurnStart(PlayerChoiceContext choiceContext, ImagePulsePower power) =>
+        Task.CompletedTask;
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

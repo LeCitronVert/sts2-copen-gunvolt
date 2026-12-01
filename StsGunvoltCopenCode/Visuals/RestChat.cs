@@ -53,6 +53,7 @@ public static class RestChat
         "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.5f, BlueAccent),
         "LOLA" => new Portrait("lola_portrait.png", new Vector2(0.23f, 0.46f), 0.42f, PinkAccent),
         "LOLA_IDOL" => new Portrait("lola_idol_portrait.png", new Vector2(0.5f, 0.3f), 0.5f, PinkAccent),
+        "KIRIN" => new Portrait("kirin_portrait.png", new Vector2(0.6f, 0.3f), 0.5f, PinkAccent),
         _ => new Portrait("copen_portrait.png", new Vector2(0.43f, 0.33f), 0.5f, PinkAccent),
     };
 
@@ -60,6 +61,7 @@ public static class RestChat
     private static string ListenerOf(string key) => key switch
     {
         "GUNVOLT" or "LOLA" or "LOLA_IDOL" => "COPEN",
+        "KIRIN" => "GUNVOLT",
         _ => "GUNVOLT", // Copen, Lumen
     };
 

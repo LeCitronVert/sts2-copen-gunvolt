@@ -35,6 +35,8 @@ public static class RestConversations
         [
             new("both_low_hp", p => IsLow(p, DuoMember.Copen) && IsLow(p, DuoMember.Gunvolt)),
             new("gunvolt_low_hp", p => IsLow(p, DuoMember.Gunvolt)),
+            new("kirin_xx", p => p.Deck.Cards.Any(c => c is IpKirinXx)),
+            new("kirin", p => p.Deck.Cards.Any(c => c is IpKirin)),
             new("lola_idol", null),
         ],
     };

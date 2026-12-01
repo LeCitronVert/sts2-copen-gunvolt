@@ -137,6 +137,7 @@ public static class DuoVisuals
         private readonly Sprite2D _lola;
         private readonly AnimatedSprite2D _lolaIdol;
         private readonly Sprite2D _lumen;
+        private readonly AnimatedSprite2D _lolaDarkness;
 
         private DuoMember _shown;
 
@@ -247,6 +248,19 @@ public static class DuoVisuals
             hud.AddChild(_lolaIdol);
             _lolaIdol.Play("idle");
 
+            // Darkness Trigger: Lola's dark form, in place of her other ones
+            _lolaDarkness = new AnimatedSprite2D
+            {
+                SpriteFrames = MakeStripFrames(Image("sprites", "lola_darkness_idle.png"), 65, 76, 6, 8f),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FlipH = true,
+                Scale = new Vector2(2.2f, 2.2f),
+                Position = new Vector2(bounds.Position.X - 60f, top + 60f),
+                Visible = false,
+            };
+            hud.AddChild(_lolaDarkness);
+            _lolaDarkness.Play("idle");
+
             _lumen = new Sprite2D
             {
                 Texture = GvcUi.LoadTexture(Image("portraits", "lumen_portrait.png")),
@@ -321,10 +335,16 @@ public static class DuoVisuals
 
             // Companions: Lola only with Copen, Lumen only with Gunvolt
             var anthem = _creature.HasPower<AnthemPower>();
-            _lolaIdol.Visible = anthem && active == DuoMember.Copen;
-            _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible;
+            var darkness = _creature.HasPower<DarknessTriggerPower>();
+            _lolaDarkness.Visible = darkness && active == DuoMember.Copen;
+            _lolaIdol.Visible = anthem && active == DuoMember.Copen && !darkness;
+            _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible && !darkness;
             _lumen.Visible = active == DuoMember.Gunvolt;
-            _lumen.Modulate = new Color(1f, 1f, 1f, anthem ? 1f : 0.6f);
+            // Lumen fully appears while she sings (Anthem, Songs)
+            var singing = _creature.HasPower<BeyondTheBluePower>();
+            _lumen.Modulate = new Color(1f, 1f, 1f, anthem || singing ? 1f : 0.6f);
+
+            SongMusic.Sync(_creature, state.PartnerBuffs.Any(SongMusic.IsSong));
         }
 
         private IHoverTip EpTip()

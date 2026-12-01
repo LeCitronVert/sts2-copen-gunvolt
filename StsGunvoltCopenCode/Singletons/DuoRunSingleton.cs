@@ -46,6 +46,7 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
             DuoTagIn.AfterCombat(player);
         }
         AnthemMusic.Stop();
+        SongMusic.Stop();
         return Task.CompletedTask;
     }
 

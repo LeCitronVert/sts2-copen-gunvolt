@@ -27,7 +27,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <item><see cref="ApexRequirement"/> ("ApeX X:", from the "Apex" dynamic var): unplayable with fewer Kudos.</item>
 /// <item><see cref="IsOversurge"/>: upgradable any number of times (named "Name Lv.X"), one copy per deck (another copy
 /// upgrades this one instead), Gunvolt's skill cut-in when played, and consumes every Tag.</item>
-/// <item><see cref="IsExSkill"/>: same upgrade and one-copy rules, Exhausts, consumes every Kudos after its effect, and
+/// <item><see cref="IsExSkill"/>: Exhausts, consumes every Kudos after its effect, and
 /// plays Copen's cut-in when played with Kudos.</item>
 /// </list>
 /// ApeX cards play Copen's cut-in only at max Kudos or when the hit looks lethal.
@@ -57,11 +57,11 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
 
     public virtual bool IsOversurge => false;
 
-    /// <summary>EX Skill: upgradable any number of times, one copy per deck, Exhausts, consumes all Kudos.</summary>
+    /// <summary>EX Skill: Exhausts, consumes all Kudos. Upgrades once, like a normal card.</summary>
     public virtual bool IsExSkill => false;
 
-    /// <summary>Oversurge and EX Skill cards: any number of upgrades, one copy per deck.</summary>
-    public bool IsSingleCopy => IsOversurge || IsExSkill;
+    /// <summary>Oversurge cards: any number of upgrades, one copy per deck.</summary>
+    public bool IsSingleCopy => IsOversurge;
 
     /// <summary>False for cards whose upgrade the sheet doesn't give: they can't be upgraded.</summary>
     protected virtual bool HasUpgrade => true;
@@ -107,10 +107,25 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     /// <summary>Plays the cut-in whatever the cut-in setting (test cards).</summary>
     public virtual bool ForceCutin => false;
 
+    /// <summary>The duo's cut-in shows this art instead of Copen's or Gunvolt's (images/cutins/(Art).png).</summary>
+    protected virtual (string Art, Godot.Vector2 Face, Godot.Color Color)? CutinArt => null;
+
     /// <summary>The cut-in's skill name, from cards.json "(ID).skillName" (defaults to the card's name).</summary>
     protected virtual string? CutinSkillName => null;
 
     public int EpCost => DynamicVars.TryGetValue(EpVar, out var ep) ? ep.IntValue : 0;
+
+    /// <summary>"EP All:": spends every EP (<see cref="EpKudos.PayAllEp"/>); the effect reads <see cref="EpSpent"/>.</summary>
+    public virtual bool SpendsAllEp => false;
+
+    /// <summary>Whether the card uses EP at all ("EP X:" or "EP All:").</summary>
+    public bool UsesEp => SpendsAllEp || CanonicalVars.Any(v => v.Name == EpVar);
+
+    /// <summary>The EP the current play works with ("EP All:" cards).</summary>
+    protected int EpSpent { get; private set; }
+
+    /// <summary>The EP an "EP All:" card would work with if played now (previews).</summary>
+    protected int EpPreview => !DuoSave.IsDuo(Owner) ? EpKudos.MaxEp : EpKudos.Get(Owner).Ep;
 
     public int ApexRequirement => DynamicVars.TryGetValue(ApexVar, out var apex) ? apex.IntValue : 0;
 
@@ -129,7 +144,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
                 keywords.Add(CardKeyword.Exhaust);
             }
             if (TagsIn != null) keywords.Add(GvcKeywords.TagIn);
-            if (CanonicalVars.Any(v => v.Name == EpVar)) keywords.Add(GvcKeywords.Ep);
+            if (UsesEp) keywords.Add(GvcKeywords.Ep);
             if (CanonicalVars.Any(v => v.Name == ApexVar)) keywords.Add(GvcKeywords.Apex);
             return keywords;
         }
@@ -143,7 +158,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         get
         {
             var tips = CardHoverTips.ToList();
-            if (CanonicalVars.Any(v => v.Name == EpVar)) tips.Add(HoverTipFactory.FromPower<OverheatPower>());
+            if (UsesEp) tips.Add(HoverTipFactory.FromPower<OverheatPower>());
             return tips;
         }
     }
@@ -161,7 +176,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         {
             if (CombatState == null) return true;
             if (TagsIn is { } member && !DuoTagIn.CanTagIn(Owner, member)) return false;
-            if (EpCost > 0 && EpKudos.IsOverheated(Owner)) return false;
+            if ((EpCost > 0 || SpendsAllEp) && EpKudos.IsOverheated(Owner)) return false;
             if (ApexRequirement > 0 && EpKudos.KudosAfterTagIn(Owner, TagsIn) < ApexRequirement) return false;
             return true;
         }
@@ -171,23 +186,38 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     {
         if (TagsIn is { } member) await DuoTagIn.TagIn(choiceContext, Owner, member);
 
-        var overheatTurns = EpKudos.PayEp(Owner, EpCost);
-
-        if (CutinMember is { } cutin && (ForceCutin || ShouldPlayCutin(play)))
+        // Replays (Shadowstriker, Septimal Burst, Azure Striker...) don't pay EP or show the cut-in again
+        var first = play.PlayIndex == 0;
+        var overheatTurns = 0;
+        if (first)
         {
-            await CutinOverlay.PlaySkill(this, cutin, CutinSkillName ?? TitleLocString.GetFormattedText(), ForceCutin);
+            if (SpendsAllEp) (EpSpent, overheatTurns) = EpKudos.PayAllEp(Owner);
+            else overheatTurns = EpKudos.PayEp(Owner, EpCost);
+
+            if (CutinMember is { } cutin && (ForceCutin || ShouldPlayCutin(play)))
+            {
+                var skillName = CutinSkillName ?? TitleLocString.GetFormattedText();
+                if (CutinArt is { } art && DuoSave.IsDuo(Owner))
+                {
+                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin);
+                }
+                else
+                {
+                    await CutinOverlay.PlaySkill(this, cutin, skillName, ForceCutin);
+                }
+            }
         }
 
         await OnPlayEffect(choiceContext, play);
 
-        if (IsExSkill) EpKudos.SpendAllKudos(Owner);
+        if (IsExSkill && play.PlayIndex == play.PlayCount - 1) EpKudos.SpendAllKudos(Owner);
 
         await EpKudos.EnterOverheat(choiceContext, Owner, overheatTurns);
     }
 
     protected abstract Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play);
 
-    // ── Oversurge / EX Skill: one copy per deck ──────────────────────────────
+    // ── Oversurge: one copy per deck ──────────────────────────────
 
     public override bool ShouldAddToDeck(CardModel card)
     {

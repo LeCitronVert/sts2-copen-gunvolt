@@ -109,8 +109,37 @@ public static class EpKudos
     public static bool IsOverheated(Player player) => player.Creature.HasPower<OverheatPower>();
 
     /// <summary>Whether playing an "EP <paramref name="cost"/>:" card now would Overheat afterwards.</summary>
-    public static bool WillOverheat(Player player, int cost) =>
-        !DuoSave.IsDuo(player) || Get(player).Ep < cost;
+    public static bool WillOverheat(Player player, int cost)
+    {
+        cost = EffectiveEpCost(player, cost);
+        return cost > 0 && (!DuoSave.IsDuo(player) || Get(player).Ep < cost);
+    }
+
+    /// <summary>An EP cost after Infinite Surge (0) and Septimal Surge (halved, rounded up).</summary>
+    public static int EffectiveEpCost(Player player, int cost)
+    {
+        if (cost <= 0 || player.Creature.HasPower<InfiniteSurgePower>()) return 0;
+        if (player.Creature.HasPower<SeptimalSurgePower>()) return (cost + 1) / 2;
+        return cost;
+    }
+
+    /// <summary>
+    /// "EP All:" cards. Returns the EP the card works with (all current EP; <see cref="MaxEp"/> for other characters)
+    /// and the Overheat turns to apply after it. What's actually spent goes through <see cref="EffectiveEpCost"/>.
+    /// </summary>
+    public static (int Value, int OverheatTurns) PayAllEp(Player player)
+    {
+        if (!DuoSave.IsDuo(player))
+        {
+            var cost = EffectiveEpCost(player, MaxEp);
+            return (MaxEp, cost <= 0 ? 0 : Math.Max(1, (cost + EpPerTurn - 1) / EpPerTurn));
+        }
+        var state = Get(player);
+        var value = state.Ep;
+        state.Ep = Math.Max(0, state.Ep - EffectiveEpCost(player, value));
+        NotifyChanged(player);
+        return (value, 0);
+    }
 
     /// <summary>
     /// Pays an EP cost. Returns how many Overheat turns to apply after the card (0 = none, see
@@ -118,6 +147,7 @@ public static class EpKudos
     /// </summary>
     public static int PayEp(Player player, int cost)
     {
+        cost = EffectiveEpCost(player, cost);
         if (cost <= 0) return 0;
         if (!DuoSave.IsDuo(player))
         {
@@ -177,6 +207,12 @@ public static class EpKudos
     {
         if (amount <= 0) return;
         var state = Get(player);
+        // IP: Asimov, while Copen is Tagged-In (always for other characters)
+        if (player.Creature.GetPower<IpAsimovPower>() is { } asimov
+            && (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen))
+        {
+            amount += IpAsimovPower.KudosBonus * asimov.Amount;
+        }
         if (GunvoltGathers(player))
         {
             state.GunvoltKudos = Math.Min(state.MaxKudos, state.GunvoltKudos + amount);
@@ -195,6 +231,8 @@ public static class EpKudos
     /// <summary>An unblocked attack hit: the 3rd one loses all Kudos (Gunvolt's own while he gathers them).</summary>
     public static void TakeKudosHit(Player player)
     {
+        // Infinite Surge protects Copen's Kudos
+        if (player.Creature.HasPower<InfiniteSurgePower>()) return;
         var state = Get(player);
         if (GunvoltGathers(player))
         {

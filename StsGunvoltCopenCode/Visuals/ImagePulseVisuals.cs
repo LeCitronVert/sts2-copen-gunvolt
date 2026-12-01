@@ -40,6 +40,7 @@ public static class ImagePulseVisuals
         ImagePulsePower.Triggering += OnTriggering;
         ImagePulsePower.Triggered += Hide;
         ImagePulsePower.Hit += OnHit;
+        ImagePulsePower.Summoned += OnSummoned;
         ImagePulsePower.Shattering += OnShattering;
         ImagePulsePower.Dismissed += (power, _) =>
         {
@@ -63,6 +64,28 @@ public static class ImagePulseVisuals
             MainFile.Logger.Error($"Image Pulse visuals failed: {e}");
         }
     }
+
+    /// <summary>Just summoned: it appears for a moment (IPs without a turn effect would otherwise never show).</summary>
+    private static void OnSummoned(ImagePulsePower power)
+    {
+        try
+        {
+            if (Show(power, out var token) is not { } holder) return;
+            var linger = holder.CreateTween();
+            linger.TweenInterval(SummonLinger);
+            linger.TweenCallback(Callable.From(() =>
+            {
+                if (ShowToken.GetValueOrDefault(power) == token) Hide(power);
+            }));
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Image Pulse visuals failed: {e}");
+        }
+    }
+
+    /// <summary>How long an IP stays after being summoned.</summary>
+    private const double SummonLinger = 1.1;
 
     /// <summary>Unblocked hit: it appears (if it wasn't there), shakes in its HP colour, then leaves.</summary>
     private static void OnHit(ImagePulsePower power)
@@ -222,7 +245,7 @@ public static class ImagePulseVisuals
             frames.AddFrame("idle", new AtlasTexture { Atlas = atlas, Region = new Rect2(0, i * height, width, height) });
         }
 
-        var holder = new Node2D { Name = "GvcImagePulse" };
+        var holder = new Node2D { Name = "GvcImagePulse", Modulate = power.SpriteTint };
         var sprite = new AnimatedSprite2D
         {
             Name = "Sprite",
