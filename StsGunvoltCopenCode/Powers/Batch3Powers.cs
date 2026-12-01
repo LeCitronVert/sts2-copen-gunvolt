@@ -280,6 +280,8 @@ public class FatefulReincarnationPower : StsGunvoltCopenPower
             EpKudos.Get(player).ForcedKo = false;
         }
 
+        // No HUD from here on: not even the Vanishing World card being played
+        SkillFx.HideCombatUi();
         var vanishingWorld = combatState.CreateCard<VanishingWorld>(player);
         await CardCmd.AutoPlay(choiceContext, vanishingWorld, null);
     }

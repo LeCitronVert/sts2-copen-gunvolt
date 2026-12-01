@@ -114,6 +114,9 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     /// <summary>The duo's cut-in shows this art instead of Copen's or Gunvolt's (images/cutins/(Art).png).</summary>
     protected virtual (string Art, Godot.Vector2 Face, Godot.Color Color)? CutinArt => null;
 
+    /// <summary>Seconds the cut-in's final frame stays on before fading out (art cut-ins).</summary>
+    protected virtual float CutinFinalHold => 0f;
+
     /// <summary>The cut-in's skill name, from cards.json "(ID).skillName" (defaults to the card's name).</summary>
     protected virtual string? CutinSkillName => null;
 
@@ -195,7 +198,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
         var overheatTurns = 0;
         if (first)
         {
-            BeforeCutin();
+            await BeforeCutin();
             if (SpendsAllEp) (EpSpent, overheatTurns) = EpKudos.PayAllEp(Owner);
             else overheatTurns = EpKudos.PayEp(Owner, EpCost);
 
@@ -204,7 +207,8 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
                 var skillName = CutinSkillName ?? TitleLocString.GetFormattedText();
                 if (CutinArt is { } art && DuoSave.IsDuo(Owner))
                 {
-                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, CutinOverlay.ChantFor(this));
+                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, CutinOverlay.ChantFor(this),
+                        CutinFinalHold);
                 }
                 else
                 {
@@ -223,9 +227,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     protected abstract Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play);
 
     /// <summary>Right before the cut-in (whether it shows or not), once per play: songs that start with it.</summary>
-    protected virtual void BeforeCutin()
-    {
-    }
+    protected virtual Task BeforeCutin() => Task.CompletedTask;
 
     // ── Oversurge: one copy per deck ──────────────────────────────
 

@@ -7,8 +7,8 @@
 - Lumen and her wings, one frame each (sprites/Lumen_GV3_sprite_sheet.png) -> images/sprites/lumen.png, lumen_wings.png
 - from sprites/berserk_and_dragon_gv.png (a packed atlas, pieces cut out by connected component): berserk Gunvolt
   -> images/sprites/gunvolt_berserk.png, the blue electric burst -> images/fx/electric_burst.png (horizontal strip, 5
-  cells of 440x440), and the Primal Dragon -> images/sprites/primal_dragon.png, assembled from its body and head
-  pieces with Lumen's wings spread behind (the atlas has no whole frame; it's only shown as a silhouette)
+  cells of 440x440)
+- the Primal Dragon (sprites/dragon_gv.png) facing right, Lumen's wings spread behind -> images/sprites/primal_dragon.png
 - Primal Dragon Gunvolt's cut-in art -> images/cutins/primal_dragon_gv.png
 
 Needs numpy and scipy (pip install numpy scipy).
@@ -81,8 +81,6 @@ LUMEN_WINGS = [(244, 10, 333, 99), (443, 2, 532, 91), (810, 2, 894, 91)]
 
 # berserk_and_dragon_gv.png: components (exact bounding boxes of connected pieces)
 BERSERK = (1204, 1053, 1235, 1102)
-DRAGON_BODY = (316, 843, 469, 1071)
-DRAGON_HEAD = (376, 768, 478, 842)
 BURST = [(238, 1173, 426, 1361), (12, 858, 302, 1147), (19, 487, 356, 824), (504, 16, 895, 406), (25, 20, 455, 449)]
 
 
@@ -121,42 +119,29 @@ def components(path):
     return cut
 
 
-def jagged(piece, side, depth, period=14):
-    """Cuts a piece's straight clipped edge (it was cut off in the atlas) into spikes."""
+
+
+def primal_dragon(dragon, wing):
+    """sprites/dragon_gv.png flipped to face right (the enemies), Lumen's wings split and spread behind his shoulders."""
     import numpy as np
 
-    a = np.array(piece)
-    h, w = a.shape[:2]
-    for y in range(h):
-        d = int(depth * (0.5 + 0.5 * abs(((y / period) % 2) - 1)))
-        if side == "right":
-            a[y, w - d:] = 0
-        else:
-            a[y, :d] = 0
-    return Image.fromarray(a)
+    from PIL import ImageOps
 
-
-def primal_dragon(body, head, wing):
-    """The dragon facing right: body, head up on its right shoulder, Lumen's wings split and spread behind."""
-    import numpy as np
-
-    body = jagged(jagged(body, "right", 22), "left", 8)
-    head = jagged(head, "left", 10, period=10)
+    dragon = ImageOps.mirror(dragon)
     a = np.array(wing)
     a[:, :, 3] = np.where(a[:, :, 3] > 60, 255, 0)  # solid, for the silhouette
     wing = Image.fromarray(a)
     wing = wing.resize((wing.width * 3, wing.height * 3), Image.NEAREST)
     half = wing.width // 2
-    left = wing.crop((0, 0, half, wing.height)).rotate(22, expand=True, resample=Image.NEAREST)
-    right = wing.crop((half, 0, wing.width, wing.height)).rotate(-22, expand=True, resample=Image.NEAREST)
+    left = wing.crop((0, 0, half, wing.height)).rotate(20, expand=True, resample=Image.NEAREST)
+    right = wing.crop((half, 0, wing.width, wing.height)).rotate(-20, expand=True, resample=Image.NEAREST)
 
     canvas = Image.new("RGBA", (900, 700))
-    bx, by = (900 - body.width) // 2, 700 - body.height
-    cx = bx + body.width // 2
-    canvas.alpha_composite(left, (cx - 15 - left.width, by - 160))
-    canvas.alpha_composite(right, (cx + 15, by - 160))
-    canvas.alpha_composite(body, (bx, by))
-    canvas.alpha_composite(head, (bx + 85, by - 55))
+    ox, oy = 200, 350
+    shoulders, base = 300, 90  # in the flipped dragon
+    canvas.alpha_composite(left, (ox + shoulders - 10 - left.width, oy + base - left.height + 40))
+    canvas.alpha_composite(right, (ox + shoulders + 10, oy + base - right.height + 40))
+    canvas.alpha_composite(dragon, (ox, oy))
     return canvas.crop(canvas.getbbox())
 
 
@@ -170,7 +155,8 @@ def import_sprites():
 
     cut = components(os.path.join(SRC, "sprites", "berserk_and_dragon_gv.png"))
     cut(BERSERK).save(out("sprites", "gunvolt_berserk.png"))
-    primal_dragon(cut(DRAGON_BODY), cut(DRAGON_HEAD), lumen.crop(LUMEN_WING)).save(out("sprites", "primal_dragon.png"))
+    dragon = Image.open(os.path.join(SRC, "sprites", "dragon_gv.png")).convert("RGBA")
+    primal_dragon(dragon, lumen.crop(LUMEN_WING)).save(out("sprites", "primal_dragon.png"))
     strip([cut(b) for b in BURST], (440, 440), vertical=False, anchor="center").save(out("fx", "electric_burst.png"))
     shutil.copyfile(os.path.join(SRC, "skills_cut_in", "primal_dragon_gv.png"), out("cutins", "primal_dragon_gv.png"))
 

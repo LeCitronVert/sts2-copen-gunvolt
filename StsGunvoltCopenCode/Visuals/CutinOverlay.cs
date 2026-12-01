@@ -134,15 +134,19 @@ public static class CutinOverlay
     /// A cut-in with its own art (images/cutins/(art).png): Kirin's Rites, Lola's Darkness Trigger.
     /// <paramref name="face"/>: where the face is, as a fraction of the art. <paramref name="always"/> ignores the
     /// cut-in setting (Kirin's cut-ins are always played). <paramref name="chant"/>: its lines (<see cref="ChantFor"/>).
+    /// <paramref name="finalHold"/>: seconds the final frame (full art + name) stays on before fading out.
     /// </summary>
     public static async Task PlayArt(string art, Vector2 face, Color color, string title, bool always,
-        IReadOnlyList<string>? chant = null)
+        IReadOnlyList<string>? chant = null, float finalHold = 0f)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;
         if (!always && !ShouldShow("art_" + art, roomType)) return;
         if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
-        Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color), chant);
-        await WaitUntilPlayed(HasChant(chant));
+        var hasChant = HasChant(chant);
+        // The tween runs sped up in Fast mode: the extra hold too
+        var holdTween = finalHold * SpeedScale(hasChant);
+        Show(MakeTextureArt(texture), texture.GetSize(), face, title, Palette.From(color), chant, holdTween);
+        await Cmd.CustomScaledWait(DurationFast(hasChant) + finalHold, Duration(hasChant) + finalHold);
     }
 
     public static async Task PlayAnthem(DuoMember revived)
@@ -209,8 +213,9 @@ public static class CutinOverlay
     /// <param name="contentSize">The art's natural size, to cover the window keeping its aspect (zero = the window's).</param>
     /// <param name="facePoint">Where the face is, as a fraction of the art (the close-up centers on it).</param>
     /// <param name="chant">The skill chant's lines, shown during the close-up (none if null).</param>
+    /// <param name="extraHold">Extra time on the final frame, in tween time (before the speed scale).</param>
     private static void Show(Control content, Vector2 contentSize, Vector2 facePoint, string title, Palette palette,
-        IReadOnlyList<string>? chant = null)
+        IReadOnlyList<string>? chant = null, float extraHold = 0f)
     {
         if (Engine.GetMainLoop() is not SceneTree tree)
         {
@@ -368,7 +373,7 @@ public static class CutinOverlay
             .SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
         tween.Parallel().TweenProperty(label, "modulate:a", 1f, 0.1f).SetDelay(0.12f);
 
-        tween.Chain().TweenInterval(NameHold);
+        tween.Chain().TweenInterval(NameHold + extraHold);
         tween.Chain().TweenProperty(root, "modulate:a", 0f, FadeOut);
         tween.Chain().TweenCallback(Callable.From(layer.QueueFree));
     }

@@ -518,8 +518,14 @@ public class FatefulReincarnation() : GvcCard(0, CardType.Power, CardRarity.Rare
     protected override string? CutinSkillName =>
         new MegaCrit.Sts2.Core.Localization.LocString("powers", "STSGUNVOLTCOPEN-ANTHEM_POWER.title").GetFormattedText();
 
-    /// <summary>Her song starts just before the cut-in.</summary>
-    protected override void BeforeCutin() => SongMusic.PlayEarly("fateful_reincarnation");
+    protected override float CutinFinalHold => 1f;
+
+    /// <summary>Her song starts, then the cut-in a moment later.</summary>
+    protected override async Task BeforeCutin()
+    {
+        SongMusic.PlayEarly("fateful_reincarnation");
+        await Cmd.Wait(1.2f);
+    }
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Song];
 

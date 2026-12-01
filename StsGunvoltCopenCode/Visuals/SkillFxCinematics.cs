@@ -5,6 +5,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
@@ -195,47 +197,176 @@ public static partial class SkillFx
         await Cmd.Wait(0.3f);
     }
 
-    /// <summary>The state of a Vanishing World being played, to put everything back if anyone survives.</summary>
+    /// <summary>
+    /// The "white world": the combat drawn as a black silhouette on white. A key colour (magenta) is laid behind the
+    /// creatures (back VFX layer), and a full-screen pass in front of the room turns that key white and everything else
+    /// black: every creature, the dragon and the game's explosions, however they're drawn.
+    /// </summary>
+    private const string SilhouetteShader = """
+        shader_type canvas_item;
+        uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+        uniform vec3 key = vec3(1.0, 0.0, 1.0);
+        void fragment() {
+            vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+            COLOR = distance(c, key) < 0.12 ? vec4(1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+        }
+        """;
+
+    private static readonly Color SilhouetteKey = new(1f, 0f, 1f);
+
+    /// <summary>A full-screen white veil above everything (to hide switches), returned so it can be faded out.</summary>
+    private static async Task<ColorRect?> VeilIn(float duration, Color color)
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree) return null;
+        var layer = new CanvasLayer { Layer = 85 };
+        var veil = GvcUi.Rect(color, Vector2.Zero, tree.Root.GetVisibleRect().Size);
+        veil.MouseFilter = Control.MouseFilterEnum.Ignore;
+        veil.Modulate = new Color(1, 1, 1, 0);
+        layer.AddChild(veil);
+        tree.Root.AddChild(layer);
+        veil.CreateTween().TweenProperty(veil, "modulate:a", 1f, duration);
+        await Cmd.Wait(duration, ignoreCombatEnd: true);
+        return veil;
+    }
+
+    private static void VeilOut(ColorRect? veil, float duration)
+    {
+        if (veil == null || !GodotObject.IsInstanceValid(veil)) return;
+        var tween = veil.CreateTween();
+        tween.TweenProperty(veil, "modulate:a", 0f, duration);
+        tween.TweenCallback(Callable.From(() => veil.GetParent()?.QueueFree()));
+    }
+
+    // ── Hiding the HUD during Vanishing World ───────────────────────────────
+
+    /// <summary>Whether the HUD is hidden (Vanishing World): turn banners aren't shown either.</summary>
+    public static bool HidingUi { get; private set; }
+
+    private static readonly List<(CanvasItem Node, bool Visible)> HiddenUi = new();
+    private static readonly List<NCreature> HiddenCreatureUi = new();
+
+    /// <summary>
+    /// Hides every part of the HUD: the combat UI (hand, piles, energy, the card being played), the run's top bar and
+    /// relics, turn banners, and the creatures' health bars and intents. From before Vanishing World is played (so it
+    /// never shows) until <see cref="ShowCombatUi"/>, or for good if the run ends.
+    /// </summary>
+    public static void HideCombatUi()
+    {
+        if (HidingUi) return;
+        HidingUi = true;
+        HiddenUi.Clear();
+        HiddenCreatureUi.Clear();
+        void Hide(CanvasItem? node)
+        {
+            if (node == null || !GodotObject.IsInstanceValid(node)) return;
+            HiddenUi.Add((node, node.Visible));
+            node.Visible = false;
+        }
+        if (NCombatRoom.Instance is { } room)
+        {
+            Hide(room.Ui);
+            foreach (var child in room.GetChildren())
+            {
+                if (child is NPlayerTurnBanner or NEnemyTurnBanner) ((Node)child).QueueFree();
+            }
+        }
+        Hide(NRun.Instance?.GlobalUi);
+        foreach (var node in NCombatRoom.Instance is { } combatRoom
+                     ? combatRoom.FindChildren("*", "", true, false).OfType<NCreature>()
+                     : [])
+        {
+            // Intents (their own container, untouched by the game's UI fade)
+            Hide(node.GetNodeOrNull<CanvasItem>("%Intents"));
+            // Health bars, block... (by name: not every game version has them)
+            if (!node.HasMethod("AnimDisableUi")) continue;
+            node.Call("AnimDisableUi");
+            HiddenCreatureUi.Add(node);
+        }
+    }
+
+    /// <summary>Someone survived Vanishing World: the HUD comes back.</summary>
+    public static void ShowCombatUi()
+    {
+        if (!HidingUi) return;
+        HidingUi = false;
+        foreach (var (node, visible) in HiddenUi)
+        {
+            if (GodotObject.IsInstanceValid(node)) node.Visible = visible;
+        }
+        foreach (var node in HiddenCreatureUi)
+        {
+            if (GodotObject.IsInstanceValid(node) && node.Entity.IsAlive && node.HasMethod("AnimEnableUi"))
+            {
+                node.Call("AnimEnableUi");
+            }
+        }
+        HiddenUi.Clear();
+        HiddenCreatureUi.Clear();
+    }
+
+    [HarmonyPatch(typeof(NEnemyTurnBanner), nameof(NEnemyTurnBanner.Create))]
+    public static class NoEnemyTurnBannerPatch
+    {
+        public static bool Prefix(ref NEnemyTurnBanner? __result)
+        {
+            if (!HidingUi) return true;
+            __result = null;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(NPlayerTurnBanner), nameof(NPlayerTurnBanner.Create))]
+    public static class NoPlayerTurnBannerPatch
+    {
+        public static bool Prefix(ref NPlayerTurnBanner? __result)
+        {
+            if (!HidingUi) return true;
+            __result = null;
+            return false;
+        }
+    }
+
+    /// <summary>What a Vanishing World put on screen or moved, to put back if anyone survives.</summary>
     public sealed class VanishingWorldScene
     {
-        internal ColorRect? White;
+        internal ColorRect? Backdrop;
+        internal ColorRect? Silhouettes;
         internal Sprite2D? Dragon;
-        internal readonly List<(NCreature Node, int ZIndex, Color Modulate)> Creatures = new();
-        internal (NCreatureVisuals Visuals, Vector2 Position)? Moved;
+        internal (NCreatureVisuals Visuals, Vector2 Position, Color Modulate)? Moved;
 
-        /// <summary>The screen slowly comes back to normal (someone survived).</summary>
-        public async Task Restore()
+        internal void Remove()
         {
-            SongMusic.EndForced();
-            if (Dragon != null && GodotObject.IsInstanceValid(Dragon))
+            foreach (var node in new CanvasItem?[] { Backdrop, Silhouettes, Dragon })
             {
-                var dragonOut = Dragon.CreateTween();
-                dragonOut.TweenProperty(Dragon, "modulate:a", 0f, 1.2f);
-                dragonOut.TweenCallback(Callable.From(Dragon.QueueFree));
-            }
-            foreach (var (node, z, modulate) in Creatures)
-            {
-                if (!GodotObject.IsInstanceValid(node)) continue;
-                node.CreateTween().TweenProperty(node.Visuals, "modulate", modulate, 2f);
-                var reset = node.CreateTween();
-                reset.TweenInterval(2f);
-                reset.TweenCallback(Callable.From(() =>
-                {
-                    if (GodotObject.IsInstanceValid(node)) node.ZIndex = z;
-                }));
+                if (node != null && GodotObject.IsInstanceValid(node)) node.QueueFree();
             }
             if (Moved is { } moved && GodotObject.IsInstanceValid(moved.Visuals))
             {
-                moved.Visuals.CreateTween().TweenProperty(moved.Visuals, "position", moved.Position, 1f);
+                moved.Visuals.Position = moved.Position;
+                moved.Visuals.Modulate = moved.Modulate;
             }
-            if (White != null && GodotObject.IsInstanceValid(White))
-            {
-                var whiteOut = White.CreateTween();
-                whiteOut.TweenProperty(White, "modulate:a", 0f, 2f);
-                whiteOut.TweenCallback(Callable.From(White.QueueFree));
-            }
-            await Cmd.Wait(2f, ignoreCombatEnd: true);
         }
+
+        /// <summary>
+        /// Someone survived: white, then back to the fight as it was. (If nobody did, the screen stays white and fades
+        /// to black on the way to the title: <see cref="FadeToTitle"/>.)
+        /// </summary>
+        public async Task Restore()
+        {
+            var veil = await VeilIn(0.5f, Colors.White);
+            Remove();
+            ShowCombatUi();
+            SongMusic.EndForced();
+            GameSounds.Muted = false;
+            VeilOut(veil, 1.4f);
+            await Cmd.Wait(1.4f, ignoreCombatEnd: true);
+        }
+    }
+
+    /// <summary>One of the base game's fire bursts, small.</summary>
+    private static void SmallBurst(Node container, Vector2 at)
+    {
+        if (NFireBurstVfx.Create(at, 0.1f + (float)VisualRng.NextDouble() * 0.15f) is { } burst) container.AddChild(burst);
     }
 
     private static NCreature[] CreatureNodes(Creature performer) =>
@@ -243,58 +374,62 @@ public static partial class SkillFx
             ? []
             : combatState.Creatures.Where(c => c.IsAlive).Select(NodeOf).OfType<NCreature>().ToArray();
 
+    private static readonly Vector2 PrimalDragonFace = new(0.66f, 0.2f);
+    private static readonly Color PrimalDragonColor = new("3fa9ff");
+
     /// <summary>
-    /// Vanishing World, played after Gunvolt's KO (<paramref name="primalDragon"/>): Gunvolt teleports to the middle of
-    /// the screen, turns white and becomes the Primal Dragon, the cut-in plays, the screen turns white with every creature
-    /// (and the dragon) in solid black, and explosions go off on every living creature.
-    /// Another character: they teleport to the middle and attack over and over while the screen turns white; then the
-    /// explosions, and they dissolve.
-    /// Returns what <see cref="VanishingWorldScene.Restore"/> needs if the game goes on.
+    /// Vanishing World, played after Gunvolt's KO (<paramref name="primalDragon"/>):
+    /// <list type="number">
+    /// <item>berserk Gunvolt teleports to the middle of the screen (the duo itself now shows Copen), a short pause;</item>
+    /// <item>the "VANISHING WORLD" cut-in;</item>
+    /// <item>the screen turns white, every creature and Gunvolt in solid black (<see cref="SilhouetteShader"/>);</item>
+    /// <item>he turns into the Primal Dragon (Lumen's wings spread behind him);</item>
+    /// <item>the base game's fire bursts all over every character, players and enemies, and all over the screen, also
+    /// in black.</item>
+    /// </list>
+    /// Another character: they teleport to the middle, the cut-in, the screen turns white while they attack over and over,
+    /// the explosions, then they dissolve.
+    /// The card then kills everyone, still in the white world: <see cref="VanishingWorldScene.Restore"/> if anyone
+    /// survives, else the fade to black and the title. Game sounds are muted from the explosions on (deaths, game over).
     /// </summary>
     public static async Task<VanishingWorldScene> VanishingWorld(Creature performer, bool primalDragon, string title)
     {
         var scene = new VanishingWorldScene();
+        HideCombatUi();
         SongMusic.PlayForced("vanishing_world");
-        if (Container is not Node2D container || NodeOf(performer) is not { } performerNode) return scene;
+        // The combat VFX layer is a Control: any node will do as a parent
+        if (Container is not { } container || NodeOf(performer) is not { } performerNode
+            || NCombatRoom.Instance?.BackCombatVfxContainer is not { } back)
+        {
+            // No combat room to draw in: still the cut-in, and the same pause before everyone dies
+            await CutinOverlay.PlayArt("primal_dragon_gv", PrimalDragonFace, PrimalDragonColor, title, always: true,
+            finalHold: 1f);
+            await Cmd.Wait(2f);
+            GameSounds.Muted = true;
+            return scene;
+        }
         var screen = ScreenSize;
         var middle = new Vector2(screen.X / 2f, screen.Y * 0.58f);
 
+        // 1. Teleport to the middle, then a short pause
         Sprite2D? gunvolt = null;
         if (primalDragon)
         {
-            // Gunvolt, berserk, teleports to the middle (the duo itself now shows Copen)
             gunvolt = new Sprite2D
             {
                 Texture = GvcUi.LoadTexture(GvcUi.Image("sprites", "gunvolt_berserk.png")),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 FlipH = true, // His berserk art faces left: he faces the enemies
-                ZIndex = 70,
                 Visible = false,
             };
             container.AddChild(gunvolt);
-            await TeleportIn(gunvolt, middle, new Vector2(4f, 4f));
-            await Cmd.Wait(0.4f);
-
-            // He turns white, and becomes the Primal Dragon
-            gunvolt.CreateTween().TweenProperty(gunvolt, "modulate", new Color(8f, 8f, 8f), 0.4f);
-            await Cmd.Wait(0.5f);
-            ScreenFlash(Colors.White, 0.5f);
-            // Assembled facing right (tools/import_batch3.py), wings spread
-            gunvolt.Texture = GvcUi.LoadTexture(GvcUi.Image("sprites", "primal_dragon.png"));
-            gunvolt.FlipH = false;
-            gunvolt.Scale = new Vector2(1.2f, 1.2f);
-            gunvolt.GlobalPosition = middle + new Vector2(0f, -140f);
-            var grow = gunvolt.CreateTween();
-            grow.TweenProperty(gunvolt, "scale", new Vector2(1.6f, 1.6f), 0.6f).SetTrans(Tween.TransitionType.Back)
-                .SetEase(Tween.EaseType.Out);
             scene.Dragon = gunvolt;
-            await Cmd.Wait(0.6f);
+            await TeleportIn(gunvolt, middle, new Vector2(4f, 4f));
         }
         else
         {
-            // Another character: they teleport to the middle
             var visuals = performerNode.Visuals;
-            scene.Moved = (visuals, visuals.Position);
+            scene.Moved = (visuals, visuals.Position, visuals.Modulate);
             visuals.Visible = false;
             if (Spawn("crashbolt", new Vector2(middle.X, ScreenHeight / 2f), 24f, loop: true, 1f) is { } column)
             {
@@ -303,51 +438,93 @@ public static partial class SkillFx
             }
             visuals.GlobalPosition = new Vector2(middle.X, visuals.GlobalPosition.Y);
             visuals.Visible = true;
-            await Cmd.Wait(0.4f);
         }
+        await Cmd.Wait(0.8f);
 
-        // The cut-in: the Primal Dragon, VANISHING WORLD
-        await CutinOverlay.PlayArt("primal_dragon_gv", new Vector2(0.66f, 0.2f), new Color("3fa9ff"), title, always: true);
+        // 2. The cut-in, before anything changes
+        await CutinOverlay.PlayArt("primal_dragon_gv", PrimalDragonFace, PrimalDragonColor, title, always: true,
+            finalHold: 1f);
 
-        // The screen turns white; every creature, and the dragon, in solid black
-        var white = GvcUi.Rect(Colors.White, new Vector2(-400f, -400f), screen + new Vector2(800f, 800f));
-        white.MouseFilter = Control.MouseFilterEnum.Ignore;
-        white.ZIndex = 60;
-        white.ZAsRelative = false;
-        white.Modulate = new Color(1, 1, 1, 0);
-        container.AddChild(white);
-        scene.White = white;
-        foreach (var node in CreatureNodes(performer))
+        // 3. The screen turns white: everything in the room in solid black from then on
+        var veil = await VeilIn(0.7f, Colors.White);
+        var huge = new Vector2(8000f, 8000f);
+        scene.Backdrop = GvcUi.Rect(SilhouetteKey, Vector2.Zero, huge);
+        scene.Backdrop.MouseFilter = Control.MouseFilterEnum.Ignore;
+        back.AddChild(scene.Backdrop);
+        scene.Backdrop.GlobalPosition = new Vector2(-3000f, -3000f);
+        scene.Silhouettes = GvcUi.Rect(Colors.White, Vector2.Zero, huge);
+        scene.Silhouettes.MouseFilter = Control.MouseFilterEnum.Ignore;
+        scene.Silhouettes.Material = new ShaderMaterial { Shader = new Shader { Code = SilhouetteShader } };
+        scene.Silhouettes.ZIndex = 50; // In front of the whole room (scene -10, VFX -9)
+        scene.Silhouettes.ZAsRelative = false;
+        container.AddChild(scene.Silhouettes);
+        scene.Silhouettes.GlobalPosition = new Vector2(-3000f, -3000f);
+        VeilOut(veil, 0.6f);
+        await Cmd.Wait(0.6f);
+
+        if (primalDragon && gunvolt != null)
         {
-            scene.Creatures.Add((node, node.ZIndex, node.Visuals.Modulate));
-            node.ZIndex = 65;
-            node.CreateTween().TweenProperty(node.Visuals, "modulate", Colors.Black, 1.2f);
+            await Cmd.Wait(0.5f);
+            // 4. He becomes the Primal Dragon
+            ScreenFlash(Colors.White, 0.4f);
+            gunvolt.Texture = GvcUi.LoadTexture(GvcUi.Image("sprites", "primal_dragon.png"));
+            gunvolt.FlipH = false; // Already facing right
+            gunvolt.Scale = new Vector2(0.9f, 0.9f);
+            gunvolt.GlobalPosition = middle + new Vector2(0f, -110f);
+            gunvolt.CreateTween().TweenProperty(gunvolt, "scale", new Vector2(1.3f, 1.3f), 0.7f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            await Cmd.Wait(1.4f);
         }
-        if (gunvolt != null) gunvolt.CreateTween().TweenProperty(gunvolt, "modulate", Colors.Black, 1.2f);
-        white.CreateTween().TweenProperty(white, "modulate:a", 1f, 1.2f);
-
-        if (!primalDragon)
+        else
         {
-            // Attacking over and over while the world goes white
             for (var i = 0; i < 4; i++)
             {
                 await CreatureCmd.TriggerAnim(performer, "Attack", 0f);
                 await Cmd.Wait(0.35f);
             }
         }
-        else
-        {
-            await Cmd.Wait(1.3f);
-        }
 
-        // Explosions on every living creature
-        foreach (var node in CreatureNodes(performer))
+        // 5. The base game's explosions, small and countless, on every character and all over the place (black, like
+        // everything else), everyone flinching in their hurt animation meanwhile
+        GameSounds.Muted = true;
+        var targets = CreatureNodes(performer);
+        const int waves = 12;
+        const float waveTime = 0.2f;
+        for (var wave = 0; wave < waves; wave++)
         {
-            if (!GodotObject.IsInstanceValid(node)) continue;
-            ElectricBurst(node.VfxSpawnPosition, 1.1f + (float)VisualRng.NextDouble() * 0.5f);
-            await Cmd.Wait(0.12f);
+            foreach (var node in targets)
+            {
+                if (!GodotObject.IsInstanceValid(node)) continue;
+                if (wave % 2 == 0 && node.Entity.IsAlive)
+                {
+                    _ = TaskHelper.RunSafely(CreatureCmd.TriggerAnim(node.Entity, "Hit", 0f));
+                }
+                var size = node.Visuals.Bounds.Size;
+                for (var i = 0; i < 3; i++)
+                {
+                    var at = node.GetBottomOfHitbox() + new Vector2(((float)VisualRng.NextDouble() - 0.5f) * size.X,
+                        -(float)VisualRng.NextDouble() * size.Y);
+                    SmallBurst(container, at);
+                }
+            }
+            // Everywhere: a jittered grid over the whole screen and a bit past its edges (where the HUD would be too),
+            // so no area is ever left out
+            const int columns = 10, rows = 6;
+            const float margin = 0.08f; // past each edge, as a fraction of the screen
+            var cell = new Vector2(screen.X * (1f + 2f * margin) / columns, screen.Y * (1f + 2f * margin) / rows);
+            var origin = new Vector2(-screen.X * margin, -screen.Y * margin);
+            for (var x = 0; x < columns; x++)
+            {
+                for (var y = 0; y < rows; y++)
+                {
+                    var at = origin + new Vector2((x + (float)VisualRng.NextDouble()) * cell.X,
+                        (y + (float)VisualRng.NextDouble()) * cell.Y);
+                    SmallBurst(container, at);
+                }
+            }
+            await Cmd.Wait(waveTime);
         }
-        await Cmd.Wait(0.6f);
+        await Cmd.Wait(0.4f);
 
         if (!primalDragon) await Dissolve(performerNode);
         return scene;
@@ -433,6 +610,10 @@ public static partial class SkillFx
         }
         finally
         {
+            GameSounds.Muted = false;
+            HidingUi = false;
+            HiddenUi.Clear();
+            HiddenCreatureUi.Clear();
             if (GodotObject.IsInstanceValid(veil))
             {
                 var reveal = veil.CreateTween();
