@@ -368,10 +368,24 @@ public static class DuoVisuals
     }
 
     /// <summary>Shows the tip built by <paramref name="tip"/> (current values) while the mouse is over <paramref name="owner"/>.</summary>
+    /// <remarks>
+    /// Godot fires mouse_exited while a hovered control is leaving the tree: touching the hover tips (the scene tree) from
+    /// inside that teardown can crash the engine natively (suspected rest site hang after an event fight). So nothing
+    /// happens mid-teardown; a tip still up is removed deferred once the control is gone (Remove only uses it as a key).
+    /// </remarks>
     public static void HookHoverTip(Control owner, Func<IHoverTip> tip)
     {
-        owner.MouseEntered += () => NHoverTipSet.CreateAndShow(owner, tip(), HoverTipAlignment.Right);
-        owner.MouseExited += () => NHoverTipSet.Remove(owner);
+        bool Leaving() => !GodotObject.IsInstanceValid(owner) || !owner.IsInsideTree() || owner.IsQueuedForDeletion();
+
+        owner.MouseEntered += () =>
+        {
+            if (!Leaving()) NHoverTipSet.CreateAndShow(owner, tip(), HoverTipAlignment.Right);
+        };
+        owner.MouseExited += () =>
+        {
+            if (!Leaving()) NHoverTipSet.Remove(owner);
+        };
+        owner.TreeExiting += () => Callable.From(() => NHoverTipSet.Remove(owner)).CallDeferred();
     }
 
     private static TextureRect MakeHead(Vector2 position) => new()
