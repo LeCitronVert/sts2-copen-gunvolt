@@ -334,6 +334,34 @@ public static partial class SkillFx
         internal Sprite2D? Dragon;
         internal (NCreatureVisuals Visuals, Vector2 Position, Color Modulate)? Moved;
 
+        private bool _hurtLoopStopped;
+
+        /// <summary>
+        /// Every character plays their hurt animation over and over until they die (or until <see cref="Restore"/>).
+        /// Real-time timer, so it can't spin even in Instant mode.
+        /// </summary>
+        internal void StartHurtLoop(IReadOnlyList<NCreature> nodes)
+        {
+            _ = TaskHelper.RunSafely(HurtLoop(nodes));
+        }
+
+        private async Task HurtLoop(IReadOnlyList<NCreature> nodes)
+        {
+            if (Engine.GetMainLoop() is not SceneTree tree) return;
+            while (!_hurtLoopStopped)
+            {
+                var anyone = false;
+                foreach (var node in nodes)
+                {
+                    if (!GodotObject.IsInstanceValid(node) || !node.Entity.IsAlive) continue;
+                    anyone = true;
+                    _ = TaskHelper.RunSafely(CreatureCmd.TriggerAnim(node.Entity, "Hit", 0f));
+                }
+                if (!anyone) return;
+                await tree.ToSignal(tree.CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout);
+            }
+        }
+
         internal void Remove()
         {
             foreach (var node in new CanvasItem?[] { Backdrop, Silhouettes, Dragon })
@@ -353,6 +381,7 @@ public static partial class SkillFx
         /// </summary>
         public async Task Restore()
         {
+            _hurtLoopStopped = true;
             var veil = await VeilIn(0.5f, Colors.White);
             Remove();
             ShowCombatUi();
@@ -363,10 +392,10 @@ public static partial class SkillFx
         }
     }
 
-    /// <summary>One of the base game's fire bursts, small.</summary>
-    private static void SmallBurst(Node container, Vector2 at)
+    /// <summary>One of the base game's fire bursts, mid-sized.</summary>
+    private static void Burst(Node container, Vector2 at)
     {
-        if (NFireBurstVfx.Create(at, 0.1f + (float)VisualRng.NextDouble() * 0.15f) is { } burst) container.AddChild(burst);
+        if (NFireBurstVfx.Create(at, 0.3f + (float)VisualRng.NextDouble() * 0.25f) is { } burst) container.AddChild(burst);
     }
 
     private static NCreature[] CreatureNodes(Creature performer) =>
@@ -484,47 +513,39 @@ public static partial class SkillFx
             }
         }
 
-        // 5. The base game's explosions, small and countless, on every character and all over the place (black, like
-        // everything else), everyone flinching in their hurt animation meanwhile
+        // 5. The base game's explosions on every character and all over the place, a bit past the screen's edges
+        // (black, like everything else); everyone flinches in their hurt animation until they die
         GameSounds.Muted = true;
         var targets = CreatureNodes(performer);
-        const int waves = 12;
-        const float waveTime = 0.2f;
+        scene.StartHurtLoop(targets);
+        const int waves = 8;
+        const float waveTime = 0.3f;
+        const int columns = 6, rows = 3;
+        const float margin = 0.08f; // past each edge, as a fraction of the screen
+        var cell = new Vector2(screen.X * (1f + 2f * margin) / columns, screen.Y * (1f + 2f * margin) / rows);
+        var origin = new Vector2(-screen.X * margin, -screen.Y * margin);
         for (var wave = 0; wave < waves; wave++)
         {
             foreach (var node in targets)
             {
                 if (!GodotObject.IsInstanceValid(node)) continue;
-                if (wave % 2 == 0 && node.Entity.IsAlive)
-                {
-                    _ = TaskHelper.RunSafely(CreatureCmd.TriggerAnim(node.Entity, "Hit", 0f));
-                }
                 var size = node.Visuals.Bounds.Size;
-                for (var i = 0; i < 3; i++)
-                {
-                    var at = node.GetBottomOfHitbox() + new Vector2(((float)VisualRng.NextDouble() - 0.5f) * size.X,
-                        -(float)VisualRng.NextDouble() * size.Y);
-                    SmallBurst(container, at);
-                }
+                var at = node.GetBottomOfHitbox() + new Vector2(((float)VisualRng.NextDouble() - 0.5f) * size.X,
+                    -(float)VisualRng.NextDouble() * size.Y * 0.7f);
+                Burst(container, at);
             }
-            // Everywhere: a jittered grid over the whole screen and a bit past its edges (where the HUD would be too),
-            // so no area is ever left out
-            const int columns = 10, rows = 6;
-            const float margin = 0.08f; // past each edge, as a fraction of the screen
-            var cell = new Vector2(screen.X * (1f + 2f * margin) / columns, screen.Y * (1f + 2f * margin) / rows);
-            var origin = new Vector2(-screen.X * margin, -screen.Y * margin);
+            // Everywhere: a jittered grid over the whole screen, so no area is ever left out
             for (var x = 0; x < columns; x++)
             {
                 for (var y = 0; y < rows; y++)
                 {
-                    var at = origin + new Vector2((x + (float)VisualRng.NextDouble()) * cell.X,
-                        (y + (float)VisualRng.NextDouble()) * cell.Y);
-                    SmallBurst(container, at);
+                    Burst(container, origin + new Vector2((x + (float)VisualRng.NextDouble()) * cell.X,
+                        (y + (float)VisualRng.NextDouble()) * cell.Y));
                 }
             }
             await Cmd.Wait(waveTime);
         }
-        await Cmd.Wait(0.4f);
+        await Cmd.Wait(0.3f);
 
         if (!primalDragon) await Dissolve(performerNode);
         return scene;

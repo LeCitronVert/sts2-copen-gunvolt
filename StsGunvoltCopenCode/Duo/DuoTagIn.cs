@@ -82,6 +82,17 @@ public static class DuoTagIn
         }
     }
 
+    /// <summary>
+    /// Fateful Reincarnation's end: the Tagged-In character is KO'd on the spot (0 HP, no KO animation, no Anthem) and
+    /// the partner Tags-In.
+    /// </summary>
+    public static void KnockOutActive(Player player)
+    {
+        if (!DuoSave.IsDuo(player) || IsKnockedOut(player, DuoSave.Active(player).Other())) return;
+        player.Creature.SetCurrentHpInternal(0);
+        Swap(player);
+    }
+
     /// <summary>The swap itself. Synchronous on purpose: nothing can run in the middle of it.</summary>
     /// <param name="silent">A back-and-forth swap (<see cref="ApplyToPartner{T}"/>): no Kudos hand-over, no visuals.</param>
     private static void Swap(Player player, bool silent = false)

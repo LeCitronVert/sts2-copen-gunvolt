@@ -6,7 +6,7 @@ StsGunvoltCopen.json::JSON::-1::1796126878::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796134233
+::res://bin/ExportRelease/net9.0/publish/::1796134472
 StsGunvoltCopen.deps.json::JSON::-1::1796133768::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
@@ -364,7 +364,7 @@ gvc_transition.gdshader::Shader::717010834403370947::1796126831::0::1::::<><><>0
 ::res://StsGunvoltCopenCode/::1796100357
 MainFile.cs::CSharpScript::4916967277913671226::1795962404::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Cards/::1796132141
-Batch3Cards.cs::CSharpScript::6660449399877495186::1796133418::0::1::::<><><>0<>0<><>::
+Batch3Cards.cs::CSharpScript::6660449399877495186::1796134410::0::1::::<><><>0<>0<><>::
 BullitDash.cs::CSharpScript::153456903950846370::1795933706::0::1::::<><><>0<>0<><>::
 CerberusStrike.cs::CSharpScript::6251785397975582953::1795931401::0::1::::<><><>0<>0<><>::
 ContinuousSlice.cs::CSharpScript::3008495907671910858::1796095789::0::1::::<><><>0<>0<><>::
@@ -375,7 +375,7 @@ DuoPowerCards.cs::CSharpScript::5635240302059531679::1795962236::0::1::::<><><>0
 Flashfield.cs::CSharpScript::932536845609449246::1796100876::0::1::::<><><>0<>0<><>::
 GunvoltCards.cs::CSharpScript::1940082082403776113::1796102669::0::1::::<><><>0<>0<><>::
 GunvoltStrikes.cs::CSharpScript::3879437266972734464::1796131213::0::1::::<><><>0<>0<><>::
-GvcCard.cs::CSharpScript::2484764086865654091::1796133418::0::1::::<><><>0<>0<><>::
+GvcCard.cs::CSharpScript::2484764086865654091::1796134410::0::1::::<><><>0<>0<><>::
 ImagePulseCards.cs::CSharpScript::1765389498954323647::1796114953::0::1::::<><><>0<>0<><>::
 ImagePulsePile.cs::CSharpScript::6077578116083394442::1796114998::0::1::::<><><>0<>0<><>::
 LevelCards.cs::CSharpScript::3919456133487974847::1795962229::0::1::::<><><>0<>0<><>::
@@ -436,7 +436,7 @@ DuoRunSingleton.cs::CSharpScript::8944297671648834684::1796093294::0::1::::<><><
 AnthemAura.cs::CSharpScript::8982257865417365742::1796132044::0::1::::<><><>0<>0<><>::
 AnthemMusic.cs::CSharpScript::7912701366650090831::1795931524::0::1::::<><><>0<>0<><>::
 CharacterSelectTransition.cs::CSharpScript::3872939691724203026::1796126848::0::1::::<><><>0<>0<><>::
-CutinOverlay.cs::CSharpScript::773220792728783205::1796125736::0::1::::<><><>0<>0<><>::
+CutinOverlay.cs::CSharpScript::773220792728783205::1796134410::0::1::::<><><>0<>0<><>::
 DuoHpDisplays.cs::CSharpScript::8433060554420325064::1796097741::0::1::::<><><>0<>0<><>::
 DuoKoFx.cs::CSharpScript::9069717037642160253::1796094071::0::1::::<><><>0<>0<><>::
 DuoMapMarker.cs::CSharpScript::6670104825989751184::1796103015::0::1::::<><><>0<>0<><>::
@@ -451,7 +451,7 @@ KudosDisplay.cs::CSharpScript::688298026723725314::1796127976::0::1::::<><><>0<>
 RestChat.cs::CSharpScript::5335154520414520922::1796125069::0::1::::<><><>0<>0<><>::
 RestConversations.cs::CSharpScript::3472120492082138940::1796117244::0::1::::<><><>0<>0<><>::
 SkillFx.cs::CSharpScript::5786243380421710783::1796131912::0::1::::<><><>0<>0<><>::
-SkillFxCinematics.cs::CSharpScript::6414201511384129826::1796134189::0::1::::<><><>0<>0<><>::
+SkillFxCinematics.cs::CSharpScript::6414201511384129826::1796134421::0::1::::<><><>0<>0<><>::
 SongMusic.cs::CSharpScript::8075757996159950550::1796132630::0::1::::<><><>0<>0<><>::
 TalkMusic.cs::CSharpScript::2025405759330307382::1796100463::0::1::::<><><>0<>0<><>::
 TitleMusic.cs::CSharpScript::265169062057807112::1796112968::0::1::::<><><>0<>0<><>::

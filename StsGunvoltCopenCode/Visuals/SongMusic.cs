@@ -37,6 +37,7 @@ public static class SongMusic
 
     public static void PlayForced(string song)
     {
+        if (_forced && song == _song && Valid(_player)) return; // Already playing: don't restart it
         AnthemMusic.Stop();
         _forced = true;
         Play(song);

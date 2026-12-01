@@ -268,20 +268,19 @@ public class FatefulReincarnationPower : StsGunvoltCopenPower
     private async Task Finale(PlayerChoiceContext choiceContext)
     {
         if (Owner.Player is not { } player || Owner.CombatState is not { } combatState) return;
-        var creature = Owner;
+        // Vanishing World starts right away: its song, no HUD (not even the card being played)
+        SongMusic.PlayForced("vanishing_world");
+        SkillFx.HideCombatUi();
         await PowerCmd.Remove(this);
 
-        // Gunvolt goes down (Copen Tags-In). With Copen already KO'd, he stays up and dies with everyone else.
+        // Gunvolt goes down and Copen Tags-In at once (no KO animation: Gunvolt reappears in the middle of the
+        // screen for Vanishing World). With Copen already KO'd, he stays up and dies with everyone else.
         var duo = DuoSave.IsDuo(player);
         if (duo && DuoSave.Active(player) == DuoMember.Gunvolt && !DuoTagIn.IsKnockedOut(player, DuoMember.Copen))
         {
-            EpKudos.Get(player).ForcedKo = true;
-            await CreatureCmd.Kill(creature);
-            EpKudos.Get(player).ForcedKo = false;
+            DuoTagIn.KnockOutActive(player);
         }
 
-        // No HUD from here on: not even the Vanishing World card being played
-        SkillFx.HideCombatUi();
         var vanishingWorld = combatState.CreateCard<VanishingWorld>(player);
         await CardCmd.AutoPlay(choiceContext, vanishingWorld, null);
     }
