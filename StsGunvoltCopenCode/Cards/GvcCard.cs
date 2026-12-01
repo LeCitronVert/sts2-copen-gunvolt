@@ -132,7 +132,7 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     protected int EpSpent { get; private set; }
 
     /// <summary>The EP an "EP All:" card would work with if played now (previews).</summary>
-    protected int EpPreview => !DuoSave.IsDuo(Owner) ? EpKudos.MaxEp : EpKudos.Get(Owner).Ep;
+    protected int EpPreview => !DuoSave.IsDuo(Owner) ? EpKudos.BaseMaxEp : EpKudos.Get(Owner).Ep;
 
     public int ApexRequirement => DynamicVars.TryGetValue(ApexVar, out var apex) ? apex.IntValue : 0;
 

@@ -360,7 +360,7 @@ public class VoltaicBuster() : OversurgeCard(3, CardType.Skill, CardRarity.Uncom
     {
         get
         {
-            var missing = DuoSave.IsDuo(Owner) && CombatState != null ? EpKudos.MaxEp - EpKudos.Get(Owner).Ep : 0;
+            var missing = DuoSave.IsDuo(Owner) && CombatState != null ? EpKudos.MaxEp(Owner) - EpKudos.Get(Owner).Ep : 0;
             return Math.Max(0, missing - DynamicVars["Penalty"].IntValue + DynamicVars["Bonus"].IntValue);
         }
     }

@@ -32,7 +32,7 @@ public sealed class EpGauge
     private readonly Node2D _canvas;
     private readonly Label _label;
     private readonly Vector2 _radii;
-    private readonly int _notches;
+    private readonly float _notches;
 
     private float _ratio = 1f;
     private float _forecastRatio;
@@ -40,8 +40,8 @@ public sealed class EpGauge
 
     /// <param name="center">The ellipse's center (the arc hangs under it).</param>
     /// <param name="radii">The ellipse's radii, through the middle of the band.</param>
-    /// <param name="notches">How many segments the notches split the gauge into.</param>
-    public EpGauge(Vector2 center, Vector2 radii, int notches)
+    /// <param name="notches">How many segments the notches split the gauge into (a fraction leaves a shorter last one).</param>
+    public EpGauge(Vector2 center, Vector2 radii, float notches)
     {
         _radii = radii;
         _notches = notches;

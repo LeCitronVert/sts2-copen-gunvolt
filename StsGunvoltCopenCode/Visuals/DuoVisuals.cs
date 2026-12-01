@@ -225,7 +225,7 @@ public static class DuoVisuals
             // EP, Gunvolt's arc hanging under the feet (its bottom just above the health bar)
             var radii = new Vector2(Math.Max(90f, bounds.Size.X * 0.55f + 20f), 0f);
             radii.Y = radii.X * 0.38f;
-            _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp / EpKudos.EpPerTurn);
+            _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp(_player) / (float)EpKudos.EpPerTurn);
             UiRoot.AddChild(_ep.Root);
             HookHoverTip(_ep.HoverArea, EpTip);
 
@@ -351,7 +351,7 @@ public static class DuoVisuals
 
             // EP
             var overheated = EpKudos.IsOverheated(_player);
-            _ep.Set(state.Ep, EpKudos.MaxEp, EpKudos.ForecastAbsorbedEp(_player), overheated);
+            _ep.Set(state.Ep, EpKudos.MaxEp(_player), EpKudos.ForecastAbsorbedEp(_player), overheated);
 
             // Only the Tagged-In one's gauge; the partner's stat as a small number
             _kudos.Root.Visible = active == DuoMember.Copen;
@@ -385,7 +385,7 @@ public static class DuoVisuals
             var state = EpKudos.Get(_player);
             var description = new LocString("static_hover_tips", "STSGUNVOLTCOPEN-EP_GAUGE.description");
             description.Add("Ep", state.Ep);
-            description.Add("MaxEp", EpKudos.MaxEp);
+            description.Add("MaxEp", EpKudos.MaxEp(_player));
             description.Add("PerTurn", EpKudos.EpPerTurn);
             description.Add("PerDamage", EpKudos.EpPerAbsorbedDamage);
             var text = description.GetFormattedText();

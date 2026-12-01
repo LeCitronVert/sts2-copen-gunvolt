@@ -122,8 +122,8 @@ public class IpNovaPower : ImagePulsePower
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
         if (dealer != Owner || !IsActive || !props.IsPoweredAttack() || Owner.Player is not { } player) return 1m;
-        var ep = DuoSave.IsDuo(player) ? EpKudos.Get(player).Ep : EpKudos.MaxEp;
-        return 1m + Amount * ep / (decimal)EpKudos.MaxEp;
+        if (!DuoSave.IsDuo(player)) return 1m + Amount;
+        return 1m + Amount * EpKudos.Get(player).Ep / (decimal)EpKudos.MaxEp(player);
     }
 }
 

@@ -52,7 +52,7 @@ public sealed class DuoCombatState
 /// <summary>
 /// Gunvolt's EP and Copen's Kudos.
 /// <list type="bullet">
-/// <item>EP: max <see cref="MaxEp"/>, +<see cref="EpPerTurn"/> every turn (from turn 2). "EP X:" cards spend X EP; with
+/// <item>EP: max <see cref="BaseMaxEp"/> (+<see cref="TalkGunvoltEp"/> per Talk with Gunvolt), +<see cref="EpPerTurn"/> every turn (from turn 2). "EP X:" cards spend X EP; with
 /// less, they spend what's left and you Overheat after the card. While Overheated, EP cards can't be played until EP is
 /// full again. Other characters always have enough EP but Overheat for 1 turn per <see cref="EpPerTurn"/> EP used.
 /// While Gunvolt is Tagged-In (and not Overheated), EP absorbs unblocked attack damage: <see cref="EpPerAbsorbedDamage"/>
@@ -67,7 +67,7 @@ public sealed class DuoCombatState
 /// </summary>
 public static class EpKudos
 {
-    public const int MaxEp = 100;
+    public const int BaseMaxEp = 100;
     public const int EpPerTurn = 20;
     public const int KudosPerDamage = 10;
     public const int KudosPerDebuff = 20;
@@ -81,6 +81,9 @@ public static class EpKudos
     public static readonly SpireField<Player, DuoCombatState> State = new(() => new DuoCombatState());
 
     public static DuoCombatState Get(Player player) => State[player]!;
+
+    /// <summary>Gunvolt's max EP: <see cref="BaseMaxEp"/> + <see cref="TalkGunvoltEp"/> per Talk with Gunvolt.</summary>
+    public static int MaxEp(Player player) => BaseMaxEp + TalkGunvoltEp * DuoSave.TalkGunvolt[player];
 
     /// <summary>Raised whenever EP, Kudos, Overheat or the Kudos hits change (visual listeners only).</summary>
     public static event Action<Player>? Changed;
@@ -106,7 +109,7 @@ public static class EpKudos
     {
         var state = new DuoCombatState
         {
-            Ep = Math.Min(MaxEp, StartingEp(player)),
+            Ep = Math.Min(MaxEp(player), StartingEp(player)),
         };
         state.MaxKudos = ComputeMaxKudos(player);
         state.Kudos = Math.Min(state.MaxKudos, StartingKudos(player));
@@ -115,8 +118,7 @@ public static class EpKudos
     }
 
     private static int StartingEp(Player player) =>
-        player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingEp)
-        + TalkGunvoltEp * DuoSave.TalkGunvolt[player];
+        player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingEp);
 
     private static int StartingKudos(Player player) =>
         player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingKudos)
@@ -151,15 +153,15 @@ public static class EpKudos
     }
 
     /// <summary>
-    /// "EP All:" cards. Returns the EP the card works with (all current EP; <see cref="MaxEp"/> for other characters)
+    /// "EP All:" cards. Returns the EP the card works with (all current EP; <see cref="BaseMaxEp"/> for other characters)
     /// and the Overheat turns to apply after it. What's actually spent goes through <see cref="EffectiveEpCost"/>.
     /// </summary>
     public static (int Value, int OverheatTurns) PayAllEp(Player player)
     {
         if (!DuoSave.IsDuo(player))
         {
-            var cost = EffectiveEpCost(player, MaxEp);
-            return (MaxEp, cost <= 0 ? 0 : Math.Max(1, (cost + EpPerTurn - 1) / EpPerTurn));
+            var cost = EffectiveEpCost(player, BaseMaxEp);
+            return (BaseMaxEp, cost <= 0 ? 0 : Math.Max(1, (cost + EpPerTurn - 1) / EpPerTurn));
         }
         var state = Get(player);
         var value = state.Ep;
@@ -200,8 +202,9 @@ public static class EpKudos
     {
         if (amount <= 0 || !DuoSave.IsDuo(player)) return;
         var state = Get(player);
-        state.Ep = Math.Min(MaxEp, state.Ep + amount);
-        if (state.Ep >= MaxEp && player.Creature.GetPower<OverheatPower>() is { } overheat)
+        var max = MaxEp(player);
+        state.Ep = Math.Min(max, state.Ep + amount);
+        if (state.Ep >= max && player.Creature.GetPower<OverheatPower>() is { } overheat)
         {
             await PowerCmd.Remove(overheat);
         }

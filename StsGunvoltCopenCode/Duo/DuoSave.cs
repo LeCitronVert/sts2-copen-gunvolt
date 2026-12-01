@@ -31,7 +31,7 @@ public static class DuoSave
     /// <summary>The partner's (not Tagged-In) max HP. -1 until the run sets it up.</summary>
     public static readonly SavedSpireField<Player, int> PartnerMaxHp = new(() => -1, "GvcPartnerMaxHp");
 
-    /// <summary>Times "Talk (Gunvolt)" was picked at rest sites: +10 starting EP and +10% Anthem chance each (Anthem's part resets on proc).</summary>
+    /// <summary>Times "Talk (Gunvolt)" was picked at rest sites: +10 max EP and +10% Anthem chance each (Anthem's part resets on proc).</summary>
     public static readonly SavedSpireField<Player, int> TalkGunvolt = new(() => 0, "GvcTalkGunvolt");
 
     /// <summary>Times "Talk (Copen)" was picked at rest sites: +50 starting/max Kudos and +10% Anthem chance each (Anthem's part resets on proc).</summary>

@@ -47,7 +47,7 @@ Tick a box once it behaves as described; write a short note under it if not. **â
 
 ## 3. EP (Gunvolt)
 
-- [ ] Starts each fight at 50 (Indigo Duo) + 10 per Talk with Gunvolt; max 100; +20 at the start of every turn from turn 2.
+- [ ] Starts each fight at 50 (Indigo Duo); max 100 + 10 per Talk with Gunvolt; +20 at the start of every turn from turn 2.
 - [ ] "EP X:" cards spend X. With less than X: they spend what's left, resolve, then you enter Overheat.
 - [ ] Overheat: EP cards can't be played until EP is full again (Overheat power on the creature).
 - [ ] Other characters always have enough EP but Overheat for 1 turn per 20 EP (rounded up).
