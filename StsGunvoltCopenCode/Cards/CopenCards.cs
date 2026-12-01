@@ -107,6 +107,10 @@ public class CryoFlash() : GvcCard(2, CardType.Skill, CardRarity.Rare, TargetTyp
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
+    // Has a skill chant, so it always plays Copen's cut-in
+    public override DuoMember? CutinMember => DuoMember.Copen;
+    protected override bool ShouldPlayCutin(CardPlay play) => true;
+
     protected override IEnumerable<CardKeyword> CardKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<SlowPower>()];
