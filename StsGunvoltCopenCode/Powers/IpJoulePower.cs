@@ -20,4 +20,13 @@ public class IpJoulePower : ImagePulsePower
     public override string SpriteName => "ip_joule";
     public override bool SpriteFacesLeft => true;
     public override (int Width, int Height, int Frames) SpriteStrip => (21, 52, 1);
+
+    /// <summary>
+    /// Gunvolt's EP absorbed damage and he didn't Overheat (<see cref="EpKudos.AfterAbsorb"/>): each copy gives its EP back.
+    /// </summary>
+    public async Task AfterAbsorbWithoutOverheat(Player player)
+    {
+        Flash();
+        foreach (var card in Cards) await EpKudos.GainEp(player, card.DynamicVars[IpJoule.EpGainVar].IntValue);
+    }
 }

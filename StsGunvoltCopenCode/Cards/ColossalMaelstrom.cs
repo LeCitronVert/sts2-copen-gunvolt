@@ -16,8 +16,8 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. EX Skill. Deal 10 (12) damage to ALL enemies, +10 (12) per 100 Kudos.</summary>
-public class ColossalMaelstrom() : GvcCard(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+/// <summary>Tags-In Copen. EX Skill. Deal 10 (12) damage to ALL enemies, +5 (6) per 100 Kudos.</summary>
+public class ColossalMaelstrom() : GvcCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
@@ -27,7 +27,7 @@ public class ColossalMaelstrom() : GvcCard(1, CardType.Attack, CardRarity.Rare, 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CalculationBaseVar(10M),
-        new ExtraDamageVar(10M),
+        new ExtraDamageVar(5M),
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) =>
             EpKudos.KudosAfterTagIn(card.Owner, DuoMember.Copen) / 100),
     ];
@@ -45,6 +45,6 @@ public class ColossalMaelstrom() : GvcCard(1, CardType.Attack, CardRarity.Rare, 
     protected override void OnUpgrade()
     {
         DynamicVars.CalculationBase.UpgradeValueBy(2M);
-        DynamicVars.ExtraDamage.UpgradeValueBy(2M);
+        DynamicVars.ExtraDamage.UpgradeValueBy(1M);
     }
 }

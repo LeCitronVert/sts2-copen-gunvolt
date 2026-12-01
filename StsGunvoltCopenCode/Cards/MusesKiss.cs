@@ -12,7 +12,9 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. EX Skill. The enemy loses Strength equal to your Kudos / 10. Upgrade: Retain.</summary>
+/// <summary>
+/// Tags-In Copen. EX Skill. The enemy loses Strength equal to your Kudos / 10 until the end of its turn. Upgrade: Retain.
+/// </summary>
 public class MusesKiss() : GvcCard(3, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -33,7 +35,7 @@ public class MusesKiss() : GvcCard(3, CardType.Skill, CardRarity.Rare, TargetTyp
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var loss = EpKudos.Get(Owner).Kudos / 10;
-        if (loss > 0) await PowerCmd.Apply<StrengthPower>(choiceContext, play.Target, -loss, Owner.Creature, this);
+        if (loss > 0) await PowerCmd.Apply<MusesKissPower>(choiceContext, play.Target, loss, Owner.Creature, this);
     }
 
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);

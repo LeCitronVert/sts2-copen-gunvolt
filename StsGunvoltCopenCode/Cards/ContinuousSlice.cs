@@ -12,7 +12,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>X cost. Tags-In Copen. Deal 5 Razor damage X (X+1) times (each hit applies its own Razor Sliced).</summary>
+/// <summary>X cost. Tags-In Copen. Deal 6 Razor damage X (X+1) times (each hit applies its own Razor Sliced).</summary>
 public class ContinuousSlice() : GvcCard(0, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -25,7 +25,7 @@ public class ContinuousSlice() : GvcCard(0, CardType.Attack, CardRarity.Uncommon
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(5M, ValueProp.Move),
+        new DamageVar(6M, ValueProp.Move),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
         new CalculatedVar("HitAmount").WithMultiplier((card, _) => PreviewX(card)),

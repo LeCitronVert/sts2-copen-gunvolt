@@ -15,10 +15,14 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
 /// EP All: deal 1 damage, +EP/10 and +Copen's Kudos/100 additional damage. EX Skill.
-/// Per level: -1 to the EP divisor and -10 to the Kudos divisor (both stop at 1); once both are at 1, +3 base damage.
+/// Per level, alternately: -1 to the EP divisor (stops at <see cref="MinEpDivisor"/>) or -10 to the Kudos divisor (stops
+/// at <see cref="MinKudosDivisor"/>); once both are at their floor, +3 base damage.
 /// </summary>
 public class GrandStrizer() : OversurgeCard(3, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
+    private const int MinEpDivisor = 4;
+    private const int MinKudosDivisor = 40;
+
     public override bool IsExSkill => true;
     public override bool SpendsAllEp => true;
 
@@ -56,14 +60,11 @@ public class GrandStrizer() : OversurgeCard(3, CardType.Attack, CardRarity.Rare,
     {
         var ep = DynamicVars["EpDivisor"];
         var kudos = DynamicVars["KudosDivisor"];
-        if (ep.IntValue > 1 || kudos.IntValue > 1)
-        {
-            if (ep.IntValue > 1) ep.UpgradeValueBy(-1M);
-            if (kudos.IntValue > 1) kudos.UpgradeValueBy(-Math.Min(10M, kudos.BaseValue - 1M));
-        }
-        else
-        {
-            DynamicVars.CalculationBase.UpgradeValueBy(3M);
-        }
+        // Steps left before each divisor reaches its floor: lower the one with more left (EP first on a tie)
+        var epSteps = ep.IntValue - MinEpDivisor;
+        var kudosSteps = (kudos.IntValue - MinKudosDivisor + 9) / 10;
+        if (epSteps > 0 && epSteps >= kudosSteps) ep.UpgradeValueBy(-1M);
+        else if (kudosSteps > 0) kudos.UpgradeValueBy(-Math.Min(10M, kudos.BaseValue - MinKudosDivisor));
+        else DynamicVars.CalculationBase.UpgradeValueBy(3M);
     }
 }

@@ -13,11 +13,11 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>EP 20: deal 10 damage. Per level: +2 damage, +2 EP.</summary>
+/// <summary>EP 20: deal 15 damage. Per level: +2 damage, +2 EP.</summary>
 public class Luxcalibur() : OversurgeCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10M, ValueProp.Move), new DynamicVar(EpVar, 20M)];
+        [new DamageVar(15M, ValueProp.Move), new DynamicVar(EpVar, 20M)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Commands;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -22,6 +23,9 @@ public static class DuoHpMirror
     /// <summary>Set while <see cref="Creature.SetMaxHpInternal"/> runs, so its clamp of the current HP isn't mirrored twice.</summary>
     [ThreadStatic] private static Creature? _maxHpChanging;
 
+    /// <summary>Set while a rest site heals this creature (<see cref="RestHealPatch"/>): the partner gets the same share of their own max HP.</summary>
+    internal static Creature? RestHealing;
+
     /// <summary>Set while <see cref="Creature.HealInternal"/> runs: the partner gets the heal's full amount instead.</summary>
     [ThreadStatic] private static Creature? _healing;
 
@@ -35,8 +39,51 @@ public static class DuoHpMirror
         creature.CurrentHpChanged += (oldHp, newHp) => OnCurrentHpChanged(player, creature, oldHp, newHp);
     }
 
+    /// <summary>Set while one character's own HP changes (<see cref="GainMaxHp"/>, IP: Mytyl): nothing is mirrored.</summary>
+    private static Creature? _ownOnly;
+
     private static bool ShouldMirror(Player player, Creature creature) =>
-        !CombatManager.Instance.IsInProgress && player.Creature == creature && !EpKudos.Get(player).Swapping;
+        !CombatManager.Instance.IsInProgress && player.Creature == creature && !EpKudos.Get(player).Swapping
+        && _ownOnly != creature;
+
+    /// <summary>
+    /// <paramref name="member"/> alone gains <paramref name="amount"/> max HP (and as much HP), in or out of combat. A KO'd
+    /// partner gets the max HP but stays at 0. Other characters: a normal max HP gain.
+    /// </summary>
+    public static async Task GainMaxHp(Player player, DuoMember member, int amount)
+    {
+        if (amount <= 0) return;
+        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member)
+        {
+            _ownOnly = player.Creature;
+            try { await CreatureCmd.GainMaxHp(player.Creature, amount); }
+            finally { _ownOnly = null; }
+            return;
+        }
+        DuoSave.EnsureInitialized(player);
+        DuoSave.PartnerMaxHp[player] += amount;
+        if (DuoSave.PartnerHp[player] > 0) DuoSave.PartnerHp[player] += amount;
+        EpKudos.NotifyChanged(player);
+    }
+
+    /// <summary>
+    /// Heals <paramref name="member"/> alone, in or out of combat (a KO'd partner stays KO'd). Other characters: a normal heal.
+    /// </summary>
+    public static async Task HealOnly(Player player, DuoMember member, int amount)
+    {
+        if (amount <= 0) return;
+        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member)
+        {
+            if (player.Creature.IsDead) return;
+            _ownOnly = player.Creature;
+            try { await CreatureCmd.Heal(player.Creature, amount); }
+            finally { _ownOnly = null; }
+            return;
+        }
+        if (DuoSave.PartnerHp[player] <= 0) return;
+        DuoSave.PartnerHp[player] = Math.Min(Math.Max(1, DuoSave.PartnerMaxHp[player]), DuoSave.PartnerHp[player] + amount);
+        EpKudos.NotifyChanged(player);
+    }
 
     private static void OnCurrentHpChanged(Player player, Creature creature, int oldHp, int newHp)
     {
@@ -67,6 +114,8 @@ public static class DuoHpMirror
             if (DuoSave.PartnerMaxHp[player] < 0) return; // Run setup: not initialized yet
             if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
             var max = Math.Max(1, DuoSave.PartnerMaxHp[player]);
+            // Rest site: the same share of the partner's own max HP (30% of 40 and 30% of 30, not 12 for both)
+            if (RestHealing == __instance && __instance.MaxHp > 0) amount = Math.Round(amount * max / __instance.MaxHp);
             DuoSave.PartnerHp[player] = (int)Math.Clamp(DuoSave.PartnerHp[player] + amount, 1m, max);
             EpKudos.NotifyChanged(player);
         }

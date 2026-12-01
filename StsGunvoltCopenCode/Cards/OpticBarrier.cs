@@ -17,9 +17,9 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. Gain Block and Thorns (this turn) equal to the enemy's Vulnerable, then remove it. 3 (2) cost.
+/// Tags-In Copen. Gain Block and Thorns (this turn) equal to the enemy's Vulnerable, then remove it. 1 (0) cost.
 /// </summary>
-public class OpticBarrier() : GvcCard(3, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
+public class OpticBarrier() : GvcCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 

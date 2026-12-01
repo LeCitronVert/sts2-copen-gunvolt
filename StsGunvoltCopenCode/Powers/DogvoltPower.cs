@@ -17,7 +17,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
 /// Dogvolt: Gunvolt can't Tag-In for <c>Amount</c> turns, or until Copen is KO'd (<see cref="DuoTagIn.AfterDeathPrevented"/>).
-/// Gunvolt waits behind Copen in his dog form (<see cref="DuoVisuals"/>).
+/// Meanwhile, Copen's Kudos can't be lost (<see cref="EpKudos.TakeKudosHit"/>). Gunvolt waits behind Copen in his dog form
+/// (<see cref="DuoVisuals"/>).
 /// </summary>
 public class DogvoltPower : TurnsPower, IDuoSharedPower, IBlocksGunvoltTagIn
 {

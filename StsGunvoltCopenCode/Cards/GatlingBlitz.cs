@@ -17,11 +17,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. ApeX 50: deal 1 (3) damage and lose 50 Kudos; repeat until the enemy dies or you have fewer than 50.
+/// Tags-In Copen. ApeX 50: deal 1 (3) damage and lose 50 Kudos; repeat until the enemy dies or you can't pay, each
+/// repeat costing 50 more Kudos than the last (50, 100, 150...).
 /// </summary>
 public class GatlingBlitz() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    /// <summary>Safety stop (each hit earns Kudos back, but always less than it costs).</summary>
+    /// <summary>Safety stop (the rising cost already ends the loop: each hit's Kudos refund can't keep up).</summary>
     private const int MaxHits = 200;
 
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -32,9 +33,11 @@ public class GatlingBlitz() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, T
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        var cost = DynamicVars[ApexVar].IntValue;
-        for (var i = 0; i < MaxHits && play.Target.IsAlive && EpKudos.HasKudos(Owner, cost); i++)
+        var step = DynamicVars[ApexVar].IntValue;
+        for (var i = 0; i < MaxHits && play.Target.IsAlive; i++)
         {
+            var cost = step * (i + 1);
+            if (!EpKudos.HasKudos(Owner, cost)) break;
             EpKudos.SpendKudos(Owner, cost);
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
                 .FromCard(this, play)

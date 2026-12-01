@@ -22,7 +22,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// Gunvolt's EP, and Gunvolt grants him a cycle of effects at the end of each turn (<see cref="AvengerFormPower"/>).
 /// If Copen is KO'd with it on, every copy leaves your deck.
 /// </summary>
-public class AvengerForm() : GvcCard(0, CardType.Power, CardRarity.Rare, TargetType.Self)
+public class AvengerForm() : GvcCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 

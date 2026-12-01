@@ -10,7 +10,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// EX Skill. Tags-In Copen. Deal 12 (13) damage to ALL enemies. ApeX 300: +3 (4) damage. ApeX 600: +3 (4) damage.
+/// EX Skill. Tags-In Copen. Deal 12 (13) damage to ALL enemies. ApeX 300: +5 (6) damage. ApeX 600: +5 (6) damage.
 /// The ApeX values are bonuses here, not requirements: the Kudos are read before the EX Skill consumes them.
 /// </summary>
 public class StellarSpark() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
@@ -29,7 +29,7 @@ public class StellarSpark() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, T
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CalculationBaseVar(12M),
-        new ExtraDamageVar(3M),
+        new ExtraDamageVar(5M),
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) => ThresholdsMet(card)),
         new DynamicVar(ApexLowVar, 300M),
         new DynamicVar(ApexHighVar, 600M),

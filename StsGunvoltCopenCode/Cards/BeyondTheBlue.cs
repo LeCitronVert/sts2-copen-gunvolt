@@ -13,14 +13,14 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Gunvolt. Lumen sings for 4 (6) turns: 1 energy now and 1 at the start of every turn.</summary>
+/// <summary>Tags-In Gunvolt. Lumen sings for 3 (4) turns: 1 energy now and 1 at the start of every turn.</summary>
 public class BeyondTheBlue() : GvcCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Gunvolt;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Song];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 4M), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 3M), new EnergyVar(1)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -29,5 +29,5 @@ public class BeyondTheBlue() : GvcCard(1, CardType.Power, CardRarity.Uncommon, T
             Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars["Turns"].UpgradeValueBy(2M);
+    protected override void OnUpgrade() => DynamicVars["Turns"].UpgradeValueBy(1M);
 }

@@ -10,7 +10,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Deal 3 (4) Razor damage 3 times (each hit applies its own Razor Sliced).</summary>
+/// <summary>Tags-In Copen. Deal 4 (5) Razor damage 4 times (each hit applies its own Razor Sliced).</summary>
 public class RazorCombo() : GvcCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -21,8 +21,8 @@ public class RazorCombo() : GvcCard(2, CardType.Attack, CardRarity.Common, Targe
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(3M, ValueProp.Move),
-        new DynamicVar("Hits", 3M),
+        new DamageVar(4M, ValueProp.Move),
+        new DynamicVar("Hits", 4M),
     ];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)

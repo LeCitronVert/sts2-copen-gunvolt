@@ -12,7 +12,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Image Pulse: Copen. At the start of every turn, gain 1 (2) Vigor.</summary>
+/// <summary>Image Pulse: Copen. At the start of every turn, gain 2 (3) Vigor.</summary>
 public class IpNori() : ImagePulseCard(1, CardRarity.Uncommon)
 {
     public override DuoMember? PulseMember => DuoMember.Copen;
@@ -20,7 +20,7 @@ public class IpNori() : ImagePulseCard(1, CardRarity.Uncommon)
     public override bool TriggersAtTurnStart => true;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<VigorPower>()];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(1M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(2M)];
 
     protected override async Task<ImagePulsePower?> Summon(PlayerChoiceContext choiceContext) =>
         await PowerCmd.Apply<IpNoriPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);

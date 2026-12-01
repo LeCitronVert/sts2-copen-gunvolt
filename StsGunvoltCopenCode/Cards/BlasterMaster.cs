@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Copen's Razor damage is doubled (tripled).</summary>
+/// <summary>Tags-In Copen. Copen's Razor damage is doubled. 2 (1) cost.</summary>
 public class BlasterMaster() : GvcCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -30,5 +30,5 @@ public class BlasterMaster() : GvcCard(2, CardType.Power, CardRarity.Rare, Targe
         await PowerCmd.Apply<BlasterMasterPower>(choiceContext, Owner.Creature, DynamicVars["Multiplier"].BaseValue - 1M,
             Owner.Creature, this);
 
-    protected override void OnUpgrade() => DynamicVars["Multiplier"].UpgradeValueBy(1M);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

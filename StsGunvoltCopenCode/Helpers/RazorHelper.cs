@@ -105,7 +105,11 @@ public static class RazorHelper
             applier, cardSource, silent: true);
         if (applier.GetPower<BullitShiftPower>() is { } bullitShift)
         {
-            await PowerCmd.Apply<StrengthPower>(choiceContext, applier, triggers * bullitShift.Amount, applier, cardSource);
+            var allowed = bullitShift.Take(triggers);
+            if (allowed > 0)
+            {
+                await PowerCmd.Apply<StrengthPower>(choiceContext, applier, allowed * bullitShift.Amount, applier, cardSource);
+            }
         }
         else
         {

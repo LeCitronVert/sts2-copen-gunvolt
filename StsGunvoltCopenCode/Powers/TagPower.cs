@@ -1,3 +1,6 @@
+using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -7,7 +10,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
-/// Gunvolt's Tag: Tagged enemies deal 1 less attack damage per Tag, up to <see cref="MaxTags"/> Tags.
+/// Gunvolt's Tag: Tagged enemies deal 1 less attack damage per Tag, up to <see cref="MaxTags"/> Tags, and Gunvolt's attacks
+/// on them give Block equal to the unblocked damage dealt (<see cref="AfterDamageReceived"/>).
 /// Playing an Oversurge Attack or Skill consumes every Tag (<see cref="Singletons.DuoCombatSingleton.BeforeCardPlayed"/>),
 /// except those that apply Tags, and unless its owner has Angelic Adept, which also makes each Tag lower the damage by 10% per stack.
 /// Loses 1 at the start of the enemy's turn unless the enemy got Razor Sliced or Tag that turn (<see cref="IDecayingEnemyPower"/>).
@@ -36,6 +40,19 @@ public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower
     {
         if (dealer != Owner || !props.IsPoweredAttack()) return 0m;
         return -Amount;
+    }
+
+    /// <summary>
+    /// Gunvolt's attacks (any attack for other characters) on this enemy: Block equal to the unblocked damage dealt.
+    /// </summary>
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
+        ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (target != Owner || result.UnblockedDamage <= 0 || !props.IsPoweredAttack()) return;
+        if (dealer?.Player is not { } player || dealer != player.Creature) return;
+        if (DuoSave.IsDuo(player) && DuoSave.Active(player) != DuoMember.Gunvolt) return;
+        Flash();
+        await CreatureCmd.GainBlock(dealer, result.UnblockedDamage, ValueProp.Unpowered, null);
     }
 
     /// <summary>Caps the Tags at <see cref="MaxTags"/>.</summary>

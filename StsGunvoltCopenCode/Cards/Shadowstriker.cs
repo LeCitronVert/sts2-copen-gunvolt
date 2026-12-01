@@ -13,9 +13,14 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>EP 40: the next card you play this turn is played 1 additional time. Per level: +1 time, +5 EP.</summary>
+/// <summary>
+/// EP 40: the next card you play this turn is played 1 additional time. Lv.2: 2 additional times (the cap,
+/// <see cref="ShadowstrikerPower.MaxExtraPlays"/>). Each level after: -5 EP, down to <see cref="MinEp"/>.
+/// </summary>
 public class Shadowstriker() : OversurgeCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
+    private const int MinEp = 20;
+
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<ShadowstrikerPower>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -27,7 +32,8 @@ public class Shadowstriker() : OversurgeCard(2, CardType.Skill, CardRarity.Uncom
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Times"].UpgradeValueBy(1M);
-        DynamicVars[EpVar].UpgradeValueBy(5M);
+        if (DynamicVars["Times"].IntValue < ShadowstrikerPower.MaxExtraPlays) DynamicVars["Times"].UpgradeValueBy(1M);
+        else if (DynamicVars[EpVar].IntValue > MinEp)
+            DynamicVars[EpVar].UpgradeValueBy(-Math.Min(5M, DynamicVars[EpVar].BaseValue - MinEp));
     }
 }

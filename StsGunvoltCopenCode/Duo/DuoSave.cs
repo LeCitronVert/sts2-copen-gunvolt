@@ -52,6 +52,12 @@ public static class DuoSave
     /// <summary>Gunvolt's permanent damage bonus in % (Gunvolt Lv. cards).</summary>
     public static readonly SavedSpireField<Player, int> GunvoltLevelBonus = new(() => 0, "GvcGunvoltLevelBonus");
 
+    /// <summary>
+    /// Fights Galvanic Patch still sits out after being used (one copy per deck, so one counter per player). Counts down
+    /// at the start of each fight it's left out of.
+    /// </summary>
+    public static readonly SavedSpireField<Player, int> GalvanicPatchRest = new(() => 0, "GvcGalvanicPatchRest");
+
     public static int LevelBonus(Player player, DuoMember member) =>
         member == DuoMember.Copen ? CopenLevelBonus[player] : GunvoltLevelBonus[player];
 

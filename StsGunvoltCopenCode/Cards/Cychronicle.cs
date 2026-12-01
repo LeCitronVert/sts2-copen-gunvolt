@@ -21,7 +21,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// Multiplayer only. Lumen and Lola Sing for every player for 4 (6) turns: draw a card now and at the start of each
 /// turn after (<see cref="CychroniclePower"/>).
 /// </summary>
-public class Cychronicle() : GvcCard(2, CardType.Power, CardRarity.Uncommon, TargetType.Self)
+public class Cychronicle() : GvcCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 

@@ -42,7 +42,7 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 
 - [ ] Out of combat, heals, HP loss and max HP changes apply to both (partner can't drop below 1). In combat only the Tagged-In one is affected.
 - [ ] Out of combat, if HP loss (event…) takes the Tagged-In one to 0, the partner Tags-In instead of a game over (no Anthem roll, no KO animation). The KO'd one stays at 0 HP (heals don't reach them) and gets back up with 1 HP after the next combat. Game over only if the partner was already KO'd.
-- [ ] ⚠️ todo: rest heals are scaled on the combined max HP (30% of 70 = 21) and then applied to *both* (literal reading of "scaled on combined max HP, applied to both"). Might be too strong.
+- [ ] Rest heals: each character heals 30% of their own max HP (Copen 12 of 40, Gunvolt 9 of 30), whoever is Tagged-In. Smith can still only be picked once per rest site.
 - [ ] ⚠️ todo: losing max HP out of combat while the active one is at full also removes that HP from the partner's current HP.
 
 ## 3. EP (Gunvolt)
@@ -57,7 +57,7 @@ Tick a box once it behaves as described; write a short note under it if not. **�
 ## 4. Kudos (Copen)
 
 - [ ] Starts each fight at 100 (Indigo Duo) + 50 per Talk with Copen.
-- [ ] +10 per unblocked damage dealt, +20 per debuff applied to an enemy, +20 per buff gained (any Tagged-In character).
+- [ ] +5 per unblocked damage dealt, +20 per debuff applied to an enemy, +20 per buff gained (any Tagged-In character).
 - [ ] The 3rd unblocked attack hit taken loses all Kudos. Squares under the counter: 3 pink, 2 yellow, 1 red.
 - [ ] Hovering the Kudos counter shows a tip with current/max Kudos and the hits left.
 - [ ] Max Kudos = the higher of (Act number) x 300 (+50 per Talk with Copen) and the highest ApeX in the deck.

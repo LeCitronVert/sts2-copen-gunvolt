@@ -12,10 +12,10 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Remove ALL enemies' Block, then deal 2 (4) damage to them. Tag 1.</summary>
+/// <summary>Remove ALL enemies' Block, then deal 4 (6) damage to them. Tag 1.</summary>
 public class NagaStrike() : GunvoltStrike(1, CardRarity.Common, TargetType.AllEnemies)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(2M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4M, ValueProp.Move)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

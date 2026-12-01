@@ -14,7 +14,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>Halves EP consumption for 2 turns. Per level: +1 turn.</summary>
-public class SeptimalSurge() : OversurgeCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+public class SeptimalSurge() : OversurgeCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.Ep)];
 

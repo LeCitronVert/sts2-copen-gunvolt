@@ -72,7 +72,7 @@ public static class EpKudos
 {
     public const int BaseMaxEp = 100;
     public const int EpPerTurn = 20;
-    public const int KudosPerDamage = 10;
+    public const int KudosPerDamage = 5;
     public const int KudosPerDebuff = 20;
     public const int KudosPerBuff = 20;
     public const int KudosHitsAllowed = 3;
@@ -305,7 +305,18 @@ public static class EpKudos
             else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), noct, -spent, null, null, silent: true);
         }
         state.NoctSpentPending = 0;
-        if (!state.AbsorbOverheat) return;
+        if (!state.AbsorbOverheat)
+        {
+            // IP: Joule (Gunvolt Tagged-In): EP back for each copy, since the absorption didn't Overheat
+            if (!IsOverheated(player))
+            {
+                foreach (var joule in player.Creature.Powers.OfType<IpJoulePower>().Where(j => j.IsActive).ToList())
+                {
+                    await joule.AfterAbsorbWithoutOverheat(player);
+                }
+            }
+            return;
+        }
         state.AbsorbOverheat = false;
         await EnterOverheat(new ThrowingPlayerChoiceContext(), player, 1);
     }
@@ -397,8 +408,8 @@ public static class EpKudos
     /// <summary>An unblocked attack hit: the 3rd one loses all Kudos (Gunvolt's own while he gathers them).</summary>
     public static void TakeKudosHit(Player player)
     {
-        // Infinite Surge protects Copen's Kudos
-        if (player.Creature.HasPower<InfiniteSurgePower>()) return;
+        // Infinite Surge and Dogvolt protect Copen's Kudos
+        if (player.Creature.HasPower<InfiniteSurgePower>() || player.Creature.HasPower<DogvoltPower>()) return;
         var state = Get(player);
         if (GunvoltGathers(player))
         {

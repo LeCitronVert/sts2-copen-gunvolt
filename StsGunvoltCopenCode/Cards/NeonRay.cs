@@ -17,14 +17,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. EX Skill. Deal 10 damage to a random enemy for each 100 Kudos you have.</summary>
+/// <summary>Tags-In Copen. EX Skill. Deal 10 damage to a random enemy for each 100 Kudos you have (upgraded: +1 hit).</summary>
 public class NeonRay() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 
-    // The sheet gives no upgrade
-    protected override bool HasUpgrade => false;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Apex];
 
@@ -39,7 +37,7 @@ public class NeonRay() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, Target
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        var hits = EpKudos.Get(Owner).Kudos / 100;
+        var hits = DynamicVars.CalculationBase.IntValue + EpKudos.Get(Owner).Kudos / 100;
         for (var i = 0; i < hits && combatState.HittableEnemies.Any(); i++)
         {
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
@@ -49,4 +47,6 @@ public class NeonRay() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, Target
                 .Execute(choiceContext);
         }
     }
+
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(1M);
 }

@@ -16,13 +16,13 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. ApeX 300: deal 18 (22) damage to ALL enemies.</summary>
+/// <summary>Tags-In Copen. ApeX 300: deal 14 (18) damage to ALL enemies.</summary>
 public class TwinShredder() : GvcCard(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(18M, ValueProp.Move), new DynamicVar(ApexVar, 300M)];
+        [new DamageVar(14M, ValueProp.Move), new DynamicVar(ApexVar, 300M)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

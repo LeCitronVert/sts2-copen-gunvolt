@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. Deal 14 damage, plus your Kudos / 5 (4). If it doesn't kill, lose all your Kudos.
+/// Tags-In Copen. Deal 14 damage, plus your Kudos / 10 (7). If it doesn't kill, lose all your Kudos.
 /// </summary>
 public class DoomsdayCharge() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
@@ -31,7 +31,7 @@ public class DoomsdayCharge() : GvcCard(3, CardType.Attack, CardRarity.Uncommon,
         new ExtraDamageVar(1M),
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) =>
             EpKudos.KudosAfterTagIn(card.Owner, DuoMember.Copen) / Math.Max(1, card.DynamicVars["KudosDivisor"].IntValue)),
-        new DynamicVar("KudosDivisor", 5M),
+        new DynamicVar("KudosDivisor", 10M),
     ];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
@@ -45,5 +45,5 @@ public class DoomsdayCharge() : GvcCard(3, CardType.Attack, CardRarity.Uncommon,
         if (play.Target.IsAlive) EpKudos.SpendAllKudos(Owner);
     }
 
-    protected override void OnUpgrade() => DynamicVars["KudosDivisor"].UpgradeValueBy(-1M);
+    protected override void OnUpgrade() => DynamicVars["KudosDivisor"].UpgradeValueBy(-3M);
 }

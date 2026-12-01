@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Gunvolt. EP absorbing damage costs 25% (30%) less; stacks up to 75%.</summary>
+/// <summary>Tags-In Gunvolt. EP absorbing damage costs 25% (30%) less; stacks up to 50%.</summary>
 public class PrevasionChain() : GvcCard(3, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Gunvolt;

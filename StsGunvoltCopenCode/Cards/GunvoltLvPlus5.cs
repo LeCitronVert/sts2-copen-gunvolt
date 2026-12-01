@@ -10,7 +10,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>Gunvolt Lv.+5: +5% (6%) damage for Gunvolt, permanently.</summary>
-public class GunvoltLvPlus5() : LevelCard(CardRarity.Rare, 5, "gunvolt_lv_3")
+public class GunvoltLvPlus5() : LevelCard(CardRarity.Rare, 10, 5, "gunvolt_lv_3")
 {
     public override DuoMember Member => DuoMember.Gunvolt;
 }

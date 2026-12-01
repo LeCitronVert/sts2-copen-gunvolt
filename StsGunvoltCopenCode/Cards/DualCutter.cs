@@ -18,9 +18,10 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. Only on an enemy with Vulnerable and 3 Tags: deal 14 (16) damage and reduce its Strength by 1 (2).
+/// Tags-In Copen. Deal 14 (16) damage and reduce the enemy's Strength by 1 (2). If it has Vulnerable and 3 Tags, deal
+/// 20 (22) damage and reduce its Strength by 2 (3) instead.
 /// </summary>
-public class DualCutter() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy), IRestrictedTarget
+public class DualCutter() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
@@ -31,27 +32,30 @@ public class DualCutter() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, Tar
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(14M, ValueProp.Move), new DynamicVar("Tags", TagPower.MaxTags), new DynamicVar("Strength", 1M)];
+    [
+        new DamageVar(14M, ValueProp.Move), new DynamicVar("Strength", 1M), new DynamicVar("Tags", TagPower.MaxTags),
+        new DynamicVar("BonusDamage", 20M), new DynamicVar("BonusStrength", 2M),
+    ];
 
-    public bool CanTarget(Creature target) =>
-        target.IsAlive && target.IsEnemy && target.HasPower<VulnerablePower>()
-        && (target.GetPower<TagPower>()?.Amount ?? 0) >= DynamicVars["Tags"].IntValue;
-
-    protected override bool IsPlayable =>
-        base.IsPlayable && (CombatState == null || CombatState.HittableEnemies.Any(CanTarget));
+    /// <summary>Whether the enemy has Vulnerable and 3 Tags (the stronger version).</summary>
+    public bool ThresholdMet(Creature target) =>
+        target.HasPower<VulnerablePower>() && (target.GetPower<TagPower>()?.Amount ?? 0) >= DynamicVars["Tags"].IntValue;
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var target = play.Target;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+        var met = ThresholdMet(target);
+        var damage = met ? DynamicVars["BonusDamage"].BaseValue : DynamicVars.Damage.BaseValue;
+        var strength = met ? DynamicVars["BonusStrength"].BaseValue : DynamicVars["Strength"].BaseValue;
+        await DamageCmd.Attack(damage)
             .FromCard(this, play)
             .Targeting(target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
         if (target.IsAlive)
         {
-            await PowerCmd.Apply<StrengthPower>(choiceContext, target, -DynamicVars["Strength"].BaseValue, Owner.Creature, this);
+            await PowerCmd.Apply<StrengthPower>(choiceContext, target, -strength, Owner.Creature, this);
         }
     }
 
@@ -59,5 +63,7 @@ public class DualCutter() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, Tar
     {
         DynamicVars.Damage.UpgradeValueBy(2M);
         DynamicVars["Strength"].UpgradeValueBy(1M);
+        DynamicVars["BonusDamage"].UpgradeValueBy(2M);
+        DynamicVars["BonusStrength"].UpgradeValueBy(1M);
     }
 }

@@ -10,7 +10,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>Copen Lv.+3: +3% (4%) damage for Copen, permanently.</summary>
-public class CopenLvPlus3() : LevelCard(CardRarity.Uncommon, 3, "copen_lv_2")
+public class CopenLvPlus3() : LevelCard(CardRarity.Uncommon, 6, 2, "copen_lv_2")
 {
     public override DuoMember Member => DuoMember.Copen;
 }

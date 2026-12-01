@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Deal 14 (16) Razor damage. Apply Doom equal to the enemy's Vulnerable, then remove it.</summary>
+/// <summary>Tags-In Copen. Deal 12 (15) Razor damage. Apply Doom equal to the enemy's Vulnerable, then remove it.</summary>
 public class PhantomScythe() : GvcCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -27,7 +27,7 @@ public class PhantomScythe() : GvcCard(2, CardType.Attack, CardRarity.Common, Ta
     protected override IEnumerable<IHoverTip> CardHoverTips =>
         [HoverTipFactory.FromPower<DoomPower>(), HoverTipFactory.FromPower<VulnerablePower>()];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(14M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(12M, ValueProp.Move)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -41,5 +41,5 @@ public class PhantomScythe() : GvcCard(2, CardType.Attack, CardRarity.Common, Ta
         if (target.GetPower<VulnerablePower>() is { } stillVulnerable) await PowerCmd.Remove(stillVulnerable);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2M);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3M);
 }

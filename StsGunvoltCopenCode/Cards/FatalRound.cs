@@ -18,17 +18,13 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. EX Skill. Deal 30 (35) damage for each condition fulfilled: the enemy has 10 Vulnerable, Copen has 600
-/// Kudos or more, the enemy is at 30% HP or under.
+/// Tags-In Copen. EX Skill. Deal 30 (35) damage for each condition fulfilled: the enemy has 10 Vulnerable, Copen is at
+/// max Kudos, the enemy is at 30% HP or under.
 /// </summary>
 public class FatalRound() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    public const string ApexThresholdVar = "ApexThreshold";
-
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
-
-    public override int HighestApex => DynamicVars[ApexThresholdVar].IntValue;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Apex];
 
@@ -40,7 +36,6 @@ public class FatalRound() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, Tar
         new ExtraDamageVar(30M),
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, target) => ((FatalRound)card).Conditions(target)),
         new DynamicVar("Vulnerable", 10M),
-        new DynamicVar(ApexThresholdVar, 600M),
         new DynamicVar("HpPercent", 30M),
     ];
 
@@ -48,7 +43,8 @@ public class FatalRound() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, Tar
     private int Conditions(Creature? target)
     {
         var met = 0;
-        if (EpKudos.KudosAfterTagIn(Owner, DuoMember.Copen) >= DynamicVars[ApexThresholdVar].IntValue) met++;
+        var maxKudos = EpKudos.Get(Owner).MaxKudos;
+        if (maxKudos > 0 && EpKudos.KudosAfterTagIn(Owner, DuoMember.Copen) >= maxKudos) met++;
         if (target == null) return met;
         if ((target.GetPower<VulnerablePower>()?.Amount ?? 0) >= DynamicVars["Vulnerable"].IntValue) met++;
         if (target.CurrentHp * 100 <= target.MaxHp * DynamicVars["HpPercent"].IntValue) met++;

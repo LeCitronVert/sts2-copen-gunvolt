@@ -13,14 +13,14 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Gunvolt. Copen and Gunvolt gain 1 (2) Buffer each.</summary>
+/// <summary>Tags-In Gunvolt. Copen and Gunvolt gain 2 (3) Buffer each.</summary>
 public class SeptimalShield() : GvcCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Gunvolt;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<BufferPower>()];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BufferPower>(1M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BufferPower>(2M)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

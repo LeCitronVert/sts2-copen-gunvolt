@@ -10,14 +10,15 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Copen Lv. / Gunvolt Lv.: when added to the deck, or when played, the card is removed and that character's damage
-/// dealt goes up by <see cref="Percent"/>% for the rest of the run (<see cref="DuoSave.CopenLevelBonus"/>, shown in fights
+/// Copen Lv. / Gunvolt Lv.: when added to the deck, or when played, the card is removed, that character's damage
+/// dealt goes up by <see cref="Percent"/>% for the rest of the run and they gain <see cref="MaxHp"/> max HP (<see cref="DuoSave.CopenLevelBonus"/>, shown in fights
 /// as <see cref="LevelUpPower"/>). The deck part is <see cref="Singletons.DuoRunSingleton.ShouldAddToDeck"/>.
 /// </summary>
-public abstract class LevelCard(CardRarity rarity, int percent, string image) :
+public abstract class LevelCard(CardRarity rarity, int percent, int maxHp, string image) :
     GvcCard(0, CardType.Power, rarity, TargetType.Self)
 {
     public const string PercentVar = "Percent";
+    public const string MaxHpVar = "MaxHp";
 
     public abstract DuoMember Member { get; }
 
@@ -25,7 +26,10 @@ public abstract class LevelCard(CardRarity rarity, int percent, string image) :
 
     public int Percent => DynamicVars[PercentVar].IntValue;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(PercentVar, percent)];
+    public int MaxHp => DynamicVars[MaxHpVar].IntValue;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DynamicVar(PercentVar, percent), new DynamicVar(MaxHpVar, maxHp)];
 
     protected override IEnumerable<IHoverTip> CardHoverTips =>
         [Member == DuoMember.Copen ? HoverTipFactory.FromPower<CopenLevelUpPower>() : HoverTipFactory.FromPower<GunvoltLevelUpPower>()];
@@ -34,6 +38,7 @@ public abstract class LevelCard(CardRarity rarity, int percent, string image) :
     {
         DuoSave.AddLevelBonus(Owner, Member, Percent);
         await ApplyBonusPower(Owner, Member, Percent);
+        await DuoHpMirror.GainMaxHp(Owner, Member, MaxHp);
     }
 
     protected override void OnUpgrade()

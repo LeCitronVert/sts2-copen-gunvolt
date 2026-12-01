@@ -17,12 +17,15 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Gunvolt can't Tag-In for 3 turns, or until Copen is KO'd. Upgrade: Retain.</summary>
+/// <summary>
+/// Tags-In Copen. Gunvolt can't Tag-In for 3 turns, or until Copen is KO'd. Meanwhile, Copen's Kudos can't be lost.
+/// Upgrade: Retain.
+/// </summary>
 public class Dogvolt() : GvcCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
-    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.TagIn)];
+    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.TagIn), HoverTipFactory.FromKeyword(GvcKeywords.Apex)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 3M)];
 

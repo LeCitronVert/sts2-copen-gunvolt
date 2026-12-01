@@ -13,11 +13,11 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>EP 20: deal 1 damage to ALL enemies 3 times. Per level: +1 damage, +1 EP.</summary>
+/// <summary>EP 20: deal 2 damage to ALL enemies 3 times. Per level: +1 damage, +1 EP.</summary>
 public class Astrasphere() : OversurgeCard(1, CardType.Attack, CardRarity.Common, TargetType.AllEnemies)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(1M, ValueProp.Move), new DynamicVar("Hits", 3M), new DynamicVar(EpVar, 20M)];
+        [new DamageVar(2M, ValueProp.Move), new DynamicVar("Hits", 3M), new DynamicVar(EpVar, 20M)];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {

@@ -21,7 +21,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 /// </summary>
 public class PrevasionChainPower : StsGunvoltCopenPower, IDuoSharedPower
 {
-    public const int MaxPercent = 75;
+    public const int MaxPercent = 50;
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;

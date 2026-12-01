@@ -15,10 +15,14 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
 /// EP 10: deal 4 damage to the front-most enemy, then to the others in turn, 1 less per enemy struck.
-/// Per level: +1 damage, +2 EP.
+/// Apply 1 Tag to each enemy hit (so it doesn't consume Tags). Per level: +1 damage, +2 EP.
 /// </summary>
 public class Crashbolt() : OversurgeCard(1, CardType.Attack, CardRarity.Common, TargetType.AllEnemies)
 {
+    public override bool AppliesTags => true;
+
+    protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<TagPower>()];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DamageVar(4M, ValueProp.Move), new DynamicVar(EpVar, 10M)];
 
@@ -37,6 +41,7 @@ public class Crashbolt() : OversurgeCard(1, CardType.Attack, CardRarity.Common, 
                 .Targeting(enemy)
                 .WithHitFx("vfx/vfx_attack_lightning")
                 .Execute(choiceContext);
+            if (enemy.IsAlive) await PowerCmd.Apply<TagPower>(choiceContext, enemy, 1M, Owner.Creature, this);
             damage--;
         }
     }

@@ -77,15 +77,7 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
 
     // ── Rest sites ───────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Rest heals are scaled on the duo's combined max HP; <see cref="DuoHpMirror"/> then applies the heal to both.
-    /// </summary>
-    public override decimal ModifyRestSiteHealAmount(Creature creature, decimal amount)
-    {
-        if (creature.Player is not { } player || !DuoSave.IsDuo(player) || creature.MaxHp <= 0) return amount;
-        DuoSave.EnsureInitialized(player);
-        return amount * (creature.MaxHp + DuoSave.PartnerMaxHp[player]) / creature.MaxHp;
-    }
+    // Rest heals: each character heals by the same share of their own max HP (Duo/RestHealPatch.cs).
 
     // ── Copen Lv. / Gunvolt Lv. ──────────────────────────────────────────────
 
@@ -95,11 +87,14 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
     /// </summary>
     public override bool ShouldAddToDeck(CardModel card) => card is not (LevelCard or MightyGv);
 
-    public override Task AfterAddToDeckPrevented(CardModel card)
+    public override async Task AfterAddToDeckPrevented(CardModel card)
     {
-        if (card is LevelCard level) DuoSave.AddLevelBonus(card.Owner, level.Member, level.Percent);
+        if (card is LevelCard level)
+        {
+            DuoSave.AddLevelBonus(card.Owner, level.Member, level.Percent);
+            await DuoHpMirror.GainMaxHp(card.Owner, level.Member, level.MaxHp);
+        }
         if (card is MightyGv mighty) mighty.UpgradeDeck();
-        return Task.CompletedTask;
     }
 
     /// <summary>Every fight: the permanent damage bonuses show up as powers.</summary>

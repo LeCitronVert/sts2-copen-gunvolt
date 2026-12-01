@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Deal 10 (12) damage. If the enemy has 10 Vulnerable or more, apply 3 (5) Debilitate.</summary>
+/// <summary>Tags-In Copen. Deal 10 (12) damage. If the enemy has 6 Vulnerable or more, apply 3 (5) Debilitate.</summary>
 public class RisingInferno() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -28,7 +28,7 @@ public class RisingInferno() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(10M, ValueProp.Move),
-        new DynamicVar("Vulnerable", 10M),
+        new DynamicVar("Vulnerable", 6M),
         new PowerVar<DebilitatePower>(3M),
     ];
 
