@@ -2,6 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.sts2.Core.Nodes.TopBar;
 using StsGunvoltCopen.StsGunvoltCopenCode.Character;
@@ -10,8 +11,11 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 /// <summary>
-/// The duo's HP outside the combat HUD: on the top bar and the character select screen, the heart icon becomes the
-/// Tagged-In character's head, with the partner's head and HP underneath in a smaller size. Visual only.
+/// The duo's HP outside the combat HUD: on the top bar, the heart icon becomes the Tagged-In character's head, with the
+/// partner's head and HP right after the HP in a smaller size, before the Gold. On the character select screen, the
+/// partner's head and HP are under the HP instead. In multiplayer, the player
+/// list on the left shows the Tagged-In character's head as the big icon, with the partner's head and HP under each duo's
+/// health bar. Visual only.
 /// </summary>
 public static class DuoHpDisplays
 {
@@ -86,24 +90,163 @@ public static class DuoHpDisplays
     [HarmonyPatch(typeof(NTopBarHp), nameof(NTopBarHp.Initialize))]
     public static class TopBarPatch
     {
+        private const string NodeName = "GvcTopBarPartnerHp";
+        private const float HeadSize = 40f;   // The heart is 53x80
+        private const int FontSize = 24;      // The HP is 32
+
         [HarmonyPostfix]
         public static void Postfix(NTopBarHp __instance, Player player)
         {
-            if (!DuoSave.IsDuo(player) || FindIcon(__instance) is not { } icon) return;
+            if (!DuoSave.IsDuo(player)) return;
+            Callable.From(() => Attach(__instance, player)).CallDeferred();
+        }
+
+        /// <summary>
+        /// The heart becomes the Tagged-In one's head, and the partner's head and HP sit right after the HP, smaller,
+        /// before the Gold (like the Shion mod's Rings counter).
+        /// </summary>
+        private static void Attach(NTopBarHp hpNode, Player player)
+        {
+            if (!GodotObject.IsInstanceValid(hpNode) || FindIcon(hpNode) is not { } icon ||
+                hpNode.GetParent() is not { } parent) return;
+            parent.GetNodeOrNull(NodeName)?.QueueFree();
+
+            var box = new HBoxContainer
+            {
+                Name = NodeName,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                CustomMinimumSize = new Vector2(0f, hpNode.Size.Y),
+            };
+            box.AddThemeConstantOverride("separation", 4);
+            var head = new TextureRect
+            {
+                CustomMinimumSize = new Vector2(HeadSize, HeadSize),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            box.AddChild(head);
+
+            // A copy of the HP label, so it matches its look (font, outline, shadow), smaller
+            Label label;
+            if (hpNode.GetNodeOrNull<Label>("%HpLabel") is { } hpLabel)
+            {
+                label = (Label)hpLabel.Duplicate();
+                label.UniqueNameInOwner = false;
+                label.CustomMinimumSize = Vector2.Zero;
+                label.AddThemeFontSizeOverride("font_size", FontSize);
+                label.AddThemeConstantOverride("outline_size", 10);
+            }
+            else
+            {
+                label = GvcUi.MakeLabel(FontSize, Colors.White, GvcUi.BoldFont(), 8);
+            }
+            label.Name = "Hp";
+            label.MouseFilter = Control.MouseFilterEnum.Ignore;
+            label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            box.AddChild(label);
+
+            parent.AddChild(box);
+            if (parent is Container)
+            {
+                parent.MoveChild(box, hpNode.GetIndex() + 1);
+            }
+            else
+            {
+                box.Position = hpNode.Position + new Vector2(hpNode.Size.X + 12f, 0f);
+            }
 
             void Refresh()
             {
-                if (!GodotObject.IsInstanceValid(icon)) return;
+                if (!GodotObject.IsInstanceValid(icon) || !GodotObject.IsInstanceValid(box)) return;
                 var active = DuoSave.Active(player);
-                var (hp, max) = DuoSave.GetHp(player, active.Other());
-                ShowDuo(icon, active, hp, max);
+                var partner = active.Other();
+                if (!icon.HasMeta(OriginalIconMeta)) icon.SetMeta(OriginalIconMeta, icon.Texture);
+                icon.Texture = GvcUi.Head(active);
+                icon.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+
+                var (hp, max) = DuoSave.GetHp(player, partner);
+                head.Texture = GvcUi.Head(partner);
+                head.Modulate = hp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;
+                label.Text = hp <= 0 ? "KO" : $"{hp}/{max}";
+                label.AddThemeColorOverride("font_color", hp <= 0 ? new Color("ff4a4a") : new Color("ff8f8f"));
             }
 
-            // Tag-In, partner HP and layout changes all show up within a quarter second
+            // Tag-In and partner HP changes show up within a quarter second
             var timer = new Godot.Timer { WaitTime = 0.25, Autostart = true, Name = "GvcDuoHpRefresh" };
             timer.Timeout += Refresh;
-            __instance.AddChild(timer);
-            Callable.From(Refresh).CallDeferred();
+            box.AddChild(timer);
+            Refresh();
+        }
+    }
+
+    // ── Multiplayer player list ──────────────────────────────────────────────
+
+    [HarmonyPatch(typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._Ready))]
+    public static class MultiplayerPlayerStatePatch
+    {
+        private const float RowTop = 58f;    // The health bar spans y 41-56 in the entry
+        private const float RowLeft = 63f;   // Lined up with the health bar
+        private const float HeadSize = 20f;
+
+        [HarmonyPostfix]
+        public static void Postfix(NMultiplayerPlayerState __instance)
+        {
+            var player = __instance.Player;
+            if (!DuoSave.IsDuo(player)) return;
+
+            var row = new Control
+            {
+                Name = PartnerRowName,
+                Position = new Vector2(RowLeft, RowTop),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            var head = new TextureRect
+            {
+                Size = new Vector2(HeadSize, HeadSize),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            row.AddChild(head);
+            var hp = GvcUi.MakeLabel(15, Colors.White, GvcUi.BoldFont(), 4);
+            hp.Position = new Vector2(HeadSize + 4f, (HeadSize - 22f) / 2f);
+            row.AddChild(hp);
+            __instance.AddChild(row);
+
+            // The big icon shows whoever is Tagged-In instead of the duo's icon
+            var icon = __instance.GetNodeOrNull<TextureRect>("%CharacterIcon");
+            if (icon != null)
+            {
+                icon.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+                icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            }
+
+            // The list is a VBoxContainer: a taller entry pushes the next players down
+            __instance.CustomMinimumSize += new Vector2(0f, HeadSize + 2f);
+
+            void Refresh()
+            {
+                if (!GodotObject.IsInstanceValid(row)) return;
+                var active = DuoSave.Active(player);
+                var partner = active.Other();
+                if (icon != null && GodotObject.IsInstanceValid(icon) && GvcUi.Head(active) is { } activeHead)
+                    icon.Texture = activeHead;
+                var (partnerHp, partnerMax) = DuoSave.GetHp(player, partner);
+                head.Texture = GvcUi.Head(partner);
+                head.Modulate = partnerHp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;
+                hp.Text = partnerHp <= 0 ? "KO" : $"{partnerHp}/{partnerMax}";
+                hp.AddThemeColorOverride("font_color", partnerHp <= 0 ? new Color("ff4a4a") : new Color("ff8f8f"));
+            }
+
+            // Tag-In and partner HP changes (also the remote players') show up within a quarter second
+            var timer = new Godot.Timer { WaitTime = 0.25, Autostart = true, Name = "GvcDuoHpRefresh" };
+            timer.Timeout += Refresh;
+            row.AddChild(timer);
+            Refresh();
         }
     }
 

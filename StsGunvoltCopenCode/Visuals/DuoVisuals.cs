@@ -43,8 +43,8 @@ public static class DuoVisualsPatch
 /// <item>EP as a segmented bar right under the buffs/debuffs list (it moves down as rows of powers are added): blue,
 /// then yellow, then red as it dries up; red while Overheated.</item>
 /// <item>Both gauges show an info hover tip with their current values.</item>
-/// <item>The partner's head and HP under the health bar ("KO" when knocked out), the Tagged-In one's head next to the
-/// health bar.</item>
+/// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
+/// the player list: under the health bar it hid the first buffs.)</item>
 /// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
 /// Copen's Anthem plays. (Lumen has no combat sprite, so she isn't shown.)</item>
@@ -161,8 +161,6 @@ public static class DuoVisuals
         private readonly Label _epLabel;
 
         private readonly TextureRect _activeHead;
-        private readonly TextureRect _partnerHead;
-        private readonly Label _partnerHp;
 
         private readonly Sprite2D _lola;
         private readonly AnimatedSprite2D _lolaIdol;
@@ -246,14 +244,9 @@ public static class DuoVisuals
                 hud.AddChild(_epRoot);
             }
 
-            // Heads and the partner's HP, around the health bar
+            // The Tagged-In one's head, next to the health bar
             _activeHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 14f));
             hud.AddChild(_activeHead);
-            _partnerHead = MakeHead(new Vector2(bounds.Position.X - 40f, bottom + 50f));
-            hud.AddChild(_partnerHead);
-            _partnerHp = GvcUi.MakeLabel(20, Colors.White);
-            _partnerHp.Position = new Vector2(bounds.Position.X - 4f, bottom + 52f);
-            hud.AddChild(_partnerHp);
 
             // Lola (faces left in her sprites: flipped to face the enemies) and Lumen
             _lola = new Sprite2D
@@ -356,14 +349,7 @@ public static class DuoVisuals
             _epLabel.Text = overheated ? $"OVERHEAT {state.Ep}" : $"EP {state.Ep}/{EpKudos.MaxEp}";
             _epRoot.Modulate = new Color(1f, 1f, 1f, active == DuoMember.Gunvolt ? 1f : InactiveAlpha + 0.2f);
 
-            // Heads and partner HP
-            var partner = active.Other();
             _activeHead.Texture = GvcUi.Head(active);
-            _partnerHead.Texture = GvcUi.Head(partner);
-            var (hp, max) = DuoSave.GetHp(_player, partner);
-            _partnerHp.Text = hp <= 0 ? "KO" : $"{hp}/{max}";
-            _partnerHp.AddThemeColorOverride("font_color", hp <= 0 ? EpLow : Colors.White);
-            _partnerHead.Modulate = hp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;
 
             // Companion: Lola only with Copen
             var anthem = _creature.HasPower<AnthemPower>();
