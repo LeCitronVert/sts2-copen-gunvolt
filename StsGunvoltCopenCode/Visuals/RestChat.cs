@@ -500,7 +500,21 @@ public static class RestChat
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             holder.AddChild(card);
-            card.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
+            // UpdateVisuals is a no-op until the card is ready (in the tree), and its _Ready doesn't fill the
+            // title/description: a fresh pooled card would keep the scene's "Broken Card" placeholder text
+            if (card.IsNodeReady())
+            {
+                card.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
+            }
+            else
+            {
+                void OnReady()
+                {
+                    card.Ready -= OnReady;
+                    card.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
+                }
+                card.Ready += OnReady;
+            }
             return holder;
         }
         catch (Exception e)
