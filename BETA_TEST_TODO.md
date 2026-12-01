@@ -235,3 +235,28 @@ Builds (live and beta), **not tested in game**.
 - ⚠️ todo: Septimal Surge / Infinite Surge / Shadowstriker / Septimal Burst / Photon Detonator are shared by both characters (they're about EP or "this turn"); Anchor Nexus, Handmade Necklace, Darkness Trigger and Beyond the Blue belong to the character who played them.
 - ⚠️ todo: "Hit 1 additional time" (Septimal Burst) is done as replaying the card (the whole attack again).
 - Zonda's and Asimov's EP for other characters: they always "have" EP, so Nova counts as 100% for them.
+
+## Batch 3 (2026-12-01): Gunvolt's Strikes, Copen's EX Skills, songs
+
+Re-export the `.pck` first (new card art, `cutins/luxia.png`, `audio/memoria_of_he.mp3`, `indigo_destiny.mp3`, `boundless_myth.mp3`; `python3 tools/import_batch3.py` re-imports them).
+
+- [ ] **Naga / Mizuchi / Technos / Orochi / Vasuki / Dullahan Strike**: Tag-In Gunvolt, Strike tag. Naga strips ALL Block first. Vasuki deals the target's total damage (Block included) to every other enemy, unpowered.
+- [ ] ⚠️ todo: "Tag 1" on the multi-target Strikes: Naga Tags every enemy, Mizuchi Tags each enemy it hit once.
+- [ ] **Twin Shredder** (ApeX 300), **CoLoSSAL MAELSTROM** (EX, +10 (12) per 100 Kudos), **Orbital Edge** (EX, + each enemy's Vulnerable, then removed), **Shroud Spear** (EX, Strength loss = Vulnerable for 1 (2) enemy turns, given back after).
+- [ ] **Rising Cyclone**, **Doomsday Charge** (Kudos/5 → /4; Kudos lost if the target survives), **Gatling Blitz** (spends 50 Kudos per hit, the hits' own Kudos count; safety stop at 200 hits).
+- [ ] **Whirling Chopper**: draws as many cards as it Exhausted and gives that much energy.
+- [ ] **Rolling Ripper** / **Optic Barrier**: Strength / Thorns until the end of your turn (they swap out with Copen like other buffs).
+- [ ] **Lightning Assault** (Oversurge, no EP): the enemy loses Strength equal to the unblocked damage until the end of its turn. ⚠️ todo: upgrade read as +1 damage per level.
+- [ ] **Voltaic Buster** (Oversurge, no cut-in): charges = missing EP − 50 (+ bonus); can only target an enemy with HP below its charges, and kills it (bosses included). ⚠️ todo: upgrades take 10 off the −50 until it's 0, then +3 charges per level. Other characters have no missing EP. Cinematic: Gunvolt dashes in and pushes the enemy, flies off the top, 1.5 s later comes back grabbing it (random: left→right, right→left or top→bottom), stops halfway while the enemy hits the edge of the screen and explodes (blue electric burst from the berserk sheet), then hops down and goes home. If the kill is prevented, the enemy's visuals come back.
+- [ ] **Arc Unleash** (Oversurge): Copen's Attacks pay 10 EP when played and deal +1 (per level) damage; while Overheated they're normal. Short on EP = Overheat after the card.
+- [ ] **Memoria of He**: Lumen's song (Gunvolt only, paused while he's out): Strike cards x2 damage.
+- [ ] **Indigo Duet**: song for both (not paused). Every card Tag-In gives the incoming character 1 (2) Strength + 1 Dexterity. Lola shows her idol form. Plays "Indigo Destiny". The Tag-In after a KO triggers it too.
+- [ ] **Djinn's Wish**: Luxia's cut-in (always), "Boundless Myth"; 3 Vigor each turn until the next KO, which then always triggers Anthem (even with Muse Zonda) without using up the Talk chance. Removed from the deck when played.
+- [ ] **Lumen** (new sprite sheet) floats behind Gunvolt, wings spread, while she sings for him: Beyond the Blue, Memoria of He, Fateful Reincarnation, Indigo Duet (while he's Tagged-In) and his Anthem. Fades in/out. Position/scale to tune in `DuoVisuals.cs`.
+- [ ] **Fateful Reincarnation**: Lumen's cut-in (always), "Fateful Reincarnation" plays; for 3 turns (paused while Gunvolt is out) he deals x2 damage, EP costs 0, can't lose HP, has the Anthem aura and is berserk, floating. Upgrade: Retain.
+- [ ] When it ends: Gunvolt is KO'd (Anthem / Djinn's Wish can't save him; if Copen is already KO'd he stays up and dies with everyone), Copen Tags-In, then **Vanishing World** auto-plays with "Vanishing World" playing: berserk Gunvolt teleports to the middle, turns white, becomes the Primal Dragon, cut-in "VANISHING WORLD" (primal dragon art), the screen turns white with every creature and the dragon in black, electric explosions on everyone, then it kills EVERYONE, players first. Death prevention works (Fairy in a Bottle, Anthem, Djinn's Wish...).
+- [ ] Game over from it: no run-end screen, straight back to the title. Otherwise the screen fades back to normal over 2 s.
+- [ ] Another character playing it: no KO first; they teleport to the middle, attack 4 times while the screen goes white, explosions, then they dissolve (black specks drifting off, Thanos style) before the kill.
+- [ ] ⚠️ todo: the Primal Dragon is only the dragon's body piece from the packed sheet (the sheet has no whole frame); it's only ever seen as a white then black silhouette. Berserk Gunvolt is one frame (no animation), floating with a bob.
+- [ ] Not done: power icons for the new powers (placeholder).
+- [ ] Known: the release loader build fails on the other game branch in `DuoVisuals.cs` (`ToggleIsInteractable`, `AnimDisableUi`, `AnimEnableUi`), from the architect-cutscene fix, not this batch.

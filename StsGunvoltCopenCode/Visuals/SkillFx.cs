@@ -10,7 +10,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// Gunvolt's skill animations, from the sprite sheets in images/fx/ (horizontal strips of same-size cells, made by
 /// tools/import_batch2.py). Visual only: the cards await these (scaled waits) and then deal their damage.
 /// </summary>
-public static class SkillFx
+public static partial class SkillFx
 {
     private sealed record Strip(int Width, int Height, int Frames);
 
@@ -27,6 +27,7 @@ public static class SkillFx
         ["grand_strizer_blade"] = new(190, 149, 10),
         ["crashbolt"] = new(89, 256, 8),
         ["dragonsphere"] = new(126, 85, 10),
+        ["electric_burst"] = new(440, 440, 5),
     };
 
     private static Node? Container => NCombatRoom.Instance?.CombatVfxContainer;

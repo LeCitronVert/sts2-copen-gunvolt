@@ -59,6 +59,8 @@ public static class DuoTagIn
         if (!DuoSave.IsDuo(player) || DuoSave.Active(player) == member || IsKnockedOut(player, member)) return;
         Swap(player);
         await Cmd.CustomScaledWait(0.05f, 0.15f);
+        // Indigo Duet: whoever Tags-In gains Strength and Dexterity
+        if (player.Creature.GetPower<IndigoDuetPower>() is { } duet) await duet.OnTagIn(choiceContext);
     }
 
     /// <summary>
@@ -144,7 +146,19 @@ public static class DuoTagIn
 
         // Out of combat (events…) there's no Anthem roll: the partner just takes over
         var chance = AnthemChancePerTalk * DuoSave.AnthemTalks(player, active);
-        if (CombatManager.Instance.IsInProgress && chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
+        // Fateful Reincarnation's end: Gunvolt is simply KO'd
+        if (state.ForcedKo)
+        {
+            state.ForcedKo = false;
+            if (!IsKnockedOut(player, active.Other())) outcome = DeathOutcome.PartnerTagsIn;
+        }
+        // Djinn's Wish: Anthem is guaranteed (whatever the Talks or Muse Zonda)
+        else if (CombatManager.Instance.IsInProgress && player.Creature.HasPower<DjinnsWishPower>()
+            && !player.Creature.HasPower<AnthemPower>())
+        {
+            outcome = DeathOutcome.Anthem;
+        }
+        else if (CombatManager.Instance.IsInProgress && chance > 0m && !player.Creature.HasPower<AnthemPower>() && !player.Creature.HasPower<IpMuseZondaPower>()
             && (decimal)player.RunState.Rng.Niche.NextFloat() < chance)
         {
             outcome = DeathOutcome.Anthem;
@@ -172,6 +186,8 @@ public static class DuoTagIn
             {
                 // The KO plays as if it were the end, then nothing for a moment, then the song
                 var member = DuoSave.Active(player);
+                // Djinn's Wish is fulfilled
+                if (player.Creature.GetPower<DjinnsWishPower>() is { } wish) await PowerCmd.Remove(wish);
                 await DuoKoFx.PlayKo(player.Creature);
                 await Cmd.Wait(AnthemSilence, ignoreCombatEnd: true);
                 AnthemStarted?.Invoke(player, member);
@@ -191,6 +207,11 @@ public static class DuoTagIn
                 await DuoKoFx.PlayKo(player.Creature);
                 Swap(player);
                 await Cmd.CustomScaledWait(0.2f, 0.4f);
+                // Indigo Duet: a Tag-In after a KO counts too
+                if (player.Creature.GetPower<IndigoDuetPower>() is { } duet)
+                {
+                    await duet.OnTagIn(new ThrowingPlayerChoiceContext());
+                }
                 break;
         }
     }

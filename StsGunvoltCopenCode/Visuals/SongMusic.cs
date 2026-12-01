@@ -8,7 +8,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 /// <summary>
 /// Songs (the Song keyword) replace the run music while their power is on the Tagged-In character: Lumen's "Beyond the
-/// Blue" (Gunvolt), Lola's "Beyond Probability" (Darkness Trigger, Copen). A singer's song is paused while their character is Tagged out, and resumes where it was on Tag-In. Anthem's
+/// Blue" (Gunvolt), Lola's "Beyond Probability" (Darkness Trigger, Copen), Lumen's "Memoria of He" (Gunvolt), Lumen and Lola's
+/// "Indigo Destiny" (Indigo Duet, both) and the Djinn's "Boundless Myth" (Djinn's Wish, both). A singer's song is paused while their character is Tagged out, and resumes where it was on Tag-In. Anthem's
 /// music (<see cref="AnthemMusic"/>) takes precedence. Local audio only; synced from the duo HUD's refresh.
 /// </summary>
 public static class SongMusic
@@ -18,18 +19,39 @@ public static class SongMusic
 
     /// <summary>The song the creature's powers ask for, if any.</summary>
     private static string? Wanted(Creature creature) =>
-        creature.HasPower<DarknessTriggerPower>() ? "beyond_probability"
+        creature.HasPower<FatefulReincarnationPower>() ? "fateful_reincarnation"
+        : creature.HasPower<DjinnsWishPower>() ? "boundless_myth"
+        : creature.HasPower<DarknessTriggerPower>() ? "beyond_probability"
+        : creature.HasPower<IndigoDuetPower>() ? "indigo_destiny"
+        : creature.HasPower<MemoriaOfHePower>() ? "memoria_of_he"
         : creature.HasPower<BeyondTheBluePower>() ? "beyond_the_blue"
         : null;
 
     /// <summary>Whether a power is one of the songs (to pause it while its singer's character is Tagged out).</summary>
     public static bool IsSong(MegaCrit.Sts2.Core.Models.PowerModel power) =>
-        power is BeyondTheBluePower or DarknessTriggerPower;
+        power is BeyondTheBluePower or DarknessTriggerPower or MemoriaOfHePower or FatefulReincarnationPower;
 
     /// <param name="waitingOnPartner">Whether a song power waits with the Tagged-out partner (then it's paused).</param>
+    /// <summary>A song playing whatever the powers say (Vanishing World), until <see cref="EndForced"/>.</summary>
+    private static bool _forced;
+
+    public static void PlayForced(string song)
+    {
+        AnthemMusic.Stop();
+        _forced = true;
+        Play(song);
+    }
+
+    public static void EndForced()
+    {
+        if (!_forced) return;
+        _forced = false;
+        Stop();
+    }
+
     public static void Sync(Creature creature, bool waitingOnPartner)
     {
-        if (creature.HasPower<AnthemPower>()) return;
+        if (_forced || creature.HasPower<AnthemPower>()) return;
         var wanted = Wanted(creature);
         if (wanted == null)
         {
@@ -60,9 +82,10 @@ public static class SongMusic
         _song = song;
     }
 
+    /// <summary>Stops the song (not a forced one: song powers removed by deaths during Vanishing World).</summary>
     public static void Stop()
     {
-        if (_player == null) return;
+        if (_forced || _player == null) return;
         StopPlayer();
         NRunMusicController.Instance?.StopCustomMusic();
     }

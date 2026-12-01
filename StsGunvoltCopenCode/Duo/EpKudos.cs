@@ -42,6 +42,9 @@ public sealed class DuoCombatState
     /// <summary>EP just absorbed a hit (<see cref="EpKudos.AbsorbDamage"/>): play the visual once the hit is resolved.</summary>
     public bool AbsorbPending;
 
+    /// <summary>Fateful Reincarnation's end: Gunvolt's KO can't be prevented by Anthem or Djinn's Wish.</summary>
+    public bool ForcedKo;
+
     /// <summary>That absorption used up the last EP: Overheat once the hit is resolved.</summary>
     public bool AbsorbOverheat;
 }
@@ -141,7 +144,8 @@ public static class EpKudos
     /// <summary>An EP cost after Infinite Surge (0) and Septimal Surge (halved, rounded up).</summary>
     public static int EffectiveEpCost(Player player, int cost)
     {
-        if (cost <= 0 || player.Creature.HasPower<InfiniteSurgePower>()) return 0;
+        if (cost <= 0 || player.Creature.HasPower<InfiniteSurgePower>()
+            || player.Creature.HasPower<FatefulReincarnationPower>()) return 0;
         if (player.Creature.HasPower<SeptimalSurgePower>()) return (cost + 1) / 2;
         return cost;
     }
@@ -386,6 +390,15 @@ public static class EpKudos
         var state = Get(player);
         if (state.Kudos == 0) return;
         state.Kudos = 0;
+        NotifyChanged(player);
+    }
+
+    /// <summary>Spends <paramref name="amount"/> Kudos (Gatling Blitz).</summary>
+    public static void SpendKudos(Player player, int amount)
+    {
+        var state = Get(player);
+        if (amount <= 0 || state.Kudos == 0) return;
+        state.Kudos = Math.Max(0, state.Kudos - amount);
         NotifyChanged(player);
     }
 

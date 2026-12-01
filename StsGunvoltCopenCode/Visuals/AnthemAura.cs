@@ -14,7 +14,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <item>A soft halo behind the body and a light on it (<see cref="RainbowGlow"/>).</item>
 /// <item>Rising particles and rare sparks (scenes/anthem_particles.tscn).</item>
 /// </list>
-/// On while the creature has <see cref="AnthemPower"/>. Visual only.
+/// On while the creature has <see cref="AnthemPower"/> or <see cref="FatefulReincarnationPower"/>. Visual only.
 /// </summary>
 public sealed class AnthemAuraFx
 {
@@ -61,7 +61,9 @@ public sealed class AnthemAuraFx
     private void Poll()
     {
         if (!GodotObject.IsInstanceValid(_node)) return;
-        var active = _creature.IsAlive && _creature.HasPower<AnthemPower>() && !DuoKoFx.IsPlaying(_creature);
+        var active = _creature.IsAlive
+                     && (_creature.HasPower<AnthemPower>() || _creature.HasPower<FatefulReincarnationPower>())
+                     && !DuoKoFx.IsPlaying(_creature);
 
         // Every poll: the game refuses to spawn the flames while the creature isn't interactable, so it retries
         _flames.SetActive(active);

@@ -65,7 +65,9 @@ public static class DuoUiVisibilityPatch
 /// the player list: under the health bar it hid the first buffs.)</item>
 /// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
-/// Copen's Anthem plays. (Lumen has no combat sprite, so she isn't shown.)</item>
+/// Copen's Anthem plays.</item>
+/// <item>Lumen floats behind Gunvolt, wings spread, while she sings for him (his songs, Indigo Duet, his Anthem).</item>
+/// <item>Fateful Reincarnation: Gunvolt is berserk, floating a little above the ground.</item>
 /// <item>EP absorbing a hit: two see-through afterimages of Gunvolt split to his left and right, then merge back. The
 /// EP the enemies' attack intents would absorb pulses red at the end of the EP gauge (like Damage Debt on HP).</item>
 /// </list>
@@ -189,7 +191,14 @@ public static class DuoVisuals
         private readonly AnimatedSprite2D _lolaIdol;
         private readonly AnimatedSprite2D _lolaDarkness;
 
+        /// <summary>Lumen and her wings, behind Gunvolt (children of the visuals, before the body).</summary>
+        private readonly Node2D _lumen;
+        private bool _lumenShown;
+
         private DuoMember _shown;
+        private bool _berserkShown;
+        private Tween? _berserkBob;
+        private Vector2 _bodyOffset;
 
         /// <summary>The HUD's UI part (everything but the companions), hidden with the health bar.</summary>
         public Node2D UiRoot { get; }
@@ -273,6 +282,57 @@ public static class DuoVisuals
             };
             hud.AddChild(_lolaDarkness);
             _lolaDarkness.Play("idle");
+
+            // Lumen (faces left in her sprites: flipped to face the enemies), behind Gunvolt and up, wings behind her
+            _lumen = new Node2D
+            {
+                Name = "GvcLumen",
+                Position = new Vector2(centerX - bounds.Size.X * 0.45f, top + 30f),
+                Modulate = new Color(1, 1, 1, 0),
+                Visible = false,
+            };
+            var wings = new AnimatedSprite2D
+            {
+                SpriteFrames = MakeStripFrames(Image("sprites", "lumen_wings.png"), 96, 92, 3, 5f),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FlipH = true,
+                Scale = new Vector2(2.6f, 2.6f),
+                Position = new Vector2(0f, -30f),
+                Modulate = new Color(1, 1, 1, 0.7f),
+            };
+            _lumen.AddChild(wings);
+            wings.Play("idle");
+            var lumen = new AnimatedSprite2D
+            {
+                SpriteFrames = MakeStripFrames(Image("sprites", "lumen_idle.png"), 52, 72, 9, 8f),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FlipH = true,
+                Scale = new Vector2(2.6f, 2.6f),
+            };
+            _lumen.AddChild(lumen);
+            lumen.Play("idle");
+            visuals.AddChild(_lumen);
+            visuals.MoveChild(_lumen, 0); // Behind the body
+            var float_ = _lumen.CreateTween().SetLoops();
+            float_.TweenProperty(_lumen, "position:y", _lumen.Position.Y - 10f, 0.9f).SetTrans(Tween.TransitionType.Sine);
+            float_.TweenProperty(_lumen, "position:y", _lumen.Position.Y, 0.9f).SetTrans(Tween.TransitionType.Sine);
+        }
+
+        /// <summary>Whether Lumen sings for the Tagged-In Gunvolt.</summary>
+        private bool LumenSings(DuoMember active) =>
+            active == DuoMember.Gunvolt
+            && (_creature.HasPower<BeyondTheBluePower>() || _creature.HasPower<MemoriaOfHePower>()
+                || _creature.HasPower<FatefulReincarnationPower>() || _creature.HasPower<IndigoDuetPower>()
+                || _creature.HasPower<AnthemPower>());
+
+        private void SetLumen(bool shown)
+        {
+            if (shown == _lumenShown || !GodotObject.IsInstanceValid(_lumen)) return;
+            _lumenShown = shown;
+            if (shown) _lumen.Visible = true;
+            var tween = _lumen.CreateTween();
+            tween.TweenProperty(_lumen, "modulate:a", shown ? 1f : 0f, 0.4f);
+            if (!shown) tween.TweenCallback(Callable.From(() => _lumen.Visible = _lumenShown));
         }
 
         public void AddKudosCredit(string credit, int amount, bool gunvoltPool) => _kudos.AddCredit(credit, amount, gunvoltPool);
@@ -283,7 +343,8 @@ public static class DuoVisuals
         {
             _ipPile.Bind();
             var active = DuoSave.Active(_player);
-            if (active != _shown || swapped) ShowCharacter(active, flash: swapped);
+            var berserk = active == DuoMember.Gunvolt && _creature.HasPower<FatefulReincarnationPower>();
+            if (active != _shown || swapped || berserk != _berserkShown) ShowCharacter(active, berserk, flash: swapped || berserk != _berserkShown);
 
             // Kudos (Gunvolt's own while he gathers them with Sprinting Through Darkness)
             var state = EpKudos.Get(_player);
@@ -315,8 +376,9 @@ public static class DuoVisuals
             var anthem = _creature.HasPower<AnthemPower>();
             var darkness = _creature.HasPower<DarknessTriggerPower>();
             _lolaDarkness.Visible = darkness && active == DuoMember.Copen;
-            _lolaIdol.Visible = anthem && active == DuoMember.Copen && !darkness;
+            _lolaIdol.Visible = (anthem || _creature.HasPower<IndigoDuetPower>()) && active == DuoMember.Copen && !darkness;
             _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible && !darkness;
+            SetLumen(LumenSings(active) && _creature.IsAlive);
 
             SongMusic.Sync(_creature, state.PartnerBuffs.Any(SongMusic.IsSong));
         }
@@ -350,15 +412,36 @@ public static class DuoVisuals
             return new HoverTip(new LocString("static_hover_tips", "STSGUNVOLTCOPEN-KUDOS_GAUGE.title"), description);
         }
 
-        private void ShowCharacter(DuoMember member, bool flash)
+        private void ShowCharacter(DuoMember member, bool berserk, bool flash)
         {
+            var wasBerserk = _berserkShown;
             _shown = member;
+            _berserkShown = berserk;
             if (_visuals.GetCurrentBody() is not AnimatedSprite2D body) return;
             var path = member == DuoMember.Gunvolt ? GunvoltFrames : CopenFrames;
             if (!ResourceLoader.Exists(path)) return;
             DuoKoFx.Reset(body);
-            body.SpriteFrames = ResourceLoader.Load<SpriteFrames>(path);
-            body.FlipH = member == DuoMember.Copen; // Copen's sprites face left
+
+            // Berserk float: up a little, bobbing
+            if (wasBerserk)
+            {
+                _berserkBob?.Kill();
+                _berserkBob = null;
+                body.Offset = _bodyOffset;
+            }
+            var frames = ResourceLoader.Load<SpriteFrames>(path);
+            if (berserk)
+            {
+                frames = BerserkFrames(frames);
+                _bodyOffset = body.Offset;
+                body.Offset = _bodyOffset + new Vector2(0f, -10f);
+                _berserkBob = body.CreateTween().SetLoops();
+                _berserkBob.TweenProperty(body, "offset:y", _bodyOffset.Y - 14f, 0.8f).SetTrans(Tween.TransitionType.Sine);
+                _berserkBob.TweenProperty(body, "offset:y", _bodyOffset.Y - 10f, 0.8f).SetTrans(Tween.TransitionType.Sine);
+            }
+            body.SpriteFrames = frames;
+            // Copen's sprites face left, and so does berserk Gunvolt
+            body.FlipH = member == DuoMember.Copen || berserk;
             body.Play("idle");
             if (!flash) return;
             body.Modulate = new Color(3f, 3f, 3f);
@@ -437,6 +520,29 @@ public static class DuoVisuals
         TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
         MouseFilter = Control.MouseFilterEnum.Ignore,
     };
+
+    private static SpriteFrames? _berserkFrames;
+
+    /// <summary>Every animation of Gunvolt's frames, as his single berserk frame (Fateful Reincarnation).</summary>
+    private static SpriteFrames BerserkFrames(SpriteFrames gunvolt)
+    {
+        if (_berserkFrames != null) return _berserkFrames;
+        var frames = new SpriteFrames();
+        if (frames.HasAnimation("default")) frames.RemoveAnimation("default");
+        var texture = GvcUi.LoadTexture(Image("sprites", "gunvolt_berserk.png"));
+        foreach (var name in gunvolt.GetAnimationNames())
+        {
+            frames.AddAnimation(name);
+            frames.SetAnimationLoop(name, gunvolt.GetAnimationLoop(name));
+            frames.SetAnimationSpeed(name, gunvolt.GetAnimationSpeed(name));
+            var count = Math.Max(1, gunvolt.GetFrameCount(name));
+            for (var i = 0; i < count; i++)
+            {
+                if (texture != null) frames.AddFrame(name, texture);
+            }
+        }
+        return _berserkFrames = frames;
+    }
 
     /// <summary>A looping "idle" animation from a vertical strip of frames.</summary>
     private static SpriteFrames MakeStripFrames(string path, int width, int height, int count, float fps)
