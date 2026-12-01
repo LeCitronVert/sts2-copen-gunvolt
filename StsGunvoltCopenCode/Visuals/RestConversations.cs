@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
 using StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 
@@ -18,7 +19,15 @@ public static class RestConversations
     private const string SeenFile = "user://StsGunvoltCopen_seen_chats.txt";
     private const float LowHp = 0.3f;
 
-    private sealed record Conversation(string Id, Func<Player, bool>? Condition);
+    /// <param name="Showcase">What triggered it (a card in the deck), flashed on screen before the chat starts.</param>
+    private sealed record Conversation(string Id, Func<Player, bool>? Condition, Func<Player, CardModel?>? Showcase = null);
+
+    /// <summary>A conversation triggered by having a <typeparamref name="T"/> in the deck: that card is shown first.</summary>
+    private static Conversation WithCard<T>(string id) where T : CardModel =>
+        new(id, p => FindCard<T>(p) != null, FindCard<T>);
+
+    private static CardModel? FindCard<T>(Player player) where T : CardModel =>
+        player.Deck.Cards.FirstOrDefault(c => c is T);
 
     /// <summary>Per character, in priority order: conditional ones (most specific first), then the unconditional ones.</summary>
     private static readonly Dictionary<DuoMember, Conversation[]> Conversations = new()
@@ -27,7 +36,7 @@ public static class RestConversations
         [
             new("both_low_hp", p => IsLow(p, DuoMember.Copen) && IsLow(p, DuoMember.Gunvolt)),
             new("copen_low_hp", p => IsLow(p, DuoMember.Copen)),
-            new("adept_slayer", p => p.Deck.Cards.Any(c => c is IpCopenAdeptSlayer)),
+            WithCard<IpCopenAdeptSlayer>("adept_slayer"),
             new("copen_of_your_world", null),
             new("birthday", null),
         ],
@@ -35,8 +44,8 @@ public static class RestConversations
         [
             new("both_low_hp", p => IsLow(p, DuoMember.Copen) && IsLow(p, DuoMember.Gunvolt)),
             new("gunvolt_low_hp", p => IsLow(p, DuoMember.Gunvolt)),
-            new("kirin_xx", p => p.Deck.Cards.Any(c => c is IpKirinXx)),
-            new("kirin", p => p.Deck.Cards.Any(c => c is IpKirin)),
+            WithCard<IpKirinXx>("kirin_xx"),
+            WithCard<IpKirin>("kirin"),
             new("lola_idol", null),
         ],
     };
@@ -63,6 +72,21 @@ public static class RestConversations
         var unseen = eligible.FirstOrDefault(c => !seen.Contains(Key(member, c.Id)));
         if (unseen != null) return unseen.Id;
         return eligible.OrderBy(c => seen.IndexOf(Key(member, c.Id))).First().Id;
+    }
+
+    /// <summary>The deck card that triggered conversation <paramref name="id"/>, to show before it, or null.</summary>
+    public static CardModel? Showcase(Player player, DuoMember member, string id)
+    {
+        if (!Conversations.TryGetValue(member, out var all)) return null;
+        try
+        {
+            return all.FirstOrDefault(c => c.Id == id)?.Showcase?.Invoke(player);
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Couldn't find the rest chat's trigger: {e}");
+            return null;
+        }
     }
 
     /// <summary>Remembers the conversation as the most recently seen one.</summary>

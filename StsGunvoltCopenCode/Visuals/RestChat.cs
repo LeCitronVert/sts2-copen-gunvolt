@@ -69,10 +69,15 @@ public static class RestChat
         var who = member == DuoMember.Gunvolt ? "gunvolt" : "copen";
         List<ChatLine> lines = [];
         var seed = talkIndex + 1;
+        CardModel? showcase = null;
         if (!GvcConfig.FastModeDialogues && RestConversations.Pick(player, member) is { } id)
         {
             lines = LoadChat($"{KeyPrefix}.{who}.full.{id}");
-            if (lines.Count > 0) RestConversations.MarkSeen(member, id);
+            if (lines.Count > 0)
+            {
+                RestConversations.MarkSeen(member, id);
+                showcase = RestConversations.Showcase(player, member, id);
+            }
             seed = id.GetHashCode() & 0xffff;
         }
         if (lines.Count == 0)
@@ -85,7 +90,7 @@ public static class RestChat
             lines = LoadChat($"{KeyPrefix}.{who}.{pool}.{talkIndex % count + 1}");
         }
         if (lines.Count == 0) return;
-        Show(lines, seed);
+        Show(lines, seed, showcase);
     }
 
     private static int CountShortLines(string who, string pool)
@@ -115,7 +120,8 @@ public static class RestChat
         return new ChatLine(shadow ? "???" : name, portrait, line?.GetFormattedText() ?? "", shadow, card);
     }
 
-    private static void Show(List<ChatLine> lines, int seed)
+    /// <param name="showcase">The card that triggered the conversation: flashed in the middle before the first line.</param>
+    private static void Show(List<ChatLine> lines, int seed, CardModel? showcase)
     {
         if (Engine.GetMainLoop() is not SceneTree tree) return;
         var vp = tree.Root.GetVisibleRect().Size;
@@ -337,9 +343,80 @@ public static class RestChat
             }
         }
 
+        // ── Trigger reveal: the card that unlocked this chat flashes in before anyone talks ─
+        Control? reveal = null;
+        Tween? revealTween = null;
+
+        void EndReveal()
+        {
+            if (reveal == null) return;
+            var card = reveal;
+            reveal = null;
+            revealTween?.Kill();
+            if (GodotObject.IsInstanceValid(card))
+            {
+                var outro = card.CreateTween().SetParallel();
+                outro.TweenProperty(card, "scale", Vector2.One * 0.6f, 0.2f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
+                outro.TweenProperty(card, "modulate:a", 0f, 0.2f);
+                outro.Chain().TweenCallback(Callable.From(card.QueueFree));
+            }
+            ShowLine(0);
+        }
+
+        void StartReveal(CardModel card)
+        {
+            reveal = MakeCard(card, vp);
+            if (reveal == null)
+            {
+                ShowLine(0);
+                return;
+            }
+            textBox.Modulate = new Color(1, 1, 1, 0);
+
+            // Glow behind the card, pulsing in the accent color
+            var glow = new Polygon2D
+            {
+                Polygon = GvcUi.JaggedEllipse(Vector2.Zero, new Vector2(h * 0.3f, h * 0.36f), 40, 0.08f, seed + 21),
+                Color = new Color(PinkAccent, 0.45f),
+            };
+            reveal.AddChild(glow);
+            reveal.MoveChild(glow, 0);
+            var pulse = glow.CreateTween().SetLoops();
+            pulse.TweenProperty(glow, "scale", Vector2.One * 1.12f, 0.45f).SetTrans(Tween.TransitionType.Sine);
+            pulse.TweenProperty(glow, "scale", Vector2.One, 0.45f).SetTrans(Tween.TransitionType.Sine);
+
+            // White flash over the whole screen
+            var flash = GvcUi.Rect(Colors.White, Vector2.Zero, vp);
+            flash.MouseFilter = Control.MouseFilterEnum.Ignore;
+
+            root.AddChild(reveal);
+            root.AddChild(flash);
+            var flashTween = flash.CreateTween();
+            flashTween.TweenInterval(0.15f);
+            flashTween.TweenProperty(flash, "modulate:a", 0f, 0.35f);
+            flashTween.TweenCallback(Callable.From(flash.QueueFree));
+
+            reveal.Scale = Vector2.One * 1.6f;
+            revealTween = reveal.CreateTween();
+            revealTween.TweenInterval(0.15f);
+            revealTween.TweenProperty(reveal, "scale", Vector2.One * 1.15f, 0.4f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            // A little shake, then the chat starts on its own (or on click)
+            revealTween.TweenProperty(reveal, "rotation_degrees", -4f, 0.06f);
+            revealTween.TweenProperty(reveal, "rotation_degrees", 4f, 0.08f);
+            revealTween.TweenProperty(reveal, "rotation_degrees", 0f, 0.06f);
+            revealTween.TweenInterval(1.4f);
+            revealTween.TweenCallback(Callable.From(EndReveal));
+        }
+
         void Advance()
         {
             if (closing || !GodotObject.IsInstanceValid(root)) return;
+            if (reveal != null)
+            {
+                EndReveal();
+                return;
+            }
             if (index + 1 < lines.Count) ShowLine(index + 1);
             else Close();
         }
@@ -402,16 +479,20 @@ public static class RestChat
         flicker.TweenProperty(streak, "width", h * 0.034f, 0.12f);
         flicker.TweenProperty(streak, "width", h * 0.024f, 0.16f);
 
-        ShowLine(0);
+        if (showcase != null) StartReveal(showcase);
+        else ShowLine(0);
     }
 
     /// <summary>The card with that ID (e.g. "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER"), centered on screen.</summary>
-    private static Control? MakeCard(string cardId, Vector2 vp)
+    private static Control? MakeCard(string cardId, Vector2 vp) =>
+        ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == cardId) is { } model ? MakeCard(model, vp) : null;
+
+    /// <summary>That card (e.g. the deck's own copy, upgrades and all), centered on screen.</summary>
+    private static Control? MakeCard(CardModel model, Vector2 vp)
     {
         try
         {
-            var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == cardId);
-            if (model == null || NCard.Create(model) is not { } card) return null;
+            if (NCard.Create(model) is not { } card) return null;
             var holder = new Control
             {
                 Position = vp / 2f,

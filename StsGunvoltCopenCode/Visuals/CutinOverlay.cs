@@ -35,6 +35,7 @@ public static class CutinOverlay
     private const float NameHold = 0.9f;     // Full art + skill name
     private const float FadeOut = 0.25f;
     private const float FaceZoom = 2.6f;
+    private const float FacePush = 0.35f;    // How much further the close-up slowly zooms in while it holds
 
     private const float PunchIn = 0.18f;     // Fade-in and punch on the face, together
     private const float Flash = 0.04f;
@@ -325,10 +326,10 @@ public static class CutinOverlay
         var tween = root.CreateTween().SetSpeedScale(SpeedScale(hasChant));
         tween.TweenProperty(root, "modulate:a", 1f, FadeIn);
 
-        // Close-up: punch in on the face, then a slow push while it holds
+        // Close-up: punch in on the face, then a slow zoom in while it holds (and the chant appears)
         tween.Parallel().TweenProperty(art, "scale", Vector2.One * FaceZoom, PunchIn)
             .SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-        tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom - 0.15f), faceHold - 0.1f)
+        tween.Chain().TweenProperty(art, "scale", Vector2.One * (FaceZoom + FacePush), faceHold - 0.1f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 
         // The chant slides slowly through the close-up (top and bottom from the left, middle from the right)
@@ -394,6 +395,16 @@ public static class CutinOverlay
             }
             var label = GvcUi.MakeLabel(fontSize, palette.Accent.Lightened(0.7f), font, 14, palette.Accent.Darkened(0.1f));
             label.Text = lines[i];
+            // A dark slanted strip behind each line, so it reads over any part of the art (the middle one sits on the face)
+            var backing = new StyleBoxFlat
+            {
+                BgColor = new Color(palette.BannerFill, 0.78f),
+                BorderColor = new Color(palette.Accent, 0.9f),
+                BorderWidthTop = 3, BorderWidthBottom = 3,
+                ContentMarginLeft = 34, ContentMarginRight = 34, ContentMarginTop = 2, ContentMarginBottom = 6,
+                Skew = new Vector2(0.3f, 0f),
+            };
+            label.AddThemeStyleboxOverride("normal", backing);
             label.AddThemeConstantOverride("shadow_outline_size", 34);
             label.AddThemeColorOverride("font_shadow_color", new Color(palette.Accent, 0.7f));
             label.AddThemeConstantOverride("shadow_offset_x", 0);
