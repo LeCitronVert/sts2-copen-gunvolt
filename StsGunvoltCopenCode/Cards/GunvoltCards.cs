@@ -247,6 +247,8 @@ public class GalvanicPatch() : OversurgeCard(1, CardType.Skill, CardRarity.Uncom
 {
     public override bool SpendsAllEp => true;
 
+    protected override IEnumerable<CardKeyword> CardKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CalculationBaseVar(0M),
