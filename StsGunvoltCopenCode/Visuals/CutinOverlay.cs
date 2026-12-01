@@ -379,9 +379,9 @@ public static class CutinOverlay
     {
         var result = new List<(Label, float, bool, float)>();
         var font = GvcUi.BoldFont();
-        var maxWidth = viewport.X * 0.9f;
+        var maxWidth = viewport.X * 0.8f;
         // Top, middle, bottom: (left edge or right edge as a fraction of the screen, vertical centre)
-        (float X, float Y)[] slots = [(0.07f, 0.15f), (0.93f, 0.56f), (0.2f, 0.86f)];
+        (float X, float Y)[] slots = [(0.12f, 0.28f), (0.88f, 0.52f), (0.2f, 0.76f)];
         for (var i = 0; i < Math.Min(lines.Count, slots.Length); i++)
         {
             var fromLeft = i != 1;
@@ -400,8 +400,8 @@ public static class CutinOverlay
             label.Size = label.GetMinimumSize();
             label.PivotOffset = label.Size / 2f;
             var restX = fromLeft
-                ? Math.Min(viewport.X * slots[i].X, viewport.X * 0.97f - label.Size.X)
-                : Math.Max(viewport.X * slots[i].X - label.Size.X, viewport.X * 0.03f);
+                ? Math.Min(viewport.X * slots[i].X, viewport.X * 0.9f - label.Size.X)
+                : Math.Max(viewport.X * slots[i].X - label.Size.X, viewport.X * 0.1f);
             label.Position = new Vector2(restX, viewport.Y * slots[i].Y - label.Size.Y / 2f);
             label.Modulate = new Color(1, 1, 1, 0);
             root.AddChild(label);
