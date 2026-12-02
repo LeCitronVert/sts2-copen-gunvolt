@@ -1,7 +1,6 @@
 using BaseLib.Audio;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Nodes.Audio;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
@@ -93,7 +92,7 @@ public static class SongMusic
         var path = Path.Join(MainFile.ResPath, "audio", song + ".mp3");
         if (!ResourceLoader.Exists(path)) return;
         StopPlayer();
-        NRunMusicController.Instance?.StopMusic();
+        RunMusic.Pause();
         var sound = new ModSound(path, ModAudio.SoundType.Music);
         if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = true;
         _player = ModAudio.PlaySoundInRun(sound);
@@ -105,7 +104,7 @@ public static class SongMusic
     {
         if (_forced || _player == null) return;
         StopPlayer();
-        NRunMusicController.Instance?.StopCustomMusic();
+        RunMusic.Resume();
     }
 
     private static void StopPlayer()

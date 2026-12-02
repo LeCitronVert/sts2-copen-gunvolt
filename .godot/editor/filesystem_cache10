@@ -6,8 +6,8 @@ StsGunvoltCopen.json::JSON::-1::1796126878::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796156780
-StsGunvoltCopen.deps.json::JSON::-1::1796156780::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796225285
+StsGunvoltCopen.deps.json::JSON::-1::1796225285::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
 ::res://ci/game-refs-beta/::1795931973
@@ -43,7 +43,7 @@ talk.mp3::AudioStreamMP3::5145658522371170333::1796099269::1796099276::1::::<><>
 title.mp3::AudioStreamMP3::1975219046534736236::1796112943::1796113608::1::::<><><>0<>0<>eebac3ca26d16a9f185599fa579cc7ab<>res://.godot/imported/title.mp3-48b2d2e5e1a6276772f2d3a825967f56.mp3str::
 vanishing_world.mp3::AudioStreamMP3::1675278095378092558::1796133365::1796132141::1::::<><><>0<>0<>e9e4c93118e3a056f56b2d246489d35f<>res://.godot/imported/vanishing_world.mp3-4205359ab4014e155aeff1057d76ef4f.mp3str::
 ::res://StsGunvoltCopen/images/::1796091642
-::res://StsGunvoltCopen/images/card_portraits/::1796145681
+::res://StsGunvoltCopen/images/card_portraits/::1796157245
 anchor_nexus.png::CompressedTexture2D::2431829387903793655::1796092550::1796092759::1::::<><><>0<>0<>00b2eb52c7b7123f9668f6ae218801fc<>res://.godot/imported/anchor_nexus.png-40bd0ca14b740a093ae53d39b5e59415.ctex::
 angelic_adept.png::CompressedTexture2D::5385119043246688131::1795961953::1795962626::1::::<><><>0<>0<>dc803a9ec1b6c39f888215c555633639<>res://.godot/imported/angelic_adept.png-39e84da41cab6ed488edec963a3e1911.ctex::
 arc_unleash.png::CompressedTexture2D::8663770816747984633::1796133364::1796132142::1::::<><><>0<>0<>b9a68e817060ed610154768e3d73fda9<>res://.godot/imported/arc_unleash.png-b307f317ed4fb1fd93ced25bef5fc954.ctex::
@@ -99,6 +99,7 @@ ip_mytyl.png::CompressedTexture2D::5046138056378179982::1796092551::1796092759::
 ip_nori.png::CompressedTexture2D::6418750055114939647::1796092551::1796092759::1::::<><><>0<>0<>c8bd8467fe717ccbeb7b2ce1c8a54288<>res://.godot/imported/ip_nori.png-44b18468d729c1efa2e3bb738b8dd422.ctex::
 ip_nova.png::CompressedTexture2D::5814217951668843624::1796092551::1796092759::1::::<><><>0<>0<>6cb0012a2859eddc04eeeef0f54d2aaa<>res://.godot/imported/ip_nova.png-f00e7756912834c1ae4751db19f0a97f.ctex::
 ip_null.png::CompressedTexture2D::422697938936655296::1795961955::1795962625::1::::<><><>0<>0<>0f5e96f553f1c111bb34535f1b9c1ff2<>res://.godot/imported/ip_null.png-278c1f910a531981cb18d0ff884ecc0b.ctex::
+ip_quinn.png::CompressedTexture2D::8335424151071256095::1796157245::1796225288::1::::<><><>0<>0<>09e6d6cc5e2c1fc429fd1e02858be845<>res://.godot/imported/ip_quinn.png-e7b50b7e83270a4dacc5eb380879bdc9.ctex::
 ip_xiao_wu.png::CompressedTexture2D::4258687502021679196::1796145680::1796156784::1::::<><><>0<>0<>b13cc19a3219f11054c2f5dba049e553<>res://.godot/imported/ip_xiao_wu.png-19705a95ab5ca296c25c6ad9d9e45bdf.ctex::
 ip_zed.png::CompressedTexture2D::115557237293786144::1796092552::1796092759::1::::<><><>0<>0<>0ff1cc3be82893092d87d3ee11d933a3<>res://.godot/imported/ip_zed.png-678633ca0b6616aaaeba18746d9cf12e.ctex::
 ip_zonda.png::CompressedTexture2D::4285395213093874631::1796092552::1796092758::1::::<><><>0<>0<>bc3544e162ae5b1f368fa9babf0a9d99<>res://.godot/imported/ip_zonda.png-1d27748a3962af6e0aa20bc55eae8e60.ctex::
@@ -143,7 +144,7 @@ vector_scrapper.png::CompressedTexture2D::5406527506847286755::1796145679::17961
 voltaic_buster.png::CompressedTexture2D::3081915637739782401::1796133364::1796132141::1::::<><><>0<>0<>5e818354a47323386ab9a5d3487ff240<>res://.godot/imported/voltaic_buster.png-5ac782b585f46d0d85502c02a77a555c.ctex::
 voltaic_chains.png::CompressedTexture2D::4907613246016073338::1796092552::1796092756::1::::<><><>0<>0<>f106519e777385ce2deb3cbd55e386a6<>res://.godot/imported/voltaic_chains.png-285343e4b2e15059197742f0e5615e72.ctex::
 whirling_chopper.png::CompressedTexture2D::8680728588184017723::1796133363::1796132141::1::::<><><>0<>0<>40855e4cb39576d5b49c5ee5d5894fd1<>res://.godot/imported/whirling_chopper.png-a0304033321e404d16f22ed218ec626e.ctex::
-::res://StsGunvoltCopen/images/card_portraits/big/::1796145681
+::res://StsGunvoltCopen/images/card_portraits/big/::1796157245
 anchor_nexus.png::CompressedTexture2D::8647589874757493161::1796092550::1796092759::1::::<><><>0<>0<>488ab2de83b19c5cd69e836cb69c4319<>res://.godot/imported/anchor_nexus.png-6f42d5f75d23797625df596633af5450.ctex::
 angelic_adept.png::CompressedTexture2D::605780751179007009::1795961953::1795962626::1::::<><><>0<>0<>bcf7c6126532550b75626d0da204483a<>res://.godot/imported/angelic_adept.png-422a6b6b136fa7437f989d738e026b65.ctex::
 arc_unleash.png::CompressedTexture2D::8045463470036315986::1796133364::1796132141::1::::<><><>0<>0<>33aa05e3ccdc7103cd7e029fe6cfd997<>res://.godot/imported/arc_unleash.png-23b1699326f0e81d34ddf3f679a98d08.ctex::
@@ -199,6 +200,7 @@ ip_mytyl.png::CompressedTexture2D::5692561344895264865::1796092551::1796092757::
 ip_nori.png::CompressedTexture2D::2260967451565109489::1796092551::1796092758::1::::<><><>0<>0<>946770e3f7beeb3936a8bf81f27dd18d<>res://.godot/imported/ip_nori.png-c06739415a998094822b02d9db46f534.ctex::
 ip_nova.png::CompressedTexture2D::1694973073531983251::1796092551::1796092757::1::::<><><>0<>0<>329922062fe4c4825c8c202c06ba6d59<>res://.godot/imported/ip_nova.png-d5e260c2b98f0676f9d64c71d6a5e08a.ctex::
 ip_null.png::CompressedTexture2D::7598709647822843300::1795961955::1795962626::1::::<><><>0<>0<>ba0849b074f1b744e147567f1b2b3bfa<>res://.godot/imported/ip_null.png-75a969119f453f392fd50cbf04a5f3a0.ctex::
+ip_quinn.png::CompressedTexture2D::8034612878167605835::1796157245::1796225288::1::::<><><>0<>0<>f12925a6096585c0a7302101d2f84960<>res://.godot/imported/ip_quinn.png-87842bd5157ad8edc4f5be1c2b7dfb3c.ctex::
 ip_xiao_wu.png::CompressedTexture2D::3308421041816909075::1796145680::1796156784::1::::<><><>0<>0<>7aa40bf21570f7475c79595c261c9c67<>res://.godot/imported/ip_xiao_wu.png-8b0e849a267083be742c700c54fb3247.ctex::
 ip_zed.png::CompressedTexture2D::754278905371090035::1796092552::1796092757::1::::<><><>0<>0<>1031b8b8df726a98eaa0cb3927979537<>res://.godot/imported/ip_zed.png-70aec21b22542ff28715187054411cd0.ctex::
 ip_zonda.png::CompressedTexture2D::8079435341351826647::1796092552::1796092757::1::::<><><>0<>0<>5f3753cc4b0b1460bc099897850b7d55<>res://.godot/imported/ip_zonda.png-09be9376397ddc6267dac8961be63cda.ctex::
@@ -283,7 +285,7 @@ kirin_portrait.png::CompressedTexture2D::2614652904617603140::1796092553::179609
 lola_idol_portrait.png::CompressedTexture2D::126429979994965794::1795931017::1795932187::1::::<><><>0<>0<>0f2f8eaa595a9a31337aacd7450af142<>res://.godot/imported/lola_idol_portrait.png-e266b3da1dde129738d1e337e3de583d.ctex::
 lola_portrait.png::CompressedTexture2D::3079594935607843515::1795931017::1795932187::1::::<><><>0<>0<>c0dd428ced28cfdd1866ed381ed5c394<>res://.godot/imported/lola_portrait.png-a1dbfb8ebf775d489c344d743784023e.ctex::
 lumen_portrait.png::CompressedTexture2D::3494192252829685573::1795931017::1795932187::1::::<><><>0<>0<>6fdf80b978b399551a1cb5e6afeefbd5<>res://.godot/imported/lumen_portrait.png-9c1d27fa56fed94c0f0342965f85f1c9.ctex::
-::res://StsGunvoltCopen/images/powers/::1796145681
+::res://StsGunvoltCopen/images/powers/::1796156784
 copen_level_up_power.png::CompressedTexture2D::8717020782515342847::1795961961::1795962625::1::::<><><>0<>0<>2b030db608efc62ce34fc2722db68ae2<>res://.godot/imported/copen_level_up_power.png-097d1302757d89f79d599e2453383762.ctex::
 darkness_trigger_power.png::CompressedTexture2D::1633310711612098104::1796092553::1796092757::1::::<><><>0<>0<>ba6c1f82eb11e8a4ad7ece9b99557f3b<>res://.godot/imported/darkness_trigger_power.png-8c46f095d8208152827dedf1b6407d9b.ctex::
 gunvolt_level_up_power.png::CompressedTexture2D::7129093030035252435::1795961961::1795962625::1::::<><><>0<>0<>c85f5bb9a249501b47cf6e05a5cc3e70<>res://.godot/imported/gunvolt_level_up_power.png-d6e6d10a0f329a9df8e5f0cbb8cb9fb2.ctex::
@@ -309,7 +311,7 @@ ip_zonda_male_power.png::CompressedTexture2D::2949141049853860434::1796092552::1
 ip_zonda_power.png::CompressedTexture2D::4546140083562312385::1796092553::1796092756::1::::<><><>0<>0<>581c0de233b4118ae2e68a7915c4545c<>res://.godot/imported/ip_zonda_power.png-ee09fe19b8a970db58d5baed22d20357.ctex::
 power.png::CompressedTexture2D::6514091754280951647::1795928707::1795932187::1::::<><><>0<>0<>ed5bbcfa86f33c71b3deff27f3d1dc74<>res://.godot/imported/power.png-bed4d1f315e21fa0f0bab7f6284af52a.ctex::
 sprinting_through_darkness_power.png::CompressedTexture2D::4605422347621750603::1795961961::1795962625::1::::<><><>0<>0<>63c3acf1ee3a3d18bd039dae43b371c3<>res://.godot/imported/sprinting_through_darkness_power.png-04cd868ff80342ace7b88ed979045fef.ctex::
-::res://StsGunvoltCopen/images/powers/big/::1796145681
+::res://StsGunvoltCopen/images/powers/big/::1796156784
 copen_level_up_power.png::CompressedTexture2D::3859058511191481752::1795961961::1795962625::1::::<><><>0<>0<>e674dcdcc792472f029ac582c456b19e<>res://.godot/imported/copen_level_up_power.png-4680d482d59e0ab60db57a2ef77a52db.ctex::
 darkness_trigger_power.png::CompressedTexture2D::5416405530581230700::1796092553::1796092756::1::::<><><>0<>0<>c94414c4a43eb716358560d081b0b7c2<>res://.godot/imported/darkness_trigger_power.png-4095073f3617abb131612a054719430e.ctex::
 gunvolt_level_up_power.png::CompressedTexture2D::2180697979136048409::1795961961::1795962625::1::::<><><>0<>0<>5965effad59da56c7ff9cd67d8c2e671<>res://.godot/imported/gunvolt_level_up_power.png-b1676db92749ae26b606eaca718afb63.ctex::
@@ -340,7 +342,7 @@ relic.png::CompressedTexture2D::1886989275091877258::1795928707::1795932187::1::
 relic_outline.png::CompressedTexture2D::3135907032296928129::1795928707::1795932187::1::::<><><>0<>0<>80fa970f2e97649be2d17e79a5388086<>res://.godot/imported/relic_outline.png-fe3074209cf673e393682f77013854ec.ctex::
 ::res://StsGunvoltCopen/images/relics/big/::1795932187
 relic.png::CompressedTexture2D::3798321455047497772::1795928707::1795932187::1::::<><><>0<>0<>563628c7b0bf23c040bae8fb8327b8b6<>res://.godot/imported/relic.png-a6c1c8d67747fa3102bfe8f29c27ae20.ctex::
-::res://StsGunvoltCopen/images/sprites/::1796145681
+::res://StsGunvoltCopen/images/sprites/::1796156784
 copen_attack.png::CompressedTexture2D::6947947015914329601::1795965125::1795965153::1::::<><><>0<>0<>5973cd9342fe7abf7be269e6dc4dc79e<>res://.godot/imported/copen_attack.png-9af1d35dc857527ac4329a07cc0cbc9e.ctex::
 copen_cast.png::CompressedTexture2D::3164330450557487070::1795965125::1795965153::1::::<><><>0<>0<>57e96c00a91e61d6cd47386be462eaee<>res://.godot/imported/copen_cast.png-339e20928425e42aed300ac00f5e0651.ctex::
 copen_hit.png::CompressedTexture2D::836748324997179609::1795965125::1795964616::1::::<><><>0<>0<>4cbc24e32697bb9c80de845c67cd5e53<>res://.godot/imported/copen_hit.png-a91947963de3b215adab1a78bd32dcaf.ctex::
@@ -412,7 +414,7 @@ ko_bubbles.tscn::PackedScene::-1::1795964442::0::1::::<><><>0<>0<><>::res://StsG
 gvc_transition.gdshader::Shader::717010834403370947::1796126831::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/::1796100357
 MainFile.cs::CSharpScript::4916967277913671226::1795962404::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Cards/::1796156532
+::res://StsGunvoltCopenCode/Cards/::1796156784
 AnchorNexus.cs::CSharpScript::8401885240640152698::1796146337::0::1::::<><><>0<>0<><>::
 AngelicAdept.cs::CSharpScript::2605752425176904965::1796146337::0::1::::<><><>0<>0<><>::
 ArcUnleash.cs::CSharpScript::5388039813426260794::1796146337::0::1::::<><><>0<>0<><>::
@@ -535,8 +537,9 @@ CopenGunvoltPotionPool.cs::CSharpScript::2267083158895069614::1795931106::0::1::
 CopenGunvoltRelicPool.cs::CSharpScript::1637361840861077240::1795931106::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Config/::1795965133
 GvcConfig.cs::CSharpScript::5053154432297609841::1795965133::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Duo/::1796156446
-DuoHpMirror.cs::CSharpScript::856739376461003124::1796156446::0::1::::<><><>0<>0<><>::
+::res://StsGunvoltCopenCode/Duo/::1796225225
+AncientHealPatch.cs::CSharpScript::6969344169083240147::1796225225::0::1::::<><><>0<>0<><>::
+DuoHpMirror.cs::CSharpScript::856739376461003124::1796225238::0::1::::<><><>0<>0<><>::
 DuoSave.cs::CSharpScript::3944368667828317237::1796156311::0::1::::<><><>0<>0<><>::
 DuoTagIn.cs::CSharpScript::3668247935323421745::1796146170::0::1::::<><><>0<>0<><>::
 EpKudos.cs::CSharpScript::1160122628033929413::1796156454::0::1::::<><><>0<>0<><>::
@@ -549,7 +552,7 @@ StringExtensions.cs::CSharpScript::5945146941457326041::1795928717::0::1::::<><>
 RazorHelper.cs::CSharpScript::56289408461351882::1796156374::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Potions/::1795932186
 StsGunvoltCopenPotion.cs::CSharpScript::8553344954448737247::1795931103::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Powers/::1796156492
+::res://StsGunvoltCopenCode/Powers/::1796156784
 AnchorNexusPower.cs::CSharpScript::5728383715686158106::1796146337::0::1::::<><><>0<>0<><>::
 AngelicAdeptPower.cs::CSharpScript::826996114688136894::1795962105::0::1::::<><><>0<>0<><>::
 AnthemPower.cs::CSharpScript::7591592749204070862::1795931326::0::1::::<><><>0<>0<><>::
@@ -618,7 +621,7 @@ StsGunvoltCopenPower.cs::CSharpScript::3874350746380740101::1795928717::0::1::::
 TagPower.cs::CSharpScript::1283367766770677736::1796156446::0::1::::<><><>0<>0<><>::
 TurnsPower.cs::CSharpScript::2528680294026890499::1796146337::0::1::::<><><>0<>0<><>::
 VectorScrapperPower.cs::CSharpScript::5124615217106669646::1796146337::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Relics/::1796146337
+::res://StsGunvoltCopenCode/Relics/::1796156784
 IndigoDestiny.cs::CSharpScript::3074792507586944276::1796146337::0::1::::<><><>0<>0<><>::
 IndigoDuo.cs::CSharpScript::3866443755192159213::1796146337::0::1::::<><><>0<>0<><>::
 IndigoRelic.cs::CSharpScript::7417741043796617534::1796146337::0::1::::<><><>0<>0<><>::
