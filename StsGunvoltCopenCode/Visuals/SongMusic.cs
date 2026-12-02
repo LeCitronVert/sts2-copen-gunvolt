@@ -8,7 +8,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// Songs (the Song keyword) replace the run music while their power is on the Tagged-In character: Lumen's "Beyond the
 /// Blue" (Gunvolt), Lola's "Beyond Probability" (Darkness Trigger, Copen), Lumen's "Memoria of He" (Gunvolt), Lumen and Lola's
-/// "Indigo Destiny" (Indigo Duet and Cychronicle, both) and the Djinn's "Boundless Myth" (Djinn's Wish, both). A singer's song is paused while their character is Tagged out, and resumes where it was on Tag-In. Anthem's
+/// "Indigo Destiny" (Indigo Duet and Cychronicle, both) and the Djinn's "Boundless Myth" (Djinn's Wish, both). While a singer's
+/// character is Tagged out and the Tagged-In one has no song, it keeps playing quieter and muffled (a low-pass bus), back
+/// to normal on Tag-In. Anthem's
 /// music (<see cref="AnthemMusic"/>) takes precedence. Local audio only; synced from the duo HUD's refresh.
 /// </summary>
 public static class SongMusic
@@ -32,7 +34,7 @@ public static class SongMusic
     public static bool IsSong(MegaCrit.Sts2.Core.Models.PowerModel power) =>
         power is BeyondTheBluePower or DarknessTriggerPower or MemoriaOfHePower or FatefulReincarnationPower;
 
-    /// <param name="waitingOnPartner">Whether a song power waits with the Tagged-out partner (then it's paused).</param>
+    /// <param name="waitingOnPartner">Whether a song power waits with the Tagged-out partner (then it plays muffled).</param>
     /// <summary>A song playing whatever the powers say (Vanishing World), until <see cref="EndForced"/>.</summary>
     private static bool _forced;
 
@@ -72,17 +74,52 @@ public static class SongMusic
         }
         if (wanted == null)
         {
-            // Tagged out: paused (the power waits on the partner's side); otherwise it's over
-            if (waitingOnPartner && Valid(_player)) _player!.StreamPaused = true;
+            // Tagged out: keeps playing, muffled (the power waits on the partner's side); otherwise it's over
+            if (waitingOnPartner && Valid(_player)) SetMuffled(true);
             else Stop();
             return;
         }
         if (wanted == _song && Valid(_player))
         {
-            _player!.StreamPaused = false;
+            SetMuffled(false);
             return;
         }
         Play(wanted);
+    }
+
+    // ── Muffled (singer Tagged out) ──────────────────────────────────────────
+
+    private const string MuffledBus = "GvcSongMuffled";
+    private const string NormalBus = "Master"; // BaseLib's music bus
+    private const float MuffledDb = -9f;
+    private const float MuffledCutoffHz = 700f;
+
+    private static bool _muffled;
+
+    /// <summary>A bus sending to Master through a low-pass filter, made once.</summary>
+    private static string EnsureMuffledBus()
+    {
+        if (AudioServer.GetBusIndex(MuffledBus) >= 0) return MuffledBus;
+        AudioServer.AddBus();
+        var index = AudioServer.BusCount - 1;
+        AudioServer.SetBusName(index, MuffledBus);
+        AudioServer.SetBusSend(index, NormalBus);
+        AudioServer.AddBusEffect(index, new AudioEffectLowPassFilter { CutoffHz = MuffledCutoffHz });
+        return MuffledBus;
+    }
+
+    private static void SetMuffled(bool muffled)
+    {
+        if (!Valid(_player)) return;
+        var player = _player!;
+        player.StreamPaused = false;
+        if (_muffled == muffled) return;
+        _muffled = muffled;
+        player.Bus = muffled ? EnsureMuffledBus() : NormalBus;
+        // Through BaseLib's volume hook, so a settings change keeps it quieter
+        var offset = muffled ? MuffledDb : 0f;
+        ModAudio.VolumeModDb[player] = val => Mathf.LinearToDb(val) + offset;
+        player.VolumeDb = Mathf.LinearToDb(MegaCrit.Sts2.Core.Saves.SaveManager.Instance.SettingsSave.VolumeBgm) + offset;
     }
 
     private static bool Valid(AudioStreamPlayer? player) => player != null && GodotObject.IsInstanceValid(player);
@@ -111,10 +148,12 @@ public static class SongMusic
     {
         if (Valid(_player))
         {
-            _player!.Stop();
+            _player!.Bus = NormalBus; // BaseLib pools its players
+            _player.Stop();
             _player.GetParent()?.RemoveChild(_player);
         }
         _player = null;
         _song = null;
+        _muffled = false;
     }
 }
