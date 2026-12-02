@@ -161,7 +161,7 @@
   "STSGUNVOLTCOPEN-LIGHTNING_ASSAULT.title": "Lightning Assault",
   "STSGUNVOLTCOPEN-LIGHTNING_ASSAULT.description": "[gold]Tags-In[/gold] Gunvolt.\nDeal {Damage:diff()} damage.\nThe enemy loses [gold]Strength[/gold] equal to the unblocked damage dealt until the end of its turn.",
   "STSGUNVOLTCOPEN-VOLTAIC_BUSTER.title": "Voltaic Buster",
-  "STSGUNVOLTCOPEN-VOLTAIC_BUSTER.description": "[gold]Tags-In[/gold] Gunvolt.\nHolds charges equal to your missing [gold]EP[/gold] minus {Penalty:diff()}, plus {Bonus:diff()}.{InCombat:\n({Charges} charges)|}\nKills an enemy with less HP than its charges. Can only be played on such an enemy.\nAgainst Elites and Bosses, charges are capped at {CapPercent}% of their max HP.",
+  "STSGUNVOLTCOPEN-VOLTAIC_BUSTER.description": "[gold]Tags-In[/gold] Gunvolt.\nHolds charges equal to your missing [gold]EP[/gold] minus {Penalty:diff()}, plus {Bonus:diff()}.\nKills an enemy with less HP than its charges. Can only be played on such an enemy.\nAgainst Elites and Bosses, charges are capped at {CapPercent}% of their max HP.",
   "STSGUNVOLTCOPEN-ARC_UNLEASH.title": "Arc Unleash",
   "STSGUNVOLTCOPEN-ARC_UNLEASH.description": "[gold]Tags-In[/gold] Gunvolt.\nCopen's Attacks consume [blue]10[/blue] [gold]EP[/gold], but deal {Damage:diff()} more damage.",
   "STSGUNVOLTCOPEN-MEMORIA_OF_HE.title": "Memoria of He",
