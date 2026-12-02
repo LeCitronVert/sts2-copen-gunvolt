@@ -7,7 +7,9 @@ public enum CutinMode
 {
     /// <summary>Every time.</summary>
     Always,
-    /// <summary>Always in Elite and Boss fights; never in normal fights (TODO: also when the skill kills, per the sheet).</summary>
+    /// <summary>
+    /// Only in Elite and Boss fights, and each card's cut-in (per card ID) once per combat, unless it's a lethal Attack.
+    /// </summary>
     Cinematic,
     /// <summary>The first time each cut-in plays in a run.</summary>
     OncePerRun,

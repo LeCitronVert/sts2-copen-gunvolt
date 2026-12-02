@@ -202,17 +202,21 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
             if (SpendsAllEp) (EpSpent, overheatTurns) = EpKudos.PayAllEp(Owner);
             else overheatTurns = EpKudos.PayEp(Owner, EpCost);
 
-            if (CutinMember is { } cutin && (ForceCutin || ShouldPlayCutin(play)))
+            // Skills without a chant have no cut-in (forced cut-ins still play)
+            var chant = CutinOverlay.ChantFor(this);
+            if (CutinMember is { } cutin && (ForceCutin || (chant != null && ShouldPlayCutin(play))))
             {
                 var skillName = CutinSkillName ?? TitleLocString.GetFormattedText();
+                // Cinematic mode shows each card's cut-in once per combat, except a lethal Attack's
+                var repeatable = Type == CardType.Attack && LooksLethal(play);
                 if (CutinArt is { } art && DuoSave.IsDuo(Owner))
                 {
-                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, CutinOverlay.ChantFor(this),
-                        CutinFinalHold);
+                    await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, chant,
+                        CutinFinalHold, CutinOverlay.CardKey(this), repeatable);
                 }
                 else
                 {
-                    await CutinOverlay.PlaySkill(this, cutin, skillName, ForceCutin);
+                    await CutinOverlay.PlaySkill(this, cutin, skillName, ForceCutin, repeatable);
                 }
             }
         }

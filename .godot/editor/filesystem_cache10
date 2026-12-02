@@ -6,8 +6,8 @@ StsGunvoltCopen.json::JSON::-1::1796126878::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796225285
-StsGunvoltCopen.deps.json::JSON::-1::1796225285::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796226123
+StsGunvoltCopen.deps.json::JSON::-1::1796226123::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
 ::res://ci/game-refs-beta/::1795931973
@@ -43,7 +43,7 @@ talk.mp3::AudioStreamMP3::5145658522371170333::1796099269::1796099276::1::::<><>
 title.mp3::AudioStreamMP3::1975219046534736236::1796112943::1796113608::1::::<><><>0<>0<>eebac3ca26d16a9f185599fa579cc7ab<>res://.godot/imported/title.mp3-48b2d2e5e1a6276772f2d3a825967f56.mp3str::
 vanishing_world.mp3::AudioStreamMP3::1675278095378092558::1796133365::1796132141::1::::<><><>0<>0<>e9e4c93118e3a056f56b2d246489d35f<>res://.godot/imported/vanishing_world.mp3-4205359ab4014e155aeff1057d76ef4f.mp3str::
 ::res://StsGunvoltCopen/images/::1796091642
-::res://StsGunvoltCopen/images/card_portraits/::1796157245
+::res://StsGunvoltCopen/images/card_portraits/::1796225288
 anchor_nexus.png::CompressedTexture2D::2431829387903793655::1796092550::1796092759::1::::<><><>0<>0<>00b2eb52c7b7123f9668f6ae218801fc<>res://.godot/imported/anchor_nexus.png-40bd0ca14b740a093ae53d39b5e59415.ctex::
 angelic_adept.png::CompressedTexture2D::5385119043246688131::1795961953::1795962626::1::::<><><>0<>0<>dc803a9ec1b6c39f888215c555633639<>res://.godot/imported/angelic_adept.png-39e84da41cab6ed488edec963a3e1911.ctex::
 arc_unleash.png::CompressedTexture2D::8663770816747984633::1796133364::1796132142::1::::<><><>0<>0<>b9a68e817060ed610154768e3d73fda9<>res://.godot/imported/arc_unleash.png-b307f317ed4fb1fd93ced25bef5fc954.ctex::
@@ -144,7 +144,7 @@ vector_scrapper.png::CompressedTexture2D::5406527506847286755::1796145679::17961
 voltaic_buster.png::CompressedTexture2D::3081915637739782401::1796133364::1796132141::1::::<><><>0<>0<>5e818354a47323386ab9a5d3487ff240<>res://.godot/imported/voltaic_buster.png-5ac782b585f46d0d85502c02a77a555c.ctex::
 voltaic_chains.png::CompressedTexture2D::4907613246016073338::1796092552::1796092756::1::::<><><>0<>0<>f106519e777385ce2deb3cbd55e386a6<>res://.godot/imported/voltaic_chains.png-285343e4b2e15059197742f0e5615e72.ctex::
 whirling_chopper.png::CompressedTexture2D::8680728588184017723::1796133363::1796132141::1::::<><><>0<>0<>40855e4cb39576d5b49c5ee5d5894fd1<>res://.godot/imported/whirling_chopper.png-a0304033321e404d16f22ed218ec626e.ctex::
-::res://StsGunvoltCopen/images/card_portraits/big/::1796157245
+::res://StsGunvoltCopen/images/card_portraits/big/::1796225288
 anchor_nexus.png::CompressedTexture2D::8647589874757493161::1796092550::1796092759::1::::<><><>0<>0<>488ab2de83b19c5cd69e836cb69c4319<>res://.godot/imported/anchor_nexus.png-6f42d5f75d23797625df596633af5450.ctex::
 angelic_adept.png::CompressedTexture2D::605780751179007009::1795961953::1795962626::1::::<><><>0<>0<>bcf7c6126532550b75626d0da204483a<>res://.godot/imported/angelic_adept.png-422a6b6b136fa7437f989d738e026b65.ctex::
 arc_unleash.png::CompressedTexture2D::8045463470036315986::1796133364::1796132141::1::::<><><>0<>0<>33aa05e3ccdc7103cd7e029fe6cfd997<>res://.godot/imported/arc_unleash.png-23b1699326f0e81d34ddf3f679a98d08.ctex::
@@ -537,7 +537,7 @@ CopenGunvoltPotionPool.cs::CSharpScript::2267083158895069614::1795931106::0::1::
 CopenGunvoltRelicPool.cs::CSharpScript::1637361840861077240::1795931106::0::1::::<><><>0<>0<><>::
 ::res://StsGunvoltCopenCode/Config/::1795965133
 GvcConfig.cs::CSharpScript::5053154432297609841::1795965133::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Duo/::1796225225
+::res://StsGunvoltCopenCode/Duo/::1796225288
 AncientHealPatch.cs::CSharpScript::6969344169083240147::1796225225::0::1::::<><><>0<>0<><>::
 DuoHpMirror.cs::CSharpScript::856739376461003124::1796225238::0::1::::<><><>0<>0<><>::
 DuoSave.cs::CSharpScript::3944368667828317237::1796156311::0::1::::<><><>0<>0<><>::
@@ -631,9 +631,10 @@ TalkOption.cs::CSharpScript::9151650705808637042::1796144223::0::1::::<><><>0<>0
 ::res://StsGunvoltCopenCode/Singletons/::1796146170
 DuoCombatSingleton.cs::CSharpScript::2139950053775408581::1796112977::0::1::::<><><>0<>0<><>::
 DuoRunSingleton.cs::CSharpScript::8944297671648834684::1796156446::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Visuals/::1796146170
+::res://StsGunvoltCopenCode/Visuals/::1796226062
 AnthemAura.cs::CSharpScript::8982257865417365742::1796132044::0::1::::<><><>0<>0<><>::
-AnthemMusic.cs::CSharpScript::7912701366650090831::1795931524::0::1::::<><><>0<>0<><>::
+AnthemMusic.cs::CSharpScript::7912701366650090831::1796225884::0::1::::<><><>0<>0<><>::
+BusterReadyVisuals.cs::CSharpScript::2521165678037268617::1796226062::0::1::::<><><>0<>0<><>::
 CharacterSelectTransition.cs::CSharpScript::3872939691724203026::1796126848::0::1::::<><><>0<>0<><>::
 CutinOverlay.cs::CSharpScript::773220792728783205::1796134410::0::1::::<><><>0<>0<><>::
 DuoHpDisplays.cs::CSharpScript::8433060554420325064::1796097741::0::1::::<><><>0<>0<><>::
@@ -649,10 +650,11 @@ ImagePulseVisuals.cs::CSharpScript::5502314384105748447::1796146170::0::1::::<><
 KudosDisplay.cs::CSharpScript::688298026723725314::1796127976::0::1::::<><><>0<>0<><>::
 RestChat.cs::CSharpScript::5335154520414520922::1796125069::0::1::::<><><>0<>0<><>::
 RestConversations.cs::CSharpScript::3472120492082138940::1796117244::0::1::::<><><>0<>0<><>::
+RunMusic.cs::CSharpScript::6152982135995425674::1796225883::0::1::::<><><>0<>0<><>::
 SkillFx.cs::CSharpScript::5786243380421710783::1796131912::0::1::::<><><>0<>0<><>::
 SkillFxCinematics.cs::CSharpScript::6414201511384129826::1796135396::0::1::::<><><>0<>0<><>::
-SongMusic.cs::CSharpScript::8075757996159950550::1796146170::0::1::::<><><>0<>0<><>::
-TalkMusic.cs::CSharpScript::2025405759330307382::1796100463::0::1::::<><><>0<>0<><>::
+SongMusic.cs::CSharpScript::8075757996159950550::1796225884::0::1::::<><><>0<>0<><>::
+TalkMusic.cs::CSharpScript::2025405759330307382::1796225884::0::1::::<><><>0<>0<><>::
 TitleMusic.cs::CSharpScript::265169062057807112::1796112968::0::1::::<><><>0<>0<><>::
 ::res://tools/::1796146246
 ::res://tools/__pycache__/::1796146246
