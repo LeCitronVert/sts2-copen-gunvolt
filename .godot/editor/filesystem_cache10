@@ -6,7 +6,7 @@ StsGunvoltCopen.json::JSON::-1::1796126878::0::1::::<><><>0<>0<><>::
 ::res://bin/::1795932183
 ::res://bin/ExportRelease/::1795932183
 ::res://bin/ExportRelease/net9.0/::1795932183
-::res://bin/ExportRelease/net9.0/publish/::1796226928
+::res://bin/ExportRelease/net9.0/publish/::1796227405
 StsGunvoltCopen.deps.json::JSON::-1::1796226123::0::1::::<><><>0<>0<><>::
 ::res://ci/::1795931973
 ::res://ci/game-refs/::1795931973
@@ -631,7 +631,7 @@ TalkOption.cs::CSharpScript::9151650705808637042::1796144223::0::1::::<><><>0<>0
 ::res://StsGunvoltCopenCode/Singletons/::1796146170
 DuoCombatSingleton.cs::CSharpScript::2139950053775408581::1796112977::0::1::::<><><>0<>0<><>::
 DuoRunSingleton.cs::CSharpScript::8944297671648834684::1796156446::0::1::::<><><>0<>0<><>::
-::res://StsGunvoltCopenCode/Visuals/::1796226613
+::res://StsGunvoltCopenCode/Visuals/::1796227219
 AnthemAura.cs::CSharpScript::8982257865417365742::1796132044::0::1::::<><><>0<>0<><>::
 AnthemMusic.cs::CSharpScript::7912701366650090831::1796225884::0::1::::<><><>0<>0<><>::
 BusterChargesVisuals.cs::CSharpScript::2419941524232145555::1796226613::0::1::::<><><>0<>0<><>::
@@ -654,7 +654,7 @@ RestConversations.cs::CSharpScript::3472120492082138940::1796117244::0::1::::<><
 RunMusic.cs::CSharpScript::6152982135995425674::1796225883::0::1::::<><><>0<>0<><>::
 SkillFx.cs::CSharpScript::5786243380421710783::1796131912::0::1::::<><><>0<>0<><>::
 SkillFxCinematics.cs::CSharpScript::6414201511384129826::1796135396::0::1::::<><><>0<>0<><>::
-SongMusic.cs::CSharpScript::8075757996159950550::1796225884::0::1::::<><><>0<>0<><>::
+SongMusic.cs::CSharpScript::8075757996159950550::1796227219::0::1::::<><><>0<>0<><>::
 TalkMusic.cs::CSharpScript::2025405759330307382::1796225884::0::1::::<><><>0<>0<><>::
 TitleMusic.cs::CSharpScript::265169062057807112::1796112968::0::1::::<><><>0<>0<><>::
 ::res://tools/::1796146246

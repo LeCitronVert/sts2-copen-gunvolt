@@ -91,7 +91,7 @@ public static class SongMusic
 
     private const string MuffledBus = "GvcSongMuffled";
     private const string NormalBus = "Master"; // BaseLib's music bus
-    private const float MuffledDb = -9f;
+    private const float MuffledDb = -4f;
     private const float MuffledCutoffHz = 700f;
 
     private static bool _muffled;
