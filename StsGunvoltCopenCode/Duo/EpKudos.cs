@@ -116,6 +116,9 @@ public static class EpKudos
         };
         state.MaxKudos = ComputeMaxKudos(player);
         state.Kudos = Math.Min(state.MaxKudos, StartingKudos(player));
+        // Still KO'd from an event: their gauge starts empty
+        if (GunvoltDown(player)) state.Ep = 0;
+        if (CopenDown(player)) state.Kudos = 0;
         State[player] = state;
         NotifyChanged(player);
     }
@@ -133,6 +136,39 @@ public static class EpKudos
         var fromAct = (player.RunState.CurrentActIndex + 1) * MaxKudosPerAct + TalkCopenKudos * DuoSave.TalkCopen[player];
         var fromDeck = player.Deck.Cards.OfType<GvcCard>().Select(c => c.HighestApex).DefaultIfEmpty(0).Max();
         return Math.Max(fromAct, fromDeck);
+    }
+
+    // ── KO ───────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The duo's Gunvolt is KO'd (0 HP): his EP count as 0 and can't be gained. Only HP counts: Pupvolt and Dogvolt
+    /// keep him out of play, but he's still alive and keeps his EP.
+    /// </summary>
+    public static bool GunvoltDown(Player player) => IsDown(player, DuoMember.Gunvolt);
+
+    /// <summary>The duo's Copen is KO'd (0 HP): his Kudos (and those Gunvolt gathers for him) count as 0 and can't be gained.</summary>
+    public static bool CopenDown(Player player) => IsDown(player, DuoMember.Copen);
+
+    // The partner's HP isn't set up until it's first needed (-1): not KO'd
+    private static bool IsDown(Player player, DuoMember member) =>
+        DuoSave.IsDuo(player) && DuoSave.PartnerMaxHp[player] >= 0 && DuoTagIn.IsKnockedOut(player, member);
+
+    /// <summary>A character is KO'd (<see cref="DuoTagIn"/>): Gunvolt loses all his EP, Copen all his Kudos.</summary>
+    public static void OnKnockedOut(Player player, DuoMember member)
+    {
+        var state = Get(player);
+        if (member == DuoMember.Gunvolt)
+        {
+            state.Ep = 0;
+        }
+        else
+        {
+            state.Kudos = 0;
+            state.KudosHits = 0;
+            state.GunvoltKudos = 0;
+            state.GunvoltKudosHits = 0;
+        }
+        NotifyChanged(player);
     }
 
     // ── EP ───────────────────────────────────────────────────────────────────
@@ -203,7 +239,7 @@ public static class EpKudos
 
     public static async Task GainEp(Player player, int amount)
     {
-        if (amount <= 0 || !DuoSave.IsDuo(player)) return;
+        if (amount <= 0 || !DuoSave.IsDuo(player) || GunvoltDown(player)) return;
         var state = Get(player);
         var max = MaxEp(player);
         state.Ep = Math.Min(max, state.Ep + amount);
@@ -377,7 +413,7 @@ public static class EpKudos
     /// <param name="credit">What earned them, for the credit notification (a card or power name).</param>
     public static void GainKudos(Player player, int amount, string credit)
     {
-        if (amount <= 0) return;
+        if (amount <= 0 || CopenDown(player)) return;
         var state = Get(player);
         var gathers = GunvoltGathers(player);
         // Gunvolt can't gain Kudos on his own
@@ -438,7 +474,7 @@ public static class EpKudos
     public static void GiveGunvoltKudos(Player player)
     {
         var state = Get(player);
-        if (state.GunvoltKudos <= 0 && state.GunvoltKudosHits == 0) return;
+        if (CopenDown(player) || (state.GunvoltKudos <= 0 && state.GunvoltKudosHits == 0)) return;
         if (state.GunvoltKudos > 0) KudosEarned?.Invoke(player, "Gunvolt", state.GunvoltKudos, false);
         state.Kudos = Math.Min(state.MaxKudos, state.Kudos + state.GunvoltKudos);
         state.GunvoltKudos = 0;
@@ -451,7 +487,7 @@ public static class EpKudos
     /// </summary>
     public static void GainKudosForCopen(Player player, int amount, string credit)
     {
-        if (amount <= 0) return;
+        if (amount <= 0 || CopenDown(player)) return;
         var state = Get(player);
         KudosEarned?.Invoke(player, credit, amount, false);
         state.Kudos = Math.Min(state.MaxKudos, state.Kudos + amount);

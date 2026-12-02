@@ -108,6 +108,7 @@ public static class DuoTagIn
     {
         if (!DuoSave.IsDuo(player) || IsKnockedOut(player, DuoSave.Active(player).Other())) return;
         player.Creature.SetCurrentHpInternal(0);
+        EpKudos.OnKnockedOut(player, DuoSave.Active(player));
         Swap(player);
     }
 
@@ -231,6 +232,7 @@ public static class DuoTagIn
             }
             case DeathOutcome.PartnerTagsIn when !CombatManager.Instance.IsInProgress:
                 // Out of combat: same swap, no KO animation. The KO'd one gets back up after the next combat.
+                EpKudos.OnKnockedOut(player, DuoSave.Active(player));
                 Swap(player);
                 break;
             case DeathOutcome.PartnerTagsIn:
@@ -238,6 +240,8 @@ public static class DuoTagIn
                 // The KO'd character goes aside with 0 HP
                 await DuoKoFx.PlayKo(player.Creature);
                 if (DuoSave.Active(player) == DuoMember.Copen) await OnCopenKnockedOut(player);
+                // Gunvolt KO'd: no EP; Copen KO'd: no Kudos
+                EpKudos.OnKnockedOut(player, DuoSave.Active(player));
                 Swap(player);
                 await Cmd.CustomScaledWait(0.2f, 0.4f);
                 // Indigo Duet, IP: Quinn: a Tag-In after a KO counts too
