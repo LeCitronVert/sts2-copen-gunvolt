@@ -26,6 +26,15 @@ public static class DuoHpMirror
     /// <summary>Set while a rest site heals this creature (<see cref="RestHealPatch"/>): the partner gets the same share of their own max HP.</summary>
     internal static Creature? RestHealing;
 
+    /// <summary>An Ancient's act-start heal (<see cref="AncientHealPatch"/>): what the partner's share of it depends on.</summary>
+    internal sealed record AncientHeal(Creature Creature, bool FromZero, decimal Share);
+
+    /// <summary>
+    /// Set while an Ancient heals this creature: the partner heals the same share of their own missing HP (Neow: of their
+    /// max HP, from 0), and Neow's reset to 0 isn't mirrored.
+    /// </summary>
+    internal static AncientHeal? AncientHealing;
+
     /// <summary>Set while <see cref="Creature.HealInternal"/> runs: the partner gets the heal's full amount instead.</summary>
     [ThreadStatic] private static Creature? _healing;
 
@@ -87,7 +96,8 @@ public static class DuoHpMirror
 
     private static void OnCurrentHpChanged(Player player, Creature creature, int oldHp, int newHp)
     {
-        if (_maxHpChanging == creature || _healing == creature || !ShouldMirror(player, creature)) return;
+        if (_maxHpChanging == creature || _healing == creature || AncientHealing?.Creature == creature
+            || !ShouldMirror(player, creature)) return;
         if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
         var delta = newHp - oldHp;
         var max = DuoSave.PartnerMaxHp[player];
@@ -109,11 +119,21 @@ public static class DuoHpMirror
         public static void Postfix(Creature __instance, decimal amount)
         {
             _healing = null;
-            if (amount <= 0m || __instance.Player is not { } player || !DuoSave.IsDuo(player)) return;
+            if (__instance.Player is not { } player || !DuoSave.IsDuo(player)) return;
             if (!ShouldMirror(player, __instance)) return;
             if (DuoSave.PartnerMaxHp[player] < 0) return; // Run setup: not initialized yet
-            if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
             var max = Math.Max(1, DuoSave.PartnerMaxHp[player]);
+            if (AncientHealing is { } ancient && ancient.Creature == __instance)
+            {
+                // Same formula as the game: missing HP × the Ascension's share, rounded down
+                var start = ancient.FromZero ? 0 : DuoSave.PartnerHp[player];
+                if (start <= 0 && !ancient.FromZero) return; // KO'd: gets back up after the next combat
+                DuoSave.PartnerHp[player] = Math.Clamp((int)(start + (max - start) * ancient.Share), 1, max);
+                EpKudos.NotifyChanged(player);
+                return;
+            }
+            if (amount <= 0m) return;
+            if (DuoSave.PartnerHp[player] <= 0) return; // KO'd: gets back up after the next combat
             // Rest site: the same share of the partner's own max HP (30% of 40 and 30% of 30, not 12 for both)
             if (RestHealing == __instance && __instance.MaxHp > 0) amount = Math.Round(amount * max / __instance.MaxHp);
             DuoSave.PartnerHp[player] = (int)Math.Clamp(DuoSave.PartnerHp[player] + amount, 1m, max);
