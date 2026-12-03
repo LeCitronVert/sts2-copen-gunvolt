@@ -14,7 +14,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// dialogues/dialogue_screen_example.png): a geometric backdrop, torn black ink panels, two jagged ovals (top left, and
 /// bottom right mirrored to face it), the one talking lit with their line typed out in their panel, the other dimmed,
 /// and a streak of energy between the two. Click to finish the line, click again for the next one; lines never advance
-/// on their own. A Skip button (top right) closes it at once. Local and visual only.
+/// on their own. The listener's last line stays up in their panel, dimmed. A Skip button (top right) closes it at once;
+/// a Log button next to it lists every line so far, compact and scrollable. Local and visual only.
 /// <para>Which chat plays (<see cref="RestConversations"/>):
 /// <list type="bullet">
 /// <item>"Fast mode rest site chats" on: one short line, in order, looping forever (the Multiplayer ones in
@@ -39,6 +40,9 @@ public static class RestChat
     private static readonly Color Ink = new("07070d");
     private static readonly Color ListenerTint = new(0.55f, 0.55f, 0.65f);
     private static readonly Color ShadowTint = new(0.06f, 0.06f, 0.1f);
+
+    /// <summary>Opacity of the listener's last line, left up in their panel.</summary>
+    private const float ListenerTextAlpha = 0.55f;
 
     /// <summary>A portrait: its file, where the face is (fraction of the image) and how much of the image's width the oval shows.</summary>
     private sealed record Portrait(string File, Vector2 Face, float Span, Color Accent);
@@ -194,24 +198,44 @@ public static class RestChat
         var textPositions = new[] { new Vector2(vp.X * 0.29f, h * 0.13f), new Vector2(vp.X * 0.14f, h * 0.63f) };
         var textSizes = new[] { new Vector2(vp.X * 0.56f, h * 0.3f), new Vector2(vp.X * 0.54f, h * 0.26f) };
         var textRotations = new[] { -4f, -3f };
-        var textBox = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.AddChild(textBox);
-
-        var name = GvcUi.MakeLabel(34, PinkAccent, GvcUi.BoldFont(), 0);
-        textBox.AddChild(name);
-
-        var body = new RichTextLabel
+        // One text box per slot: the listener's last line stays up, dimmed (ListenerTextAlpha)
+        var textBoxes = new Control[2];
+        var names = new Label[2];
+        var bodies = new RichTextLabel[2];
+        for (var s = 0; s < 2; s++)
         {
-            BbcodeEnabled = true,
-            Position = new Vector2(0, 52f),
-            VisibleRatio = 0f,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        if (GvcUi.RegularFont() is { } font) body.AddThemeFontOverride("normal_font", font);
-        body.AddThemeFontSizeOverride("normal_font_size", 38);
-        body.AddThemeFontSizeOverride("italics_font_size", 38);
-        body.AddThemeConstantOverride("line_separation", 10);
-        textBox.AddChild(body);
+            var box = new Control
+            {
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Position = textPositions[s],
+                Size = textSizes[s],
+                RotationDegrees = textRotations[s],
+                Modulate = new Color(1, 1, 1, 0),
+            };
+            root.AddChild(box);
+
+            var label = GvcUi.MakeLabel(34, PinkAccent, GvcUi.BoldFont(), 0);
+            box.AddChild(label);
+
+            var text = new RichTextLabel
+            {
+                BbcodeEnabled = true,
+                Position = new Vector2(0, 52f),
+                Size = new Vector2(textSizes[s].X, textSizes[s].Y - 52f),
+                VisibleRatio = 0f,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            if (GvcUi.RegularFont() is { } font) text.AddThemeFontOverride("normal_font", font);
+            text.AddThemeFontSizeOverride("normal_font_size", 38);
+            text.AddThemeFontSizeOverride("italics_font_size", 38);
+            text.AddThemeConstantOverride("line_separation", 10);
+            box.AddChild(text);
+
+            textBoxes[s] = box;
+            names[s] = label;
+            bodies[s] = text;
+        }
+        var body = bodies[0];
 
         root.Modulate = new Color(1, 1, 1, 0);
         tree.Root.AddChild(layer);
@@ -230,7 +254,9 @@ public static class RestChat
         var shadowed = new bool[2];
         Control? shownCard = null;
         var active = 0;
-        var textSlot = -1;
+        var hasText = new bool[2];
+        // Every line shown so far, for the log
+        var shownLines = new List<ChatLine>();
         Tween? typing = null;
 
         void Close()
@@ -256,6 +282,7 @@ public static class RestChat
         {
             index = i;
             var line = lines[i];
+            shownLines.Add(line);
             if (shownCard != null && GodotObject.IsInstanceValid(shownCard)) shownCard.QueueFree();
             shownCard = null;
             if (line.Card != null)
@@ -299,25 +326,25 @@ public static class RestChat
                 }
             }
 
-            if (textSlot != active)
+            typing?.Kill();
+            body.VisibleRatio = 1f;
+            hasText[active] = true;
+            for (var s = 0; s < 2; s++)
             {
-                textSlot = active;
-                textBox.Position = textPositions[active];
-                textBox.Size = textSizes[active];
-                textBox.RotationDegrees = textRotations[active];
-                body.Size = new Vector2(textBox.Size.X, textBox.Size.Y - 52f);
-                textBox.Modulate = new Color(1, 1, 1, 0);
-                textBox.CreateTween().TweenProperty(textBox, "modulate:a", 1f, 0.15f);
+                var box = textBoxes[s];
+                var alpha = s == active ? 1f : hasText[s] ? ListenerTextAlpha : 0f;
+                box.CreateTween().TweenProperty(box, "modulate:a", alpha, 0.15f);
             }
 
             var speakerChanged = i == 0 || active != previous;
+            body = bodies[active];
+            var name = names[active];
             name.Text = line.Speaker;
             name.AddThemeColorOverride("font_color", PortraitOf(line.Key).Accent);
             body.Text = line.Text;
             body.VisibleRatio = 0f;
 
             var typeTime = Math.Max(0.3f, line.Text.Length / CharactersPerSecond);
-            typing?.Kill();
             typing = body.CreateTween();
             typing.TweenInterval(speakerChanged ? 0.25f : 0.1f);
             typing.TweenProperty(body, "visible_ratio", 1f, typeTime);
@@ -330,9 +357,9 @@ public static class RestChat
             {
                 if (portraits[s] is { } node) node.CreateTween().TweenProperty(node, "modulate", ListenerTint, 0.2f);
             }
-            textBox.Modulate = new Color(1, 1, 1, 0);
-            textSlot = -1;
             typing?.Kill();
+            body.VisibleRatio = 1f;
+            foreach (var box in textBoxes) box.Modulate = new Color(1, 1, 1, 0);
             shownCard = MakeCard(cardId, vp);
             if (shownCard != null)
             {
@@ -371,8 +398,6 @@ public static class RestChat
                 ShowLine(0);
                 return;
             }
-            textBox.Modulate = new Color(1, 1, 1, 0);
-
             // Glow behind the card, pulsing in the accent color
             var glow = new Polygon2D
             {
@@ -434,34 +459,46 @@ public static class RestChat
             Advance();
         };
 
-        // ── Skip button, top right: closes the chat at once ──────────────
-        var skipStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(Ink, 0.85f),
-            BorderColor = PinkAccent,
-            ContentMarginLeft = 22, ContentMarginRight = 22, ContentMarginTop = 8, ContentMarginBottom = 8,
-            Skew = new Vector2(0.25f, 0f),
-        };
-        skipStyle.SetBorderWidthAll(3);
-        var skipHover = (StyleBoxFlat)skipStyle.Duplicate();
-        skipHover.BgColor = new Color(PinkAccent, 0.35f);
-        var skip = new Button
-        {
-            Text = (LocString.GetIfExists("characters", $"{KeyPrefix}.skip")?.GetFormattedText() ?? "SKIP") + "  \u25b6\u25b6",
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-        };
-        if (GvcUi.BoldFont() is { } skipFont) skip.AddThemeFontOverride("font", skipFont);
-        skip.AddThemeFontSizeOverride("font_size", 28);
-        skip.AddThemeColorOverride("font_color", Colors.White);
-        skip.AddThemeColorOverride("font_hover_color", Colors.White);
-        skip.AddThemeColorOverride("font_pressed_color", PinkAccent);
-        skip.AddThemeStyleboxOverride("normal", skipStyle);
-        skip.AddThemeStyleboxOverride("hover", skipHover);
-        skip.AddThemeStyleboxOverride("pressed", skipHover);
+        // ── Skip button, top right: closes the chat at once. Log button, to its left ─
+        var skip = MakeButton((LocString.GetIfExists("characters", $"{KeyPrefix}.skip")?.GetFormattedText() ?? "SKIP") + "  \u25b6\u25b6");
         skip.Pressed += Close;
         root.AddChild(skip);
         skip.Position = new Vector2(vp.X - skip.GetCombinedMinimumSize().X - h * 0.04f, h * 0.04f);
+
+        var logButton = MakeButton(LocString.GetIfExists("characters", $"{KeyPrefix}.log")?.GetFormattedText() ?? "LOG");
+        root.AddChild(logButton);
+        logButton.Position = new Vector2(skip.Position.X - logButton.GetCombinedMinimumSize().X - h * 0.02f, h * 0.04f);
+
+        // ── Log: every line so far, compact and without portraits, scrollable (VN style) ─
+        Control? log = null;
+
+        void CloseLog()
+        {
+            if (log == null) return;
+            var panel = log;
+            log = null;
+            var fade = panel.CreateTween();
+            fade.TweenProperty(panel, "modulate:a", 0f, 0.12f);
+            fade.TweenCallback(Callable.From(panel.QueueFree));
+        }
+
+        void OpenLog()
+        {
+            if (log != null || closing) return;
+            log = MakeLog(shownLines, vp, CloseLog);
+            root.AddChild(log);
+            // The buttons stay on top: Log closes it again, Skip still closes everything
+            root.MoveChild(logButton, -1);
+            root.MoveChild(skip, -1);
+            log.Modulate = new Color(1, 1, 1, 0);
+            log.CreateTween().TweenProperty(log, "modulate:a", 1f, 0.12f);
+        }
+
+        logButton.Pressed += () =>
+        {
+            if (log != null) CloseLog();
+            else OpenLog();
+        };
 
         // Intro: fade in, the panels slide in from the sides
         var intro = root.CreateTween().SetParallel();
@@ -481,6 +518,101 @@ public static class RestChat
 
         if (showcase != null) StartReveal(showcase);
         else ShowLine(0);
+    }
+
+    /// <summary>A slanted ink button with a pink border, like the Skip one.</summary>
+    private static Button MakeButton(string text)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(Ink, 0.85f),
+            BorderColor = PinkAccent,
+            ContentMarginLeft = 22, ContentMarginRight = 22, ContentMarginTop = 8, ContentMarginBottom = 8,
+            Skew = new Vector2(0.25f, 0f),
+        };
+        style.SetBorderWidthAll(3);
+        var hover = (StyleBoxFlat)style.Duplicate();
+        hover.BgColor = new Color(PinkAccent, 0.35f);
+        var button = new Button
+        {
+            Text = text,
+            FocusMode = Control.FocusModeEnum.None,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+        };
+        if (GvcUi.BoldFont() is { } font) button.AddThemeFontOverride("font", font);
+        button.AddThemeFontSizeOverride("font_size", 28);
+        button.AddThemeColorOverride("font_color", Colors.White);
+        button.AddThemeColorOverride("font_hover_color", Colors.White);
+        button.AddThemeColorOverride("font_pressed_color", PinkAccent);
+        button.AddThemeStyleboxOverride("normal", style);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        return button;
+    }
+
+    /// <summary>
+    /// The log: a dark full-screen veil (click it to close) with a scrollable ink panel listing the lines shown so far,
+    /// one entry each, the speaker's name in their accent color and no portrait. Opens scrolled to the latest line.
+    /// </summary>
+    private static Control MakeLog(List<ChatLine> lines, Vector2 vp, Action close)
+    {
+        var h = vp.Y;
+        var veil = GvcUi.Rect(new Color(0, 0, 0, 0.6f), Vector2.Zero, vp);
+        veil.MouseFilter = Control.MouseFilterEnum.Stop;
+        veil.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right }) close();
+        };
+
+        var panelStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(Ink, 0.94f),
+            BorderColor = PinkAccent,
+            ContentMarginLeft = 36, ContentMarginRight = 24, ContentMarginTop = 24, ContentMarginBottom = 24,
+        };
+        panelStyle.SetBorderWidthAll(3);
+        var panel = new PanelContainer
+        {
+            Position = new Vector2(vp.X * 0.18f, h * 0.13f),
+            Size = new Vector2(vp.X * 0.64f, h * 0.78f),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+        };
+        panel.AddThemeStyleboxOverride("panel", panelStyle);
+        veil.AddChild(panel);
+
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        panel.AddChild(scroll);
+        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        list.AddThemeConstantOverride("separation", 14);
+        scroll.AddChild(list);
+
+        foreach (var line in lines)
+        {
+            var text = line.Card == null
+                ? line.Text
+                : $"[i]{ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == line.Card)?.Title ?? line.Card}[/i]";
+            var entry = new RichTextLabel
+            {
+                BbcodeEnabled = true,
+                FitContent = true,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                MouseFilter = Control.MouseFilterEnum.Pass,
+                Text = $"[color=#{PortraitOf(line.Key).Accent.ToHtml(false)}][b]{line.Speaker}[/b][/color]   {text}",
+            };
+            if (GvcUi.RegularFont() is { } font) entry.AddThemeFontOverride("normal_font", font);
+            if (GvcUi.BoldFont() is { } bold) entry.AddThemeFontOverride("bold_font", bold);
+            entry.AddThemeFontSizeOverride("normal_font_size", 26);
+            entry.AddThemeFontSizeOverride("bold_font_size", 26);
+            entry.AddThemeFontSizeOverride("italics_font_size", 26);
+            entry.AddThemeConstantOverride("line_separation", 4);
+            list.AddChild(entry);
+        }
+
+        // Start at the bottom: the range only changes while the entries get their height (scrolling moves the value)
+        var bar = scroll.GetVScrollBar();
+        bar.Changed += () => scroll.ScrollVertical = (int)bar.MaxValue;
+        return veil;
     }
 
     /// <summary>The card with that ID (e.g. "STSGUNVOLTCOPEN-IP_COPEN_ADEPT_SLAYER"), centered on screen.</summary>
