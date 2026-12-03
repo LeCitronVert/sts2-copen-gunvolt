@@ -297,10 +297,9 @@ public static class EpKudos
         var total = 0;
 
         // Mistic Noct: Copen's own EP (any character other than the duo's Gunvolt)
-        if ((!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen)
-            && player.Creature.GetPower<MisticNoctPower>() is { } noct && !player.Creature.HasPower<AnthemPower>())
+        if (CanAbsorbNoct(player))
         {
-            var (absorbed, spent) = AbsorbCost(noct.Amount - state.NoctSpentPending, damage, rate);
+            var (absorbed, spent) = AbsorbCost(NoctEp(player), damage, rate);
             if (absorbed > 0)
             {
                 state.NoctSpentPending += spent;
@@ -358,13 +357,31 @@ public static class EpKudos
     }
 
     /// <summary>
-    /// The EP the enemies' attack intents will spend if they all hit this turn, after Block (for the EP gauge).
+    /// Mistic Noct's EP left (<see cref="MisticNoctPower"/>, minus what the hit being resolved already spent): Copen's own,
+    /// or another character's.
     /// </summary>
-    public static int ForecastAbsorbedEp(Player player)
+    public static int NoctEp(Player player) =>
+        Math.Max(0, (player.Creature.GetPower<MisticNoctPower>()?.Amount ?? 0) - Get(player).NoctSpentPending);
+
+    /// <summary>
+    /// Whether Mistic Noct's EP absorb unblocked attack damage right now: any character but the duo's Gunvolt, some left,
+    /// and not under Anthem (already invincible). They're spent before Gunvolt's.
+    /// </summary>
+    public static bool CanAbsorbNoct(Player player) =>
+        (!DuoSave.IsDuo(player) || DuoSave.Active(player) == DuoMember.Copen)
+        && NoctEp(player) > 0 && !player.Creature.HasPower<AnthemPower>();
+
+    /// <summary>
+    /// The EP the enemies' attack intents will spend if they all hit this turn, after Block (for the EP gauges): Mistic
+    /// Noct's first, then Gunvolt's. Each is all of it when it would run out.
+    /// </summary>
+    public static (int Noct, int Ep) ForecastAbsorbed(Player player)
     {
-        if (!CanAbsorb(player) || player.Creature.CombatState is not { } combat) return 0;
-        var startEp = Get(player).Ep;
-        var ep = startEp;
+        var noctStart = CanAbsorbNoct(player) ? NoctEp(player) : 0;
+        var epStart = CanAbsorb(player) ? Get(player).Ep : 0;
+        if ((noctStart <= 0 && epStart <= 0) || player.Creature.CombatState is not { } combat) return (0, 0);
+        var noct = noctStart;
+        var ep = epStart;
         var rate = AbsorbRate(player);
         var block = player.Creature.Block;
         foreach (var enemy in combat.Enemies)
@@ -378,12 +395,15 @@ public static class EpKudos
                 {
                     var unblocked = Math.Max(0, damage - block);
                     block = Math.Max(0, block - damage);
+                    var (absorbed, spent) = AbsorbCost(noct, unblocked, rate);
+                    noct -= spent;
+                    unblocked -= absorbed;
                     ep -= AbsorbCost(ep, unblocked, rate).Spent;
-                    if (ep <= 0) return startEp;
+                    if (noct <= 0 && ep <= 0) return (noctStart, epStart);
                 }
             }
         }
-        return startEp - ep;
+        return (noctStart - noct, epStart - ep);
     }
 
     /// <summary>Start of the player's turn: +20 EP for the duo, other characters' Overheat counts down.</summary>

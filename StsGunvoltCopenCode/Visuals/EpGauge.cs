@@ -5,12 +5,15 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// Gunvolt's EP gauge: a thick cyan arc curving under the feet, drawn in front of the body. It drains from its right
 /// end. While Overheated it flashes red and orange. The EP the enemies' attacks would absorb pulses red at the end of
-/// the fill. Small notches mark every turn's worth of EP.
+/// the fill. Small notches mark every turn's worth of EP. Mistic Noct's EP (another character's own) use the same gauge in
+/// violet, labelled "NOCT EP".
 /// </summary>
 public sealed class EpGauge
 {
     private static readonly Color Fill = new("3ec8ff");
     private static readonly Color FillHighlight = new("b4f2ff");
+    private static readonly Color NoctFill = new("a46bff");
+    private static readonly Color NoctHighlight = new("dcc4ff");
     private static readonly Color OverheatRed = new("ff2a2a");
     private static readonly Color OverheatOrange = new("ff9a1a");
     private static readonly Color Outline = new("0c1630");
@@ -37,6 +40,7 @@ public sealed class EpGauge
     private float _ratio = 1f;
     private float _forecastRatio;
     private bool _overheated;
+    private bool _noct;
 
     /// <param name="center">The ellipse's center (the arc hangs under it).</param>
     /// <param name="radii">The ellipse's radii, through the middle of the band.</param>
@@ -84,13 +88,15 @@ public sealed class EpGauge
     /// </summary>
     public Vector2 RightLabelPosition => Root.Position + Point(EndDeg, 0f) + new Vector2(-60f, -Thickness - 22f);
 
-    public void Set(int ep, int maxEp, int forecast, bool overheated)
+    /// <param name="noct">Mistic Noct's EP rather than Gunvolt's: violet, "NOCT EP" (they never Overheat).</param>
+    public void Set(int ep, int maxEp, int forecast, bool overheated, bool noct = false)
     {
         _ratio = Math.Clamp(ep / (float)maxEp, 0f, 1f);
         _forecastRatio = Math.Clamp(Math.Min(forecast, ep) / (float)maxEp, 0f, 1f);
-        _overheated = overheated;
-        _label.Text = overheated ? $"OVERHEAT {ep}" : $"EP {ep}";
-        _label.AddThemeColorOverride("font_color", overheated ? OverheatOrange : Colors.White);
+        _noct = noct;
+        _overheated = overheated && !noct;
+        _label.Text = _overheated ? $"OVERHEAT {ep}" : noct ? $"NOCT EP {ep}" : $"EP {ep}";
+        _label.AddThemeColorOverride("font_color", _overheated ? OverheatOrange : Colors.White);
         _canvas.QueueRedraw();
     }
 
@@ -135,8 +141,8 @@ public sealed class EpGauge
             var end = AngleAt(_ratio);
             var color = _overheated
                 ? (int)(Now / FlashInterval) % 2 == 0 ? OverheatRed : OverheatOrange
-                : Fill;
-            var highlight = _overheated ? color.Lightened(0.45f) : FillHighlight;
+                : _noct ? NoctFill : Fill;
+            var highlight = _overheated ? color.Lightened(0.45f) : _noct ? NoctHighlight : FillHighlight;
             _canvas.DrawColoredPolygon(Band(StartDeg, end, Thickness), color);
             // A lighter streak along the outer edge, like the game's
             _canvas.DrawColoredPolygon(Band(StartDeg, end, Thickness * 0.3f, Thickness * 0.18f), highlight);

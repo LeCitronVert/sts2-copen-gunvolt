@@ -25,13 +25,19 @@ public static class DuoVisualsPatch
         // NCreature._Ready adds its visuals with a deferred call, so they aren't ready yet at this point
         if (__instance.Visuals.IsNodeReady())
         {
-            DuoVisuals.Attach(__instance);
+            Attach(__instance);
             return;
         }
         __instance.Visuals.Connect(
             Node.SignalName.Ready,
-            Callable.From(() => DuoVisuals.Attach(__instance)),
+            Callable.From(() => Attach(__instance)),
             (uint)GodotObject.ConnectFlags.OneShot);
+    }
+
+    private static void Attach(NCreature node)
+    {
+        DuoVisuals.Attach(node);
+        NoctEpVisuals.Attach(node);
     }
 }
 
@@ -58,7 +64,8 @@ public static class DuoUiVisibilityPatch
 /// <item>EP as Gunvolt's arc under the feet (<see cref="EpGauge"/>): cyan, draining from its right end; flashing red
 /// and orange while Overheated.</item>
 /// <item>Only the Tagged-In one's gauge shows (Kudos: Copen, EP: Gunvolt); the partner's stat is a small "EP N" / "KDO N"
-/// number above the arc's right end, like the EP number.</item>
+/// number above the arc's right end, like the EP number. EP Copen can absorb damage with get the arc too: his own from
+/// Mistic Noct (violet, Gunvolt's still the small number), else Gunvolt's under Avenger Form (no small number then).</item>
 /// <item>Both gauges (and the small number) show an info hover tip with their current values.</item>
 /// <item>The Image Pulse pile's button at the bottom left (<see cref="ImagePulsePileButton"/>).</item>
 /// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
@@ -159,8 +166,11 @@ public static class DuoVisuals
         };
     }
 
-    /// <summary>Each duo creature's HUD node (Kudos, EP, heads, Image Pulse button; not Lola).</summary>
+    /// <summary>Each duo creature's HUD node (Kudos, EP, heads, Image Pulse button; not Lola), and other characters' Mistic Noct gauge.</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NCreature, Node2D> UiRoots = new();
+
+    /// <summary>Hides and fades <paramref name="root"/> with <paramref name="node"/>'s health bar, like the duo's HUD.</summary>
+    public static void RegisterUiRoot(NCreature node, Node2D root) => UiRoots.AddOrUpdate(node, root);
 
     /// <summary>Shows or hides the duo's HUD with the creature's health bar (<see cref="NCreature.ToggleIsInteractable"/>).</summary>
     public static void SetUiShown(NCreature node, bool shown)
@@ -208,6 +218,9 @@ public static class DuoVisuals
         private readonly AnimatedSprite2D? _avenger;
 
         private DuoMember _shown;
+
+        /// <summary>The arc shows Mistic Noct's EP (Copen's own) rather than Gunvolt's.</summary>
+        private bool _arcNoct;
         private bool _berserkShown;
         private Tween? _berserkBob;
         private Vector2 _bodyOffset;
@@ -239,7 +252,7 @@ public static class DuoVisuals
             radii.Y = radii.X * 0.38f;
             _ep = new EpGauge(new Vector2(centerX, bottom - radii.Y - 4f), radii, EpKudos.MaxEp(_player) / (float)EpKudos.EpPerTurn);
             UiRoot.AddChild(_ep.Root);
-            HookHoverTip(_ep.HoverArea, EpTip);
+            HookHoverTip(_ep.HoverArea, () => _arcNoct ? NoctEpVisuals.Tip(_player) : EpTip());
 
             _partnerStat = GvcUi.MakeLabel(15, Colors.White, GvcUi.BoldFont(), 5);
             _partnerStat.Size = new Vector2(120f, 20f);
@@ -427,13 +440,20 @@ public static class DuoVisuals
             var left = EpKudos.KudosHitsAllowed - (gathering ? state.GunvoltKudosHits : state.KudosHits);
             _kudos.Refresh(state.Kudos, state.MaxKudos, state.GunvoltKudos, gathering, left, 1f);
 
-            // EP
+            // EP: Gunvolt's, or Copen's own from Mistic Noct while he's Tagged-In
             var overheated = EpKudos.IsOverheated(_player);
-            _ep.Set(state.Ep, EpKudos.MaxEp(_player), EpKudos.ForecastAbsorbedEp(_player), overheated);
+            var maxEp = EpKudos.MaxEp(_player);
+            var (noctForecast, epForecast) = EpKudos.ForecastAbsorbed(_player);
+            var noctEp = EpKudos.NoctEp(_player);
+            _arcNoct = active == DuoMember.Copen && noctEp > 0;
+            if (_arcNoct) _ep.Set(noctEp, Math.Max(maxEp, noctEp), noctForecast, false, noct: true);
+            else _ep.Set(state.Ep, maxEp, epForecast, overheated);
 
-            // Only the Tagged-In one's gauge; the partner's stat as a small number
+            // Only the Tagged-In one's gauge (and EP Copen absorbs damage with); the partner's stat as a small number
+            var avengerArc = active == DuoMember.Copen && !_arcNoct && _creature.HasPower<AvengerFormPower>();
             _kudos.Root.Visible = active == DuoMember.Copen;
-            _ep.Root.Visible = active == DuoMember.Gunvolt;
+            _ep.Root.Visible = active == DuoMember.Gunvolt || _arcNoct || avengerArc;
+            _partnerStat.Visible = !avengerArc;
             if (active == DuoMember.Copen)
             {
                 _partnerStat.Text = overheated ? $"OVERHEAT {state.Ep}" : $"EP {state.Ep}";
