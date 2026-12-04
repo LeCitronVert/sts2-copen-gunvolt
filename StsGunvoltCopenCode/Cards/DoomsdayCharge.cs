@@ -39,11 +39,16 @@ public class DoomsdayCharge() : GvcCard(3, CardType.Attack, CardRarity.Uncommon,
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
-            .FromCard(this, play)
-            .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_giant_horizontal_slash")
-            .Execute(choiceContext);
+        var target = play.Target;
+        // Copen charges in and bounces back, the enemy blows up (the explosion is the hit's visual)
+        await SkillFx.DoomsdayCharge(Owner.Creature, target, async () =>
+        {
+            await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+                .FromCard(this, play)
+                .Targeting(target)
+                .WithHitFx(null, null, "heavy_attack.mp3")
+                .Execute(choiceContext);
+        });
         if (play.Target.IsAlive) EpKudos.SpendAllKudos(Owner);
     }
 

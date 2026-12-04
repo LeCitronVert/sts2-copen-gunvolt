@@ -37,11 +37,15 @@ public class ColossalMaelstrom() : GvcCard(2, CardType.Attack, CardRarity.Rare, 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
-            .FromCard(this, play)
-            .TargetingAllOpponents(combatState)
-            .WithHitFx("vfx/vfx_giant_horizontal_slash")
-            .Execute(choiceContext);
+        // Lola turns into her Darkness Trigger form; she and Copen tear through the enemies again and again
+        await SkillFx.ColossalMaelstrom(Owner.Creature, combatState.HittableEnemies.ToList(), async () =>
+        {
+            await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+                .FromCard(this, play)
+                .TargetingAllOpponents(combatState)
+                .WithHitFx("vfx/vfx_giant_horizontal_slash")
+                .Execute(choiceContext);
+        });
     }
 
     protected override void OnUpgrade()

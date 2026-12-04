@@ -14,6 +14,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 using StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -33,8 +34,9 @@ public class PhantomScythe() : GvcCard(2, CardType.Attack, CardRarity.Common, Ta
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var target = play.Target;
+        // The giant slash, in green
         await RazorHelper.RazorAttack(choiceContext, this, play, target, DynamicVars.Damage.BaseValue,
-            "vfx/vfx_giant_horizontal_slash");
+            hitVfx: null, hitVfxNode: SkillFx.PhantomScytheHit);
         if (target.IsDead || target.GetPower<VulnerablePower>() is not { } vulnerable) return;
         var amount = vulnerable.Amount;
         await PowerCmd.Apply<DoomPower>(choiceContext, target, amount, Owner.Creature, this);

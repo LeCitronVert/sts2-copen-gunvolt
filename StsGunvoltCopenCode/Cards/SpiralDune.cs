@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Enemies lose 1 Strength this turn per debuff they have. 1 (0) cost.</summary>
+/// <summary>Tags-In Copen. Enemies lose 1 Strength this turn per debuff stack they have. 1 (0) cost.</summary>
 public class SpiralDune() : GvcCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AllEnemies)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
@@ -29,7 +29,7 @@ public class SpiralDune() : GvcCard(1, CardType.Skill, CardRarity.Uncommon, Targ
         if (CombatState is not { } combatState) return;
         // Counted first, so the Strength loss itself doesn't count
         var debuffs = combatState.HittableEnemies
-            .Select(e => (Enemy: e, Count: e.Powers.Count(p => p.Type == MegaCrit.Sts2.Core.Entities.Powers.PowerType.Debuff)))
+            .Select(e => (Enemy: e, Count: DebuffStacks(e)))
             .Where(x => x.Count > 0)
             .ToList();
         foreach (var (enemy, count) in debuffs)
@@ -37,6 +37,15 @@ public class SpiralDune() : GvcCard(1, CardType.Skill, CardRarity.Uncommon, Targ
             await PowerCmd.Apply<SpiralDunePower>(choiceContext, enemy, count, Owner.Creature, this);
         }
     }
+
+    /// <summary>
+    /// Every stack of every debuff (2 Weak + 3 Vulnerable = 5; a debuff without stacks counts 1). Negative Strength counts
+    /// as a debuff; Muse's Kiss / Spiral Dune's own trackers don't (they mirror a Strength loss already counted).
+    /// </summary>
+    private static int DebuffStacks(Creature enemy) => enemy.Powers
+        .Where(p => p.TypeForCurrentAmount == MegaCrit.Sts2.Core.Entities.Powers.PowerType.Debuff
+                    && p is not (MusesKissPower or SpiralDunePower))
+        .Sum(p => Math.Max(1, (int)Math.Abs(p.Amount)));
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

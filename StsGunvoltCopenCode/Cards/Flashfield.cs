@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -38,6 +39,7 @@ public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetT
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
+        SkillFx.Flashfield(Owner.Creature);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         if (CombatState is { } combatState)
         {

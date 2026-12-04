@@ -14,6 +14,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 using StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -46,6 +47,7 @@ public class MightyGv() : GvcCard(0, CardType.Power, CardRarity.Rare, TargetType
     {
         // Permanently (the deck) and for this fight (the copies in combat)
         UpgradeDeck();
+        LevelUpNotice.OversurgeUp(Owner);
         Upgrade(Owner.PlayerCombatState?.AllCards ?? [], CardPreviewStyle.None);
         return Task.CompletedTask;
     }

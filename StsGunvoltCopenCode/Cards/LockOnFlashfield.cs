@@ -37,6 +37,7 @@ public class LockOnFlashfield() : OversurgeCard(0, CardType.Skill, CardRarity.An
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
+        SkillFx.Flashfield(Owner.Creature);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         if (CombatState is { } combatState)
         {

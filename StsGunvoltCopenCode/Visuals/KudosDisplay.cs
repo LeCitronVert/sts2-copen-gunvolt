@@ -14,7 +14,8 @@ public sealed class KudosDisplay
 {
     /// <summary>Copen's pink.</summary>
     public static readonly Color CopenAccent = new("ff8ad1");
-    private static readonly Color GunvoltAccent = new("3ec8ff");
+    /// <summary>Gunvolt's blue.</summary>
+    public static readonly Color GunvoltAccent = new("3ec8ff");
     private static readonly Color LossRed = new(1f, 0.18f, 0.22f);
     private static readonly Color Empty = new(0.1f, 0.1f, 0.15f, 0.8f);
     private static readonly Color SquareMid = new("ffd84a");

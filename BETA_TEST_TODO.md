@@ -280,3 +280,29 @@ Re-export the `.pck` first (new card art, `sprites/dogvolt_idle.png`, `pupvolt_i
 - [ ] **Cychronicle** (multiplayer only): every player gets the song power: 1 card now and at the start of the next 3 (5) turns. Plays "Indigo Destiny"; Lumen / Lola (idol) show up.
 - [ ] **Mission Control** (multiplayer only): other players get your active IPs' self effects: Kohaku (Block + Kudos), Nori and Zonda (Vigor), Mytyl / Joule (heal), Zed (heal, Vigor, Block), Muse Zonda (damage reduction), Nova / MOTHER (damage %, from your EP / Kudos). Effects on enemies, and Asimov / Azure Striker / Kirin / Quinn / Xiao Wu / Lola Bot, aren't shared.
 - [ ] Not done: power icons for the new non-IP powers (placeholder).
+
+## Batch 5 (2026-12-04): card animations, Lola, balance
+
+New images (re-export the `.pck`): `images/fx/flashfield_(1|2|3).png` (the first three sprites of Gunvolt's effects sheet, mirrored into discs), `images/fx/explosion_(small|big).png` (from `gv_effects.png`), made by `tools/import_batch6.py`. Everything else is drawn in C#.
+
+- [ ] **Lola**: in every animation below that uses her, the duo's own Lola leaves her spot and comes back to it (changing form with a flash if needed). For other characters (or with Gunvolt Tagged-In) a Lola is summoned with the Valkyrs' teleport and leaves the same way. Same for Lola's songs on other characters (Darkness Trigger: dark form; Indigo Duet / Cychronicle: idol form) for as long as the song lasts.
+- [ ] **Flashfield / Lock-On Flashfield**: electric bubble around Gunvolt, tinted blue, gone after 0.7 s.
+- [ ] **Bullit Dash**: Copen dashes into the enemy, damage on impact, back to his place.
+- [ ] **Lv.+ cards / Mighty GV**: "LV+!!!" (Copen pink / Gunvolt blue) or "OVRSG UP!" (blue) above the character for 0.5 s, only if that character is on screen (Tagged-In in combat; merchant and rest site out of combat). ⚠️ todo: out of combat in multiplayer only the local player's notice shows.
+- [ ] **Sprinting Through Darkness**: while Gunvolt is Tagged-In and gathering, a blue Kudos display above him (his gathered Kudos, his hit squares, his credits).
+- [ ] **Stellar Spark**: Lola goes in front of Copen and shoots Gunvolt's lightning strip at every enemy (base game lightning on the hit), then goes back.
+- [ ] **Septimal Surge**: blue rising particles (Lurking Intensity's, in blue). **Septimal Burst**: azure Super Form aura + glow. Both only while Gunvolt is Tagged-In.
+- [ ] **Galvanic Patch**: two green aura pulses, Gunvolt tinted green.
+- [ ] **Infinite Surge**: round honeycomb bubble around the duo while it lasts.
+- [ ] **Twin Shredder**: Copen runs off left, robot Lola flies off the top; they cross through the enemies (damage) and come back.
+- [ ] **Colossal Maelstrom**: Lola turns Darkness Trigger, then 6 faster and faster crossing passes with afterimages (enemies flinch), then the "true" hit (purple big slash) deals the damage.
+- [ ] **Photon Detonator**: an orange explosion on each proc.
+- [ ] **Muse's Kiss**: Lola flies to the enemy, touches it, a heart pops out. Strength loss now lasts **3 turns** (the enemy's 3 turn ends; re-applying restarts the count).
+- [ ] **Doomsday Charge**: Copen charges in and bounces back; a big explosion on the enemy is the hit (no slash anymore).
+- [ ] **Gatling Blitz**: Lola flies between Copen and the enemy, one light pellet per hit with recoil. Now **ApeX 25**, each repeat +25 (25, 50, 75...). Hit effect changed from slash to blunt.
+- [ ] **Optic Barrier**: Lola stays in front of Copen with a honeycomb barrier (Shion's Defensive one) while the Thorns last; other Lola animations meanwhile start and end there.
+- [ ] **Avenger Form**: Copen's eyes flash red. ⚠️ todo: eye position guessed (`SkillFx.AvengerEyes`).
+- [ ] **Mighty GV**: see Lv.+ above.
+- [ ] **Spiral Dune**: sand and wind whirling around each affected enemy, which shakes a little left/right until it wears off. Now counts **every debuff stack** (2 Weak + 3 Vulnerable = 5; negative Strength counts; Muse's Kiss / Spiral Dune's own trackers don't, they mirror a Strength loss already counted).
+- [ ] **Phantom Scythe**: giant slash in green.
+- [ ] **Neon Ray**: Lola comes down in front of Copen, turns left and fires a blue laser off screen; per hit it comes back from the right edge into the enemy.

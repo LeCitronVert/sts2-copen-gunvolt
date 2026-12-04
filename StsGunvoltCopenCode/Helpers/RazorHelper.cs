@@ -20,14 +20,17 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 /// </summary>
 public static class RazorHelper
 {
+    /// <param name="hitVfxNode">A custom hit effect (then <paramref name="hitVfx"/> is usually null).</param>
     public static async Task RazorAttack(PlayerChoiceContext choiceContext, CardModel card, CardPlay play,
-        Creature target, decimal damage, string hitVfx = "vfx/vfx_attack_slash")
+        Creature target, decimal damage, string? hitVfx = "vfx/vfx_attack_slash",
+        Func<Creature, Godot.Node2D?>? hitVfxNode = null)
     {
-        var attack = await DamageCmd.Attack(damage)
+        var command = DamageCmd.Attack(damage)
             .FromCard(card, play)
             .Targeting(target)
-            .WithHitFx(hitVfx, ModSfx.CopenSlice)
-            .Execute(choiceContext);
+            .WithHitFx(hitVfx, ModSfx.CopenSlice);
+        if (hitVfxNode != null) command = command.WithHitVfxNode(hitVfxNode);
+        var attack = await command.Execute(choiceContext);
         await AfterRazorHits(choiceContext, card.Owner.Creature, card, attack.Results.SelectMany(hit => hit), play);
     }
 

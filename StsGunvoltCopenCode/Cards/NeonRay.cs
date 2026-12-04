@@ -14,6 +14,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 using StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -40,13 +41,26 @@ public class NeonRay() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, Target
     {
         if (CombatState is not { } combatState) return;
         var hits = DynamicVars.CalculationBase.IntValue + EpKudos.Get(Owner).Kudos / 100;
-        for (var i = 0; i < hits && combatState.HittableEnemies.Any(); i++)
+        if (hits <= 0 || !combatState.HittableEnemies.Any()) return;
+        // Lola comes down to the ground, turns around and fires left: the laser wraps around the screen and hits the
+        // enemy from behind
+        var lola = await SkillFx.NeonRayStart(Owner.Creature);
+        try
         {
-            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-                .FromCard(this, play)
-                .TargetingRandomOpponents(combatState)
-                .WithHitFx("vfx/vfx_attack_lightning")
-                .Execute(choiceContext);
+            for (var i = 0; i < hits && combatState.HittableEnemies.Any(); i++)
+            {
+                await SkillFx.NeonRayShot(lola);
+                await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                    .FromCard(this, play)
+                    .TargetingRandomOpponents(combatState)
+                    .WithHitFx(null, ModSfx.GvShoot)
+                    .WithHitVfxNode(SkillFx.NeonRayHit)
+                    .Execute(choiceContext);
+            }
+        }
+        finally
+        {
+            LolaFx.Release(Owner.Creature, lola);
         }
     }
 

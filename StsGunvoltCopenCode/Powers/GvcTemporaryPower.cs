@@ -16,12 +16,19 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
 /// Gives (or takes, <see cref="IsPositive"/> false) <c>Amount</c> of <typeparamref name="T"/> until the end of the
-/// owner's turn, like the game's temporary Strength powers.
+/// owner's turn (or its <see cref="Turns"/>th turn), like the game's temporary Strength powers. Stacking it again
+/// starts the count over.
 /// </summary>
 public abstract class GvcTemporaryPower<T> : StsGunvoltCopenPower where T : PowerModel
 {
     protected virtual bool IsPositive => true;
     private int Sign => IsPositive ? 1 : -1;
+
+    /// <summary>How many of the owner's turn ends it lasts.</summary>
+    public virtual int Turns => 1;
+
+    /// <summary>The owner's turn ends since it was last applied or stacked.</summary>
+    private int _turnsEnded;
 
     public override PowerType Type => IsPositive ? PowerType.Buff : PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -34,7 +41,9 @@ public abstract class GvcTemporaryPower<T> : StsGunvoltCopenPower where T : Powe
     public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power,
         decimal amount, Creature? applier, CardModel? cardSource)
     {
-        if (power != this || amount == Amount) return;
+        if (power != this) return;
+        _turnsEnded = 0;
+        if (amount == Amount) return;
         await PowerCmd.Apply<T>(choiceContext, Owner, Sign * amount, applier, cardSource, silent: true);
     }
 
@@ -42,6 +51,7 @@ public abstract class GvcTemporaryPower<T> : StsGunvoltCopenPower where T : Powe
         IEnumerable<Creature> participants)
     {
         if (!participants.Contains(Owner)) return;
+        if (++_turnsEnded < Turns) return;
         Flash();
         var amount = Amount;
         await PowerCmd.Remove(this);

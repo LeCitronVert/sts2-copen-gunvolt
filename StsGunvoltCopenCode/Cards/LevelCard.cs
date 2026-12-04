@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -37,6 +38,7 @@ public abstract class LevelCard(CardRarity rarity, int percent, int maxHp, strin
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         DuoSave.AddLevelBonus(Owner, Member, Percent);
+        LevelUpNotice.LevelUp(Owner, Member);
         await ApplyBonusPower(Owner, Member, Percent);
         await DuoHpMirror.GainMaxHp(Owner, Member, MaxHp);
     }

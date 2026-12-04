@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -48,11 +49,15 @@ public class StellarSpark() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, T
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
-            .FromCard(this, play)
-            .TargetingAllOpponents(combatState)
-            .WithHitFx("vfx/vfx_attack_lightning")
-            .Execute(choiceContext);
+        // Lola goes in front of Copen and shoots electricity at the enemies
+        await SkillFx.StellarSpark(Owner.Creature, combatState.HittableEnemies.ToList(), async () =>
+        {
+            await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+                .FromCard(this, play)
+                .TargetingAllOpponents(combatState)
+                .WithHitFx("vfx/vfx_attack_lightning")
+                .Execute(choiceContext);
+        });
     }
 
     protected override void OnUpgrade()

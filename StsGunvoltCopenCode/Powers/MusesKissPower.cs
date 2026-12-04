@@ -14,8 +14,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
-/// <summary>Muse's Kiss: the enemy loses Strength until the end of its turn.</summary>
+/// <summary>Muse's Kiss: the enemy loses Strength for <see cref="Duration"/> of its turns.</summary>
 public class MusesKissPower : GvcTemporaryPower<StrengthPower>
 {
+    public const int Duration = 3;
+
+    public override int Turns => Duration;
+
     protected override bool IsPositive => false;
 }

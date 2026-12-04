@@ -24,7 +24,7 @@ public class PhotonDetonatorPower : StsGunvoltCopenPower, IDuoSharedPower
     {
         if (dealer != Owner || !target.IsEnemy || target.IsDead || !props.IsPoweredAttack()) return;
         Flash();
-        SkillFx.PlayOn(target, "astrasphere_hit", 24f, 2.2f);
+        SkillFx.PhotonExplosion(target);
         await CreatureCmd.Damage(choiceContext, target, Amount, ValueProp.Unblockable | ValueProp.Unpowered, Owner,
             null, null);
     }

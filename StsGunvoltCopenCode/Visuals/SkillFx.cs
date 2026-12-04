@@ -28,6 +28,8 @@ public static partial class SkillFx
         ["crashbolt"] = new(89, 256, 8),
         ["dragonsphere"] = new(126, 85, 10),
         ["electric_burst"] = new(440, 440, 5),
+        ["explosion_small"] = new(115, 79, 9),
+        ["explosion_big"] = new(162, 159, 6),
     };
 
     private static Node? Container => NCombatRoom.Instance?.CombatVfxContainer;

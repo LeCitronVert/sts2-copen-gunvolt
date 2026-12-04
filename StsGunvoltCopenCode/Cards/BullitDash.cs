@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -31,11 +32,16 @@ public class BullitDash() : GvcCard(1, CardType.Attack, CardRarity.Basic, Target
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, play)
-            .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_attack_blunt")
-            .Execute(choiceContext);
+        var target = play.Target;
+        // Copen dashes into the enemy: the damage lands on impact
+        await SkillFx.BullitDash(Owner.Creature, target, async () =>
+        {
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                .FromCard(this, play)
+                .Targeting(target)
+                .WithHitFx("vfx/vfx_attack_blunt")
+                .Execute(choiceContext);
+        });
         await PowerCmd.Apply<BullitDashPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
     }
 

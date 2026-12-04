@@ -40,6 +40,7 @@ public static class DuoVisualsPatch
         NoctEpVisuals.Attach(node);
         DragonSaviourStep.Attach(node);
         OtherKudosVisuals.Attach(node);
+        PowerFxController.Attach(node);
     }
 }
 
@@ -72,6 +73,8 @@ public static class DuoUiVisibilityPatch
 /// <item>The Image Pulse pile's button at the bottom left (<see cref="ImagePulsePileButton"/>).</item>
 /// <item>The Tagged-In one's head next to the health bar. (The partner's HP is on the top bar and, in multiplayer, in
 /// the player list: under the health bar it hid the first buffs.)</item>
+/// <item>Sprinting Through Darkness: while Gunvolt is Tagged-In and gathers Kudos, his own Kudos display above him,
+/// in blue (his gathered Kudos, his hit squares and his credits).</item>
 /// <item>Anthem: a rainbow aura (<see cref="AnthemAuraFx"/>).</item>
 /// <item>Lola floats by the duo, facing the enemies, only while Copen is Tagged-In; she turns into her idol form while
 /// Copen's Anthem plays.</item>
@@ -212,6 +215,9 @@ public static class DuoVisuals
 
         private readonly KudosDisplay _kudos;
 
+        /// <summary>Gunvolt's own Kudos while he gathers them (Sprinting Through Darkness), in blue.</summary>
+        private readonly KudosDisplay _gvKudos;
+
         private readonly EpGauge _ep;
 
         /// <summary>The partner's stat (EP for Copen, Kudos for Gunvolt), small, above the arc's right end.</summary>
@@ -263,6 +269,10 @@ public static class DuoVisuals
             _kudos = new KudosDisplay(new Vector2(centerX - 120f, top - 110f));
             UiRoot.AddChild(_kudos.Root);
             HookHoverTip(_kudos.Root, KudosTip);
+            _gvKudos = new KudosDisplay(_kudos.Root.Position, KudosDisplay.GunvoltAccent);
+            _gvKudos.Root.Visible = false;
+            UiRoot.AddChild(_gvKudos.Root);
+            HookHoverTip(_gvKudos.Root, KudosTip);
 
             // EP, Gunvolt's arc hanging under the feet (its bottom just above the health bar)
             var radii = new Vector2(Math.Max(90f, bounds.Size.X * 0.55f + 20f), 0f);
@@ -290,6 +300,7 @@ public static class DuoVisuals
             // Lola (faces left in her sprites: flipped to face the enemies) and Lumen
             _lola = new Sprite2D
             {
+                Name = LolaFx.ResidentNames[LolaForm.Normal],
                 Texture = GvcUi.LoadTexture(Image("sprites", "lola_idle.png")),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 FlipH = true,
@@ -303,6 +314,7 @@ public static class DuoVisuals
 
             _lolaIdol = new AnimatedSprite2D
             {
+                Name = LolaFx.ResidentNames[LolaForm.Idol],
                 SpriteFrames = MakeStripFrames(Image("sprites", "lola_idol_idle.png"), 34, 62, 5, 8f),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest, // Her Idol art already faces right
                 Scale = new Vector2(2.5f, 2.5f),
@@ -315,6 +327,7 @@ public static class DuoVisuals
             // Darkness Trigger: Lola's dark form, in place of her other ones (already faces the enemies: not flipped)
             _lolaDarkness = new AnimatedSprite2D
             {
+                Name = LolaFx.ResidentNames[LolaForm.Darkness],
                 SpriteFrames = MakeStripFrames(Image("sprites", "lola_darkness_idle.png"), 65, 76, 6, 8f),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 Scale = new Vector2(2.2f, 2.2f),
@@ -439,9 +452,17 @@ public static class DuoVisuals
             if (!shown) tween.TweenCallback(Callable.From(() => _lumen.Visible = _lumenShown));
         }
 
-        public void AddKudosCredit(string credit, int amount, bool gunvoltPool) => _kudos.AddCredit(credit, amount, gunvoltPool);
+        public void AddKudosCredit(string credit, int amount, bool gunvoltPool)
+        {
+            if (gunvoltPool && _gvKudos.Root.Visible) _gvKudos.AddCredit(credit, amount, false);
+            else _kudos.AddCredit(credit, amount, gunvoltPool);
+        }
 
-        public void PlayKudosLoss(bool gunvoltPool) => _kudos.PlayLoss(gunvoltPool);
+        public void PlayKudosLoss(bool gunvoltPool)
+        {
+            if (gunvoltPool && _gvKudos.Root.Visible) _gvKudos.PlayLoss(false);
+            _kudos.PlayLoss(gunvoltPool);
+        }
 
         public void Refresh(bool swapped)
         {
@@ -468,6 +489,12 @@ public static class DuoVisuals
             // Only the Tagged-In one's gauge (and EP Copen absorbs damage with); the partner's stat as a small number
             var avengerArc = active == DuoMember.Copen && !_arcNoct && _creature.HasPower<AvengerFormPower>();
             _kudos.Root.Visible = active == DuoMember.Copen;
+            _gvKudos.Root.Visible = active == DuoMember.Gunvolt && gathering;
+            if (_gvKudos.Root.Visible)
+            {
+                _gvKudos.Refresh(state.GunvoltKudos, state.MaxKudos, 0, false,
+                    EpKudos.KudosHitsAllowed - state.GunvoltKudosHits, 1f);
+            }
             _ep.Root.Visible = active == DuoMember.Gunvolt || _arcNoct || avengerArc;
             _partnerStat.Visible = !avengerArc;
             if (active == DuoMember.Copen)
@@ -667,7 +694,7 @@ public static class DuoVisuals
     }
 
     /// <summary>A looping "idle" animation from a vertical strip of frames.</summary>
-    private static SpriteFrames MakeStripFrames(string path, int width, int height, int count, float fps)
+    internal static SpriteFrames MakeStripFrames(string path, int width, int height, int count, float fps)
     {
         var frames = new SpriteFrames();
         frames.AddAnimation("idle");

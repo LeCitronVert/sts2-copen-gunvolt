@@ -92,9 +92,14 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
         if (card is LevelCard level)
         {
             DuoSave.AddLevelBonus(card.Owner, level.Member, level.Percent);
+            LevelUpNotice.LevelUp(card.Owner, level.Member);
             await DuoHpMirror.GainMaxHp(card.Owner, level.Member, level.MaxHp);
         }
-        if (card is MightyGv mighty) mighty.UpgradeDeck();
+        if (card is MightyGv mighty)
+        {
+            mighty.UpgradeDeck();
+            LevelUpNotice.OversurgeUp(card.Owner);
+        }
     }
 
     /// <summary>Every fight: the permanent damage bonuses show up as powers.</summary>

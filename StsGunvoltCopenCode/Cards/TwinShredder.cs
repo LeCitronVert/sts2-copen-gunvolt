@@ -27,11 +27,15 @@ public class TwinShredder() : GvcCard(1, CardType.Attack, CardRarity.Rare, Targe
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, play)
-            .TargetingAllOpponents(combatState)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
+        // Copen and robot Lola leave the screen, then dash through the enemies from both sides
+        await SkillFx.TwinShredder(Owner.Creature, combatState.HittableEnemies.ToList(), async () =>
+        {
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                .FromCard(this, play)
+                .TargetingAllOpponents(combatState)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(choiceContext);
+        });
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4M);

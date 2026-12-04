@@ -14,6 +14,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Enums;
 using StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -43,8 +44,12 @@ public class AvengerForm() : GvcCard(3, CardType.Power, CardRarity.Rare, TargetT
         new DynamicVar("BlockGain", AvengerFormPower.Block),
     ];
 
-    protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play) =>
+    protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
+    {
+        // Copen's eyes shine red
+        if (DuoSave.IsDuo(Owner)) SkillFx.AvengerEyes(Owner.Creature);
         await PowerCmd.Apply<AvengerFormPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
+    }
 
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
