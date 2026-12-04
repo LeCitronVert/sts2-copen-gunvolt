@@ -94,7 +94,8 @@ public static class GvcUi
         return [.. top, .. bottom];
     }
 
-    /// <summary>A canvas shader that draws a faint grid and scanlines (the cut-in backdrop and banner).</summary>
+    /// <summary>A canvas shader that draws a faint grid and scanlines (the cut-in banner), or only the grid lines when
+    /// <paramref name="baseColor"/> is fully transparent (the cut-in backdrop, over the battle scene).</summary>
     public static ShaderMaterial GridMaterial(Color baseColor, Color lineColor, float cell, Vector2 rectSize)
     {
         var shader = new Shader
@@ -109,11 +110,14 @@ public static class GvcUi
                        vec2 p = UV * rect_size;
                        vec2 g = abs(fract(p / cell) - 0.5);
                        float grid = step(0.47, max(g.x, g.y));
-                       float scan = step(0.5, fract(p.y / 6.0)) * 0.35;
+                       // A transparent base (alpha 0) draws only the grid lines: no scanlines, the scene shows through
+                       float opaque = step(0.001, base_color.a);
+                       float scan = step(0.5, fract(p.y / 6.0)) * 0.35 * opaque;
                        float shade = 1.0 - UV.y * 0.35;
                        vec4 c = base_color * shade;
-                       c = mix(c, line_color, max(grid, scan) * line_color.a);
-                       COLOR = vec4(c.rgb, base_color.a);
+                       float w = max(grid, scan) * line_color.a;
+                       c = mix(c, line_color, mix(1.0, w, opaque));
+                       COLOR = vec4(c.rgb, max(base_color.a, w));
                    }
                    """,
         };

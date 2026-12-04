@@ -255,7 +255,8 @@ public static class CutinOverlay
         root.AddChild(window);
 
         var backdrop = GvcUi.Rect(Colors.White, Vector2.Zero, windowSize);
-        backdrop.Material = GvcUi.GridMaterial(palette.Backdrop, palette.Grid, 56f, windowSize);
+        // Transparent interior: only the coloured grid lines, the battle scene shows through
+        backdrop.Material = GvcUi.GridMaterial(new Color(palette.Backdrop, 0f), palette.Grid, 56f, windowSize);
         window.AddChild(backdrop);
 
         // The art covers the window at rest; the close-up scales it around the face
