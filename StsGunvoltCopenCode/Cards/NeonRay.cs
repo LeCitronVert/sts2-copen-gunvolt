@@ -20,6 +20,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Tags-In Copen. EX Skill. Deal 10 damage to a random enemy for each 100 Kudos you have (upgraded: +1 hit).</summary>
 public class NeonRay() : GvcCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 

@@ -21,6 +21,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class DoomsdayCharge() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Apex];

@@ -20,6 +20,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Image Pulse: Gunvolt. When Gunvolt Tags-In, gain 20 Kudos and 10 EP. 2 (1) cost.</summary>
 public class IpQuinn() : ImagePulseCard(2, CardRarity.Common)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? PulseMember => DuoMember.Gunvolt;
     public override bool TriggersAtTurnEnd => false;
 

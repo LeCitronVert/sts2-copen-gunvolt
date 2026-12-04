@@ -12,6 +12,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Gunvolt gathers Kudos for Copen and gives them on Tag-In (<see cref="SprintingThroughDarknessPower"/>). 2 (1) cost.</summary>
 public class SprintingThroughDarkness() : GvcCard(2, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
+    public override bool UsesKudos => true;
+
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromPower<SprintingThroughDarknessPower>()];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)

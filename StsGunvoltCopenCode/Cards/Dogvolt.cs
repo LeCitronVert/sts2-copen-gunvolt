@@ -23,6 +23,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class Dogvolt() : GvcCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.TagIn), HoverTipFactory.FromKeyword(GvcKeywords.Apex)];

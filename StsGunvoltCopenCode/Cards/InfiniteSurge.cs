@@ -16,6 +16,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>EP consumption is 0 and Copen's Kudos are protected for 2 turns. Per level: +1 turn.</summary>
 public class InfiniteSurge() : OversurgeCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    public override bool UsesKudos => true;
+
     protected override IEnumerable<IHoverTip> CardHoverTips =>
         [HoverTipFactory.FromKeyword(GvcKeywords.Ep), HoverTipFactory.FromKeyword(GvcKeywords.Apex)];
 

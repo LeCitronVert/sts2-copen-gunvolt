@@ -20,6 +20,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class GrandStrizer() : OversurgeCard(3, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
+    public override bool UsesKudos => true;
+
     private const int MinEpDivisor = 4;
     private const int MinKudosDivisor = 40;
 

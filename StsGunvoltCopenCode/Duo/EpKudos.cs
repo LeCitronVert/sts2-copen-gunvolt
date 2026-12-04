@@ -21,6 +21,9 @@ public sealed class DuoCombatState
 
     public int MaxKudos;
 
+    /// <summary>Another character was gifted Kudos (IP: Kamizono Family): they get a Kudos display.</summary>
+    public bool KudosGifted;
+
     /// <summary>Unblocked attack hits taken since Kudos were last lost (3 = Kudos lost).</summary>
     public int KudosHits;
 
@@ -50,6 +53,12 @@ public sealed class DuoCombatState
 
     /// <summary>Mistic Noct EP spent on hits, taken off its power once the hit is resolved.</summary>
     public int NoctSpentPending;
+
+    /// <summary>Septimal Gift EP spent (hits or EP cards), taken off its power once the hit or card is resolved.</summary>
+    public int GiftSpentPending;
+
+    /// <summary>That hit used up the last Septimal Gift EP: Overheat once it's resolved.</summary>
+    public bool GiftOverheat;
 }
 
 /// <summary>
@@ -85,8 +94,25 @@ public static class EpKudos
 
     public static DuoCombatState Get(Player player) => State[player]!;
 
-    /// <summary>Gunvolt's max EP: <see cref="BaseMaxEp"/> + <see cref="TalkGunvoltEp"/> per Talk with Gunvolt.</summary>
-    public static int MaxEp(Player player) => BaseMaxEp + TalkGunvoltEp * DuoSave.TalkGunvolt[player];
+    /// <summary>
+    /// Gunvolt's max EP: <see cref="BaseMaxEp"/> + <see cref="TalkGunvoltEp"/> per Talk with Gunvolt
+    /// (<see cref="UnboostedMaxEp"/>), +100% per equipped IP: Dragon Saviours.
+    /// </summary>
+    public static int MaxEp(Player player) =>
+        UnboostedMaxEp(player) * (1 + player.Creature.Powers.OfType<IpDragonSavioursPower>().Sum(p => p.Cards.Count));
+
+    /// <summary>Gunvolt's max EP without IP: Dragon Saviours.</summary>
+    public static int UnboostedMaxEp(Player player) => BaseMaxEp + TalkGunvoltEp * DuoSave.TalkGunvolt[player];
+
+    /// <summary>Max EP went down (IP: Dragon Saviours gone): EP over it are lost.</summary>
+    public static void ClampEp(Player player)
+    {
+        var state = Get(player);
+        var max = MaxEp(player);
+        if (state.Ep <= max) return;
+        state.Ep = max;
+        NotifyChanged(player);
+    }
 
     /// <summary>Raised whenever EP, Kudos, Overheat or the Kudos hits change (visual listeners only).</summary>
     public static event Action<Player>? Changed;
@@ -211,7 +237,7 @@ public static class EpKudos
 
     /// <summary>
     /// Pays an EP cost. Returns how many Overheat turns to apply after the card (0 = none, see
-    /// <see cref="EnterOverheat"/>).
+    /// <see cref="EnterOverheat"/>, which also settles Septimal Gift EP spent here).
     /// </summary>
     public static int PayEp(Player player, int cost)
     {
@@ -219,6 +245,13 @@ public static class EpKudos
         if (cost <= 0) return 0;
         if (!DuoSave.IsDuo(player))
         {
+            // Septimal Gift: spent when there's enough of it (otherwise the Overheat makes them lose it)
+            if (GiftEp(player) >= cost)
+            {
+                Get(player).GiftSpentPending += cost;
+                NotifyChanged(player);
+                return 0;
+            }
             // Always enough EP, but Overheat for a time proportional to the EP "used"
             return Math.Max(1, (cost + EpPerTurn - 1) / EpPerTurn);
         }
@@ -230,8 +263,10 @@ public static class EpKudos
         return overheat ? 1 : 0;
     }
 
+    /// <summary>Once an EP card is resolved: Septimal Gift EP it spent go, then Overheat for <paramref name="turns"/> turns.</summary>
     public static async Task EnterOverheat(PlayerChoiceContext choiceContext, Player player, int turns)
     {
+        await SettleGift(player);
         if (turns <= 0 || IsOverheated(player)) return;
         await PowerCmd.Apply<OverheatPower>(choiceContext, player.Creature, turns, player.Creature, null);
         NotifyChanged(player);
@@ -309,6 +344,20 @@ public static class EpKudos
             }
         }
 
+        // Septimal Gift: another character's EP from an ally's Gunvolt (a duo gets real EP instead)
+        if (damage > 0 && CanAbsorbGift(player))
+        {
+            var (absorbed, spent) = AbsorbCost(GiftEp(player), damage, rate);
+            if (absorbed > 0)
+            {
+                state.GiftSpentPending += spent;
+                state.AbsorbPending = true;
+                if (GiftEp(player) <= 0) state.GiftOverheat = true;
+                total += absorbed;
+                damage -= absorbed;
+            }
+        }
+
         if (damage > 0 && CanAbsorb(player))
         {
             var (absorbed, spent) = AbsorbCost(state.Ep, damage, rate);
@@ -340,6 +389,13 @@ public static class EpKudos
             else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), noct, -spent, null, null, silent: true);
         }
         state.NoctSpentPending = 0;
+        await SettleGift(player);
+        if (state.GiftOverheat)
+        {
+            // Using up the gift Overheats, like Gunvolt's EP (and they lose it)
+            state.GiftOverheat = false;
+            await EnterOverheat(new ThrowingPlayerChoiceContext(), player, 1);
+        }
         if (!state.AbsorbOverheat)
         {
             // IP: Joule (Gunvolt Tagged-In): EP back for each copy, since the absorption didn't Overheat
@@ -363,6 +419,30 @@ public static class EpKudos
     public static int NoctEp(Player player) =>
         Math.Max(0, (player.Creature.GetPower<MisticNoctPower>()?.Amount ?? 0) - Get(player).NoctSpentPending);
 
+    /// <summary>Septimal Gift's EP left (minus what the hit or card being resolved already spent).</summary>
+    public static int GiftEp(Player player) =>
+        Math.Max(0, (player.Creature.GetPower<SeptimalGiftPower>()?.Amount ?? 0) - Get(player).GiftSpentPending);
+
+    /// <summary>Whether Septimal Gift's EP absorb unblocked attack damage right now (after Mistic Noct's).</summary>
+    public static bool CanAbsorbGift(Player player) =>
+        GiftEp(player) > 0 && !IsOverheated(player) && !player.Creature.HasPower<AnthemPower>();
+
+    /// <summary>A character's own EP (other than the duo's Gunvolt's): Mistic Noct's and Septimal Gift's.</summary>
+    public static int OwnEp(Player player) => NoctEp(player) + GiftEp(player);
+
+    /// <summary>Takes the Septimal Gift EP spent off its power (removed once empty).</summary>
+    private static async Task SettleGift(Player player)
+    {
+        var state = Get(player);
+        var spent = state.GiftSpentPending;
+        if (spent <= 0) return;
+        state.GiftSpentPending = 0;
+        if (player.Creature.GetPower<SeptimalGiftPower>() is not { } gift) return;
+        if (spent >= gift.Amount) await PowerCmd.Remove(gift);
+        else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), gift, -spent, null, null, silent: true);
+        NotifyChanged(player);
+    }
+
     /// <summary>
     /// Whether Mistic Noct's EP absorb unblocked attack damage right now: any character but the duo's Gunvolt, some left,
     /// and not under Anthem (already invincible). They're spent before Gunvolt's.
@@ -372,12 +452,12 @@ public static class EpKudos
         && NoctEp(player) > 0 && !player.Creature.HasPower<AnthemPower>();
 
     /// <summary>
-    /// The EP the enemies' attack intents will spend if they all hit this turn, after Block (for the EP gauges): Mistic
-    /// Noct's first, then Gunvolt's. Each is all of it when it would run out.
+    /// The EP the enemies' attack intents will spend if they all hit this turn, after Block (for the EP gauges): the
+    /// character's own (Mistic Noct's, then Septimal Gift's), then Gunvolt's. Each is all of it when it would run out.
     /// </summary>
     public static (int Noct, int Ep) ForecastAbsorbed(Player player)
     {
-        var noctStart = CanAbsorbNoct(player) ? NoctEp(player) : 0;
+        var noctStart = (CanAbsorbNoct(player) ? NoctEp(player) : 0) + (CanAbsorbGift(player) ? GiftEp(player) : 0);
         var epStart = CanAbsorb(player) ? Get(player).Ep : 0;
         if ((noctStart <= 0 && epStart <= 0) || player.Creature.CombatState is not { } combat) return (0, 0);
         var noct = noctStart;
@@ -542,6 +622,15 @@ public static class EpKudos
     }
 
     public static bool HasKudos(Player player, int requirement) => Get(player).Kudos >= requirement;
+
+    /// <summary>
+    /// Whether a character other than the duo has access to Kudos this combat: gifted some, or holding a card that
+    /// uses them (<see cref="GvcCard.UsesKudos"/>).
+    /// </summary>
+    public static bool HasKudosAccess(Player player) =>
+        !DuoSave.IsDuo(player)
+        && (Get(player).KudosGifted
+            || (player.PlayerCombatState?.AllCards.Any(c => c is GvcCard { UsesKudos: true }) ?? false));
 
     /// <summary>
     /// Copen's Kudos once a card Tagging-In <paramref name="tagsIn"/> has resolved its Tag-In (Gunvolt's gathered

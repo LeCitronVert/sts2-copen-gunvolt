@@ -8,11 +8,12 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// slanted underline with the 3 hit squares, and credit notifications ("CERBERUS STRIKE + 60") sliding in under it for
 /// everything that earns Kudos. Losing them (3rd hit) crashes the number to 0 in red.
 /// Gunvolt's own Kudos (Sprinting Through Darkness) show as a small blue "+N" next to the number, and his credits are
-/// blue. Visual only.
+/// blue. Other characters with Kudos get one in their own colour (<see cref="OtherKudosVisuals"/>). Visual only.
 /// </summary>
 public sealed class KudosDisplay
 {
-    private static readonly Color Accent = new("ff8ad1");
+    /// <summary>Copen's pink.</summary>
+    public static readonly Color CopenAccent = new("ff8ad1");
     private static readonly Color GunvoltAccent = new("3ec8ff");
     private static readonly Color LossRed = new(1f, 0.18f, 0.22f);
     private static readonly Color Empty = new(0.1f, 0.1f, 0.15f, 0.8f);
@@ -41,8 +42,13 @@ public sealed class KudosDisplay
     private Tween? _numberTween;
     private Tween? _gatheredTween;
 
-    public KudosDisplay(Vector2 position)
+    /// <summary>Its colour: Copen's pink, or another character's own.</summary>
+    private readonly Color _accent;
+
+    /// <param name="accent">Its colour (default: Copen's pink).</param>
+    public KudosDisplay(Vector2 position, Color? accent = null)
     {
+        _accent = accent ?? CopenAccent;
         Root = new Control
         {
             Name = "GvcKudos",
@@ -53,15 +59,15 @@ public sealed class KudosDisplay
 
         var slanted = GvcUi.SlantedBoldFont();
 
-        var tag = GvcUi.MakeLabel(15, Accent, slanted, 5, Accent.Darkened(0.75f));
+        var tag = GvcUi.MakeLabel(15, _accent, slanted, 5, _accent.Darkened(0.75f));
         tag.Text = "KUDOS";
         tag.Position = new Vector2(14f, 0f);
         tag.Size = new Vector2(80f, 18f);
         Root.AddChild(tag);
 
-        _number = GvcUi.MakeLabel(44, Colors.White, slanted, 9, Accent.Darkened(0.55f));
+        _number = GvcUi.MakeLabel(44, Colors.White, slanted, 9, _accent.Darkened(0.55f));
         _number.AddThemeConstantOverride("shadow_outline_size", 22);
-        _number.AddThemeColorOverride("font_shadow_color", new Color(Accent, 0.55f));
+        _number.AddThemeColorOverride("font_shadow_color", new Color(_accent, 0.55f));
         _number.AddThemeConstantOverride("shadow_offset_x", 0);
         _number.AddThemeConstantOverride("shadow_offset_y", 0);
         _number.Text = "0";
@@ -74,7 +80,7 @@ public sealed class KudosDisplay
         _numberFont = slanted;
 
         // "/max" in small, right after the number (follows its width as it rolls)
-        _max = GvcUi.MakeLabel(16, new Color(1f, 1f, 1f, 0.75f), slanted, 4, Accent.Darkened(0.7f));
+        _max = GvcUi.MakeLabel(16, new Color(1f, 1f, 1f, 0.75f), slanted, 4, _accent.Darkened(0.7f));
         _max.Size = new Vector2(70f, 20f);
         _max.Position = new Vector2(Width / 2f, 32f);
         _max.VerticalAlignment = VerticalAlignment.Center;
@@ -90,7 +96,7 @@ public sealed class KudosDisplay
 
         // The slanted underline: a thin white stroke over a thicker accent one
         var underline = new Control { Position = new Vector2(36f, 58f), RotationDegrees = -3f, MouseFilter = Control.MouseFilterEnum.Ignore };
-        underline.AddChild(GvcUi.Rect(new Color(Accent, 0.85f), new Vector2(0f, 1f), new Vector2(Width - 72f, 4f)));
+        underline.AddChild(GvcUi.Rect(new Color(_accent, 0.85f), new Vector2(0f, 1f), new Vector2(Width - 72f, 4f)));
         underline.AddChild(GvcUi.Rect(new Color(1f, 1f, 1f, 0.9f), new Vector2(18f, -2f), new Vector2(Width - 120f, 2f)));
         Root.AddChild(underline);
 
@@ -114,7 +120,7 @@ public sealed class KudosDisplay
         _gathered.Visible = gathering;
         if (gathering) _gathered.Text = $"+{gunvoltKudos}";
 
-        var squareColor = hitsLeft switch { >= 3 => Accent, 2 => SquareMid, _ => SquareLow };
+        var squareColor = hitsLeft switch { >= 3 => _accent, 2 => SquareMid, _ => SquareLow };
         for (var i = 0; i < _squares.Length; i++) _squares[i].Color = i < hitsLeft ? squareColor : Empty;
 
         Root.Modulate = new Color(1f, 1f, 1f, alpha);
@@ -190,7 +196,7 @@ public sealed class KudosDisplay
     /// <summary>A credit notification under the number: "(CREDIT) + (amount)", slides in, holds, fades out.</summary>
     public void AddCredit(string credit, int amount, bool gunvoltPool)
     {
-        var accent = gunvoltPool ? GunvoltAccent : Accent;
+        var accent = gunvoltPool ? GunvoltAccent : _accent;
         var font = GvcUi.SlantedBoldFont();
         var text = $"{credit.ToUpperInvariant()}  + {amount}";
         const int fontSize = 15;

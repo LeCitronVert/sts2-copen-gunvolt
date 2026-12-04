@@ -18,6 +18,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class DarknessTrigger() : GvcCard(0, CardType.Power, CardRarity.Ancient, TargetType.Self)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 

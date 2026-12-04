@@ -38,6 +38,8 @@ public static class DuoVisualsPatch
     {
         DuoVisuals.Attach(node);
         NoctEpVisuals.Attach(node);
+        DragonSaviourStep.Attach(node);
+        OtherKudosVisuals.Attach(node);
     }
 }
 
@@ -171,6 +173,19 @@ public static class DuoVisuals
 
     /// <summary>Hides and fades <paramref name="root"/> with <paramref name="node"/>'s health bar, like the duo's HUD.</summary>
     public static void RegisterUiRoot(NCreature node, Node2D root) => UiRoots.AddOrUpdate(node, root);
+
+    /// <summary>
+    /// The HUD root of a character other than the duo (Mistic Noct / Septimal Gift EP, Kudos), shared by those gauges:
+    /// hides and fades with their health bar.
+    /// </summary>
+    public static Node2D OtherCharacterHud(NCreature node)
+    {
+        if (node.Visuals.GetNodeOrNull<Node2D>("GvcOtherHud") is { } existing) return existing;
+        var root = new Node2D { Name = "GvcOtherHud", ZIndex = 5, Visible = node.IsInteractable };
+        node.Visuals.AddChild(root);
+        RegisterUiRoot(node, root);
+        return root;
+    }
 
     /// <summary>Shows or hides the duo's HUD with the creature's health bar (<see cref="NCreature.ToggleIsInteractable"/>).</summary>
     public static void SetUiShown(NCreature node, bool shown)

@@ -17,6 +17,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class MusesKiss() : GvcCard(3, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 

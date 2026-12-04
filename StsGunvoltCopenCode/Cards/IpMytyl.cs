@@ -16,6 +16,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class IpMytyl() : ImagePulseCard(2, CardRarity.Rare)
 {
+    public override bool UsesKudos => true;
+
     public const string KudosDivisorVar = "KudosDivisor";
 
     public override DuoMember? PulseMember => DuoMember.Copen;

@@ -15,6 +15,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Image Pulse: Copen. Your Attack damage +(Kudos / 10)%. 3 (2) cost.</summary>
 public class IpMother() : ImagePulseCard(3, CardRarity.Rare)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? PulseMember => DuoMember.Copen;
     public override bool TriggersAtTurnEnd => false;
 

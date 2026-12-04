@@ -22,6 +22,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class GatlingBlitz() : GvcCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public override bool UsesKudos => true;
+
     /// <summary>Safety stop (the rising cost already ends the loop: each hit's Kudos refund can't keep up).</summary>
     private const int MaxHits = 200;
 

@@ -108,6 +108,12 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
     /// <summary>The highest ApeX this card shows, for max Kudos (the requirement, or a bonus threshold).</summary>
     public virtual int HighestApex => ApexRequirement;
 
+    /// <summary>
+    /// Whether the card needs, spends, gives or protects Kudos: another character holding one gets a Kudos display
+    /// (<see cref="Visuals.OtherKudosVisuals"/>).
+    /// </summary>
+    public virtual bool UsesKudos => ApexRequirement > 0 || IsExSkill;
+
     /// <summary>Plays the cut-in whatever the cut-in setting (test cards).</summary>
     public virtual bool ForceCutin => false;
 

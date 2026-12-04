@@ -23,6 +23,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class FatalRound() : GvcCard(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 

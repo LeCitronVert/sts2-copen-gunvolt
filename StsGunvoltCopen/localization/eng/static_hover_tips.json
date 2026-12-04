@@ -9,5 +9,8 @@
   "STSGUNVOLTCOPEN-KUDOS_CREDIT.damage": "Damage",
   "STSGUNVOLTCOPEN-IP_PILE.title": "Image Pulses",
   "STSGUNVOLTCOPEN-IP_PILE.description": "The cards of your equipped Image Pulses: [blue]{Count}[/blue].\nThey return to your Discard Pile when their IP is destroyed or unequipped.\nClick to view them.",
-  "STSGUNVOLTCOPEN-IP_PILE.empty": "No Image Pulse equipped."
+  "STSGUNVOLTCOPEN-IP_PILE.empty": "No Image Pulse equipped.",
+  "STSGUNVOLTCOPEN-GIFT_EP_GAUGE.title": "Septimal Gift EP",
+  "STSGUNVOLTCOPEN-GIFT_EP_GAUGE.description": "[gold]EP[/gold] from an ally's Gunvolt: [blue]{Ep}[/blue].\n[gold]EP[/gold] cards spend them when there are enough. Unblocked attack damage spends [blue]{PerDamage}[/blue] EP per damage to absorb it; using up the last ones makes you [gold]Overheat[/gold]. Lost when you enter [gold]Overheat[/gold].",
+  "STSGUNVOLTCOPEN-OTHER_KUDOS_GAUGE.description": "Your Kudos: [blue]{Kudos}[/blue]/[blue]{MaxKudos}[/blue].\nGain [blue]{PerDamage}[/blue] per unblocked damage dealt, [blue]{PerDebuff}[/blue] per debuff applied and [blue]{PerBuff}[/blue] per buff gained. [gold]ApeX[/gold] cards need that many Kudos (not spent).\nTaking unblocked attack damage loses all Kudos after [blue]{HitsLeft}[/blue] more {HitsLeft:plural:hit|hits} (the squares)."
 }

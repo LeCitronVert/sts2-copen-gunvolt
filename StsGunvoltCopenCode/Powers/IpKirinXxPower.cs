@@ -19,7 +19,9 @@ public class IpKirinXxPower : KirinRitePower
 {
     public override DuoMember? Member => null;
     public override string SpriteName => "ip_kirin_xx";
-    public override Color SpriteTint => new(0.7f, 0.75f, 0.95f);
+    public static readonly Color Tint = new(0.7f, 0.75f, 0.95f);
+
+    public override Color SpriteTint => Tint;
     protected override string CutinArt => "kirin_xx";
 
     protected override CardModel CreateRite(Player player, bool upgraded)

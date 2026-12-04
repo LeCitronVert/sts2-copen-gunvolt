@@ -24,6 +24,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class AvengerForm() : GvcCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<IHoverTip> CardHoverTips =>

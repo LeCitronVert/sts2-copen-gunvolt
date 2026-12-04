@@ -215,5 +215,11 @@
   "STSGUNVOLTCOPEN-CYCHRONICLE.title": "Cychronicle",
   "STSGUNVOLTCOPEN-CYCHRONICLE.description": "Your Muses [gold]Sing[/gold] for all players and characters.\nLumen and Lola [gold]Sing[/gold] for {Turns:diff()} turns: draw {Cards} card now and at the start of each turn after.",
   "STSGUNVOLTCOPEN-MISSION_CONTROL.title": "Mission Control",
-  "STSGUNVOLTCOPEN-MISSION_CONTROL.description": "All players and characters benefit from your Tagged-In character's [gold]Image Pulses[/gold]."
+  "STSGUNVOLTCOPEN-MISSION_CONTROL.description": "All players and characters benefit from your Tagged-In character's [gold]Image Pulses[/gold].",
+  "STSGUNVOLTCOPEN-SEPTIMAL_GIFT.title": "Septimal Gift",
+  "STSGUNVOLTCOPEN-SEPTIMAL_GIFT.description": "[gold]Tags-In[/gold] Gunvolt.\nGrant {Percent:diff()}% of your current [gold]EP[/gold] to all allies.\nIf they didn't have [gold]EP[/gold], they lose it once they enter [gold]Overheat[/gold].",
+  "STSGUNVOLTCOPEN-IP_DRAGON_SAVIOURS.title": "IP: Dragon Saviours",
+  "STSGUNVOLTCOPEN-IP_DRAGON_SAVIOURS.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]Image Pulse[/gold]: Gunvolt.\nGunvolt gains 100% more max [gold]EP[/gold], but he receives the attack damage intended for all other players.\nUnequipped when Gunvolt enters [gold]Overheat[/gold].",
+  "STSGUNVOLTCOPEN-IP_KAMIZONO_FAMILY.title": "IP: Kamizono Family",
+  "STSGUNVOLTCOPEN-IP_KAMIZONO_FAMILY.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nWhen you play an [gold]EX Skill[/gold], add an [gold]Ethereal[/gold] copy of it to all other players' hands, and grant them half of your [gold]Kudos[/gold]."
 }

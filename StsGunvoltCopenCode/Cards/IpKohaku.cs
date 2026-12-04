@@ -16,6 +16,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Image Pulse: Copen. At the end of your turn, gain 2 (3) Block and 20 (30) Kudos.</summary>
 public class IpKohaku() : ImagePulseCard(1, CardRarity.Common)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? PulseMember => DuoMember.Copen;
 
     protected override IEnumerable<IHoverTip> CardHoverTips => [HoverTipFactory.FromKeyword(GvcKeywords.Apex)];

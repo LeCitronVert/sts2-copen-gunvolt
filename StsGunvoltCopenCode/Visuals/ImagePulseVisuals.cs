@@ -266,7 +266,7 @@ public static class ImagePulseVisuals
     }
 
     /// <summary>The Valkyrs' instant transmission: a beam, the sprite snapping in (or out) from a thin vertical line.</summary>
-    private static void Teleport(Node2D holder, bool appearing)
+    internal static void Teleport(Node2D holder, bool appearing)
     {
         if (holder.GetNodeOrNull<Node2D>("Sprite") is not { } sprite) return;
         var full = Vector2.One * PixelScale;

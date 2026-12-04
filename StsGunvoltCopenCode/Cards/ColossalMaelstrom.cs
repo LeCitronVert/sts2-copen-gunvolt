@@ -19,6 +19,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Tags-In Copen. EX Skill. Deal 10 (12) damage to ALL enemies, +5 (6) per 100 Kudos.</summary>
 public class ColossalMaelstrom() : GvcCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
 

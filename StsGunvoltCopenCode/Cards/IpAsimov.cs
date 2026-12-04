@@ -15,6 +15,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <summary>Image Pulse. Copen Tagged-In: +20 to every Kudos gain. Gunvolt Tagged-In: +10 EP per card played. 2 (1) cost.</summary>
 public class IpAsimov() : ImagePulseCard(2, CardRarity.Uncommon)
 {
+    public override bool UsesKudos => true;
+
     public override DuoMember? PulseMember => null;
     public override bool TriggersAtTurnEnd => false;
 
