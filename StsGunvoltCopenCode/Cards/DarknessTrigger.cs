@@ -14,7 +14,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
 /// Tags-In Copen. EX Skill. Gain 2 Strength, plus 1 (2) per 100 Kudos. At the end of your turn, add a random curse to
-/// your hand with Retain (<see cref="DarknessTriggerPower"/>). Lola's Darkness Trigger form, and her cut-in in purple.
+/// your hand with Retain (<see cref="DarknessTriggerPower"/>). Lola's Darkness Trigger form, and her cut-in in purple
+/// (always played, though it has no chant).
 /// </summary>
 public class DarknessTrigger() : GvcCard(0, CardType.Power, CardRarity.Ancient, TargetType.Self)
 {
@@ -22,6 +23,9 @@ public class DarknessTrigger() : GvcCard(0, CardType.Power, CardRarity.Ancient, 
 
     public override DuoMember? TagsIn => DuoMember.Copen;
     public override bool IsExSkill => true;
+
+    // No chant, but its cut-in always plays
+    public override bool ForceCutin => true;
 
     protected override (string Art, Vector2 Face, Color Color)? CutinArt =>
         ("lola_darkness", new Vector2(0.56f, 0.36f), new Color("5b1a99"));

@@ -312,12 +312,11 @@ public static class DuoVisuals
             hud.AddChild(_lolaIdol);
             _lolaIdol.Play("idle");
 
-            // Darkness Trigger: Lola's dark form, in place of her other ones
+            // Darkness Trigger: Lola's dark form, in place of her other ones (already faces the enemies: not flipped)
             _lolaDarkness = new AnimatedSprite2D
             {
                 SpriteFrames = MakeStripFrames(Image("sprites", "lola_darkness_idle.png"), 65, 76, 6, 8f),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                FlipH = true,
                 Scale = new Vector2(2.2f, 2.2f),
                 Position = new Vector2(bounds.Position.X - 60f, top + 60f),
                 Visible = false,
