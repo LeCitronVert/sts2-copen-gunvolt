@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -26,7 +27,7 @@ public class CerberusStrike() : GvcCard(1, CardType.Attack, CardRarity.Basic, Ta
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.GvShoot)
             .Execute(choiceContext);
         await EpKudos.GainEp(Owner, DynamicVars["EpGain"].IntValue);
     }

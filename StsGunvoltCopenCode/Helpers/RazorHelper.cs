@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Helpers;
 
@@ -25,7 +26,7 @@ public static class RazorHelper
         var attack = await DamageCmd.Attack(damage)
             .FromCard(card, play)
             .Targeting(target)
-            .WithHitFx(hitVfx)
+            .WithHitFx(hitVfx, ModSfx.CopenSlice)
             .Execute(choiceContext);
         await AfterRazorHits(choiceContext, card.Owner.Creature, card, attack.Results.SelectMany(hit => hit), play);
     }
@@ -38,7 +39,7 @@ public static class RazorHelper
         var attack = await DamageCmd.Attack(damage)
             .FromCard(card, play)
             .TargetingAllOpponents(combatState)
-            .WithHitFx(hitVfx)
+            .WithHitFx(hitVfx, ModSfx.CopenSlice)
             .Execute(choiceContext);
         await AfterRazorHits(choiceContext, card.Owner.Creature, card, attack.Results.SelectMany(hit => hit), play);
     }

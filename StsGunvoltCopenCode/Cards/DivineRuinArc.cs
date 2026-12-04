@@ -12,9 +12,6 @@ public class DivineRuinArc() : KirinRite(50, 10)
 {
     protected override string HitVfx => "vfx/vfx_attack_slash";
 
-    // The Mecha Knight's heavy cleave
-    protected override string HitSfx => "event:/sfx/enemy/enemy_attacks/mechaknight/mechaknight_heavy_attack";
-
     protected override Task Perform(Creature owner, IReadOnlyList<Creature> enemies, Func<Task> strike) =>
         KirinRiteFx.DivineRuinArc(owner, enemies, Colors.White, strike);
 }

@@ -42,7 +42,8 @@ public abstract class KirinRite(int damage, int upgrade) : GvcCard(0, CardType.A
     /// <summary>On each enemy when the damage lands.</summary>
     protected abstract string HitVfx { get; }
 
-    protected virtual string? HitSfx => null;
+    /// <summary>Played when the damage lands.</summary>
+    protected virtual string? HitSfx => ModSfx.SwordSheath;
 
     /// <summary>Her animation; calls <paramref name="strike"/> (the damage) once, when it lands.</summary>
     protected abstract Task Perform(Creature owner, IReadOnlyList<Creature> enemies, Func<Task> strike);

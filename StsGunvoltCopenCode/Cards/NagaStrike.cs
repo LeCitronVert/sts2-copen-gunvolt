@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -27,7 +28,7 @@ public class NagaStrike() : GunvoltStrike(1, CardRarity.Common, TargetType.AllEn
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .TargetingAllOpponents(combatState)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.GvShoot)
             .Execute(choiceContext);
         await ApplyTags(choiceContext, combatState.HittableEnemies);
     }

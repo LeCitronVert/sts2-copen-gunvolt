@@ -37,6 +37,7 @@ public class GalvanicPatch() : OversurgeCard(1, CardType.Skill, CardRarity.Uncom
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
+        ModSfx.Play(ModSfx.GalvanicPatch);
         var heal = DynamicVars.CalculationBase.BaseValue + EpSpent / 10;
         if (heal > 0) await CreatureCmd.Heal(Owner.Creature, heal);
         DuoSave.GalvanicPatchRest[Owner] = RestFights;

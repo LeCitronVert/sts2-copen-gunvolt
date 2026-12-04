@@ -26,6 +26,8 @@ public sealed class KudosDisplay
     private const float CreditSpacing = 25f;
     private const int MaxCredits = 4;
     private const float CreditHold = 1.6f;
+    /// <summary>How long the number takes to fall to 0 when Kudos are lost.</summary>
+    private const float DrainTime = 0.45f;
 
     public Control Root { get; }
 
@@ -175,11 +177,12 @@ public sealed class KudosDisplay
 
         _target = 0;
         _numberTween?.Kill();
+        if (_shown > 0f) ModSfx.PlayFor(ModSfx.KudosTickDown, DrainTime);
         _number.Scale = Vector2.One * 1.15f;
         _number.Modulate = LossRed;
         var restX = _number.Position.X;
         _numberTween = _number.CreateTween().SetParallel();
-        _numberTween.TweenMethod(Callable.From<float>(SetShown), _shown, 0f, 0.45f)
+        _numberTween.TweenMethod(Callable.From<float>(SetShown), _shown, 0f, DrainTime)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         _numberTween.TweenProperty(_number, "scale", Vector2.One, 0.45f);
         // A short shake while it drains
@@ -196,6 +199,7 @@ public sealed class KudosDisplay
     /// <summary>A credit notification under the number: "(CREDIT) + (amount)", slides in, holds, fades out.</summary>
     public void AddCredit(string credit, int amount, bool gunvoltPool)
     {
+        ModSfx.Play(ModSfx.KudosGain);
         var accent = gunvoltPool ? GunvoltAccent : _accent;
         var font = GvcUi.SlantedBoldFont();
         var text = $"{credit.ToUpperInvariant()}  + {amount}";

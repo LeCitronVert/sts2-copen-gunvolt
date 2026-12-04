@@ -28,7 +28,7 @@ public class Astrasphere() : OversurgeCard(1, CardType.Attack, CardRarity.Common
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
                 .FromCard(this, play)
                 .TargetingAllOpponents(combatState)
-                .WithHitFx("vfx/vfx_attack_lightning")
+                .WithHitFx("vfx/vfx_attack_lightning", ModSfx.Electricity)
                 .Execute(choiceContext);
             foreach (var enemy in combatState.HittableEnemies) SkillFx.PlayOn(enemy, "astrasphere_hit");
         }

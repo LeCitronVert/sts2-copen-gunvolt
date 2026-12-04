@@ -91,6 +91,8 @@ public static class DuoVisuals
 
     private static readonly Color AfterimageTint = new(0.55f, 0.85f, 1f);
     private const float AfterimageSpread = 70f;
+    /// <summary>Split (0.15) + hold (0.12) + merge (0.3).</summary>
+    private const float AfterimageTime = 0.57f;
 
     private static readonly Color OverheatOrange = new("ff9a1a");
 
@@ -581,6 +583,7 @@ public static class DuoVisuals
         var texture = body.SpriteFrames.GetFrameTexture(body.Animation, body.Frame);
         if (texture == null) return;
 
+        ModSfx.PlayFor(ModSfx.KudosTickDown, AfterimageTime);
         foreach (var side in new[] { -1f, 1f })
         {
             var ghost = new Sprite2D

@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -25,7 +26,7 @@ public class OrochiStrike() : GunvoltStrike(1, CardRarity.Uncommon, TargetType.A
             .WithHitCount(DynamicVars["Hits"].IntValue)
             .FromCard(this, play)
             .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.GvShoot)
             .Execute(choiceContext);
         await ApplyTags(choiceContext, [play.Target]);
     }

@@ -26,7 +26,7 @@ public class Luxcalibur() : OversurgeCard(2, CardType.Attack, CardRarity.Common,
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_giant_horizontal_slash")
+            .WithHitFx("vfx/vfx_giant_horizontal_slash", ModSfx.Electricity)
             .Execute(choiceContext);
     }
 

@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -25,7 +26,7 @@ public class MizuchiStrike() : GunvoltStrike(1, CardRarity.Common, TargetType.Ra
             .WithHitCount(DynamicVars["Hits"].IntValue)
             .FromCard(this, play)
             .TargetingRandomOpponents(combatState)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.GvShoot)
             .Execute(choiceContext);
         await ApplyTags(choiceContext, attack.Results.SelectMany(hit => hit).Select(r => r.Receiver).Where(c => c.IsEnemy));
     }

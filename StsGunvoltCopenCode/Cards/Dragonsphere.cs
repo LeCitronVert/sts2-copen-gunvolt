@@ -25,6 +25,7 @@ public class Dragonsphere() : OversurgeCard(0, CardType.Attack, CardRarity.Commo
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .Targeting(play.Target)
+            .WithHitFx(sfx: ModSfx.Electricity)
             .Execute(choiceContext);
     }
 

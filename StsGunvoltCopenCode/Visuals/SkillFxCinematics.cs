@@ -152,6 +152,7 @@ public static partial class SkillFx
             MoveEnemy(wall, throwTime, Tween.TransitionType.Linear, Tween.EaseType.In);
             await Cmd.Wait(throwTime);
             ElectricBurst(wall, 1.3f);
+            ModSfx.Play(ModSfx.VoltaicBuster);
             PlayOn(enemy, "astrasphere_hit", 24f, 4f);
             ScreenFlash(new Color(0.75f, 0.9f, 1f, 0.8f), 0.35f);
             TweenOn(enemyNode)?.TweenProperty(enemyNode, "modulate:a", 0f, 0.2f);

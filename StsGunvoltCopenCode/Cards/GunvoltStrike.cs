@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using StsGunvoltCopen.StsGunvoltCopenCode.Duo;
 using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
+using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
@@ -39,6 +40,6 @@ public abstract class GunvoltStrike(int cost, CardRarity rarity, TargetType targ
         DamageCmd.Attack(damage)
             .FromCard(this, play)
             .Targeting(target)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.GvShoot)
             .Execute(choiceContext);
 }

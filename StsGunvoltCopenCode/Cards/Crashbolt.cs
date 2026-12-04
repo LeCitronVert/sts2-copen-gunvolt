@@ -39,7 +39,7 @@ public class Crashbolt() : OversurgeCard(1, CardType.Attack, CardRarity.Common, 
             await DamageCmd.Attack(damage)
                 .FromCard(this, play)
                 .Targeting(enemy)
-                .WithHitFx("vfx/vfx_attack_lightning")
+                .WithHitFx("vfx/vfx_attack_lightning", ModSfx.Electricity)
                 .Execute(choiceContext);
             if (enemy.IsAlive) await PowerCmd.Apply<TagPower>(choiceContext, enemy, 1M, Owner.Creature, this);
             damage--;

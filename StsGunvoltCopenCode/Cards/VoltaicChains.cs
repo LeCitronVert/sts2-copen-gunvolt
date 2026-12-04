@@ -26,7 +26,7 @@ public class VoltaicChains() : OversurgeCard(3, CardType.Attack, CardRarity.Rare
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .TargetingAllOpponents(combatState)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.Electricity)
             .Execute(choiceContext);
     }
 

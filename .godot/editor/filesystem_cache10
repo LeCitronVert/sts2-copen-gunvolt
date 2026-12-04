@@ -30,7 +30,7 @@ StsGunvoltCopen.Loader.sourcelink.json::JSON::-1::1796146157::0::1::::<><><>0<>0
 ::res://Loader/obj/Release/net9.0/refint/::1795931997
 ::res://StsGunvoltCopen/::1796126378
 mod_image.png::CompressedTexture2D::6085479748830745727::1795930997::1795932187::1::::<><><>0<>0<>65620e0a34a1407c5733d90b1968e295<>res://.godot/imported/mod_image.png-bb9c0a1825ab9693bf37613e4bb3c140.ctex::
-::res://StsGunvoltCopen/audio/::1796132141
+::res://StsGunvoltCopen/audio/::1796396153
 beyond_probability.mp3::AudioStreamMP3::717892689461868485::1796092554::1796092756::1::::<><><>0<>0<>11105b2f015dd4128b9557446d8a7bbc<>res://.godot/imported/beyond_probability.mp3-b74b2f4334b12d04d9733ce58547083a.mp3str::
 beyond_the_blue.mp3::AudioStreamMP3::5824262445285001847::1796092554::1796092756::1::::<><><>0<>0<>b83b5e433a2496366e4fd8a8d256e885<>res://.godot/imported/beyond_the_blue.mp3-621b536b60a8e4a71b20fd5befc5df94.mp3str::
 boundless_myth.mp3::AudioStreamMP3::412036112337919568::1796133365::1796132141::1::::<><><>0<>0<>43b497220224afbf13152cd8e65d0b87<>res://.godot/imported/boundless_myth.mp3-a0929d92eb05927b2400b2be4904bad9.mp3str::
@@ -42,6 +42,15 @@ reincarnation.mp3::AudioStreamMP3::5936389871985006890::1795931017::1795932186::
 talk.mp3::AudioStreamMP3::5145658522371170333::1796099269::1796099276::1::::<><><>0<>0<>434ea9c1bc1a63bc4baaaae66ce9daeb<>res://.godot/imported/talk.mp3-ffc062926e731d2f315d8df357365351.mp3str::
 title.mp3::AudioStreamMP3::1975219046534736236::1796112943::1796113608::1::::<><><>0<>0<>eebac3ca26d16a9f185599fa579cc7ab<>res://.godot/imported/title.mp3-48b2d2e5e1a6276772f2d3a825967f56.mp3str::
 vanishing_world.mp3::AudioStreamMP3::1675278095378092558::1796133365::1796132141::1::::<><><>0<>0<>e9e4c93118e3a056f56b2d246489d35f<>res://.godot/imported/vanishing_world.mp3-4205359ab4014e155aeff1057d76ef4f.mp3str::
+::res://StsGunvoltCopen/audio/sfx/::1796396154
+copen_slice.wav::AudioStreamWAV::5729585495361175447::1796396153::1796396161::1::::<><><>0<>0<>0909420ffdb76a84967bfd71dec4afd3<>res://.godot/imported/copen_slice.wav-26bc790bf6ea15ae78947159113ec86c.sample::
+electricity.wav::AudioStreamWAV::960996493820885535::1796396153::1796396161::1::::<><><>0<>0<>bc75731453d05c874b1f073edd65c545<>res://.godot/imported/electricity.wav-edfce1d876d551ad7648c8b2224f4e67.sample::
+galvanic_patch.wav::AudioStreamWAV::4932645802947992699::1796396153::1796396161::1::::<><><>0<>0<>36c16e15a75d602deea9dfa2663282b3<>res://.godot/imported/galvanic_patch.wav-9811dec34834bdea8fb507934539f2c5.sample::
+gv_shoot.wav::AudioStreamWAV::7162974070697993288::1796396153::1796396161::1::::<><><>0<>0<>85c724d6bcd265990a4143b51c946b00<>res://.godot/imported/gv_shoot.wav-dd186d83284ed9dfa30d9c176912cb77.sample::
+kudos_gain.wav::AudioStreamWAV::6033477150605417844::1796396153::1796396161::1::::<><><>0<>0<>29d2bbdcc3f3b45cd170849f3c097af9<>res://.godot/imported/kudos_gain.wav-77c3aa825c3889f68cfdf8535c3cab2c.sample::
+kudos_tick_down.wav::AudioStreamWAV::2142513302147195080::1796396153::1796396161::1::::<><><>0<>0<>a7a24f7e23b62252a6c923635c43c241<>res://.godot/imported/kudos_tick_down.wav-ec95b0d79a5d0784583da73d8d6b98a8.sample::
+sword_sheath.wav::AudioStreamWAV::5508822580096299067::1796396153::1796396161::1::::<><><>0<>0<>13c2fffbeee93e438fb06ff428358ed4<>res://.godot/imported/sword_sheath.wav-1f72a53016912dd47f584094ab88dc9f.sample::
+voltaic_buster.wav::AudioStreamWAV::1445260600759059838::1796396153::1796396161::1::::<><><>0<>0<>03f7155cdcfab204978f33daf3101bd9<>res://.godot/imported/voltaic_buster.wav-79c93a520488c851c303d53c9d3d6b54.sample::
 ::res://StsGunvoltCopen/images/::1796091642
 ::res://StsGunvoltCopen/images/card_portraits/::1796395366
 anchor_nexus.png::CompressedTexture2D::2431829387903793655::1796092550::1796092759::1::::<><><>0<>0<>00b2eb52c7b7123f9668f6ae218801fc<>res://.godot/imported/anchor_nexus.png-40bd0ca14b740a093ae53d39b5e59415.ctex::
@@ -659,7 +668,7 @@ AnthemMusic.cs::CSharpScript::7912701366650090831::1796225884::0::1::::<><><>0<>
 BusterChargesVisuals.cs::CSharpScript::2419941524232145555::1796226613::0::1::::<><><>0<>0<><>::
 BusterReadyVisuals.cs::CSharpScript::2521165678037268617::1796226062::0::1::::<><><>0<>0<><>::
 CharacterSelectTransition.cs::CSharpScript::3872939691724203026::1796126848::0::1::::<><><>0<>0<><>::
-CutinOverlay.cs::CSharpScript::773220792728783205::1796226471::0::1::::<><><>0<>0<><>::
+CutinOverlay.cs::CSharpScript::773220792728783205::1796395814::0::1::::<><><>0<>0<><>::
 DragonSaviourStep.cs::CSharpScript::2780709641371988597::1796394568::0::1::::<><><>0<>0<><>::
 DuoHpDisplays.cs::CSharpScript::8433060554420325064::1796097741::0::1::::<><><>0<>0<><>::
 DuoKoFx.cs::CSharpScript::9069717037642160253::1796094071::0::1::::<><><>0<>0<><>::
@@ -668,7 +677,7 @@ DuoVisuals.cs::CSharpScript::4893307874386624075::1796394833::0::1::::<><><>0<>0
 EnemyMarkVisuals.cs::CSharpScript::5835272961499933317::1796102227::0::1::::<><><>0<>0<><>::
 EpGauge.cs::CSharpScript::5695500012618295933::1796283308::0::1::::<><><>0<>0<><>::
 GameSounds.cs::CSharpScript::3483747273162956695::1796133418::0::1::::<><><>0<>0<><>::
-GvcUi.cs::CSharpScript::7005751050919592252::1795933027::0::1::::<><><>0<>0<><>::
+GvcUi.cs::CSharpScript::7005751050919592252::1796395814::0::1::::<><><>0<>0<><>::
 ImagePulsePileButton.cs::CSharpScript::6571188467672919179::1796115017::0::1::::<><><>0<>0<><>::
 ImagePulseVisuals.cs::CSharpScript::5502314384105748447::1796394289::0::1::::<><><>0<>0<><>::
 KirinRiteFx.cs::CSharpScript::3651678985882692945::1796394344::0::1::::<><><>0<>0<><>::

@@ -54,7 +54,7 @@ public class GrandStrizer() : OversurgeCard(3, CardType.Attack, CardRarity.Rare,
         await DamageCmd.Attack(damage)
             .FromCard(this, play)
             .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_giant_horizontal_slash")
+            .WithHitFx("vfx/vfx_giant_horizontal_slash", ModSfx.Electricity)
             .Execute(choiceContext);
     }
 

@@ -33,7 +33,7 @@ public class LightningAssault() : OversurgeCard(2, CardType.Attack, CardRarity.C
         var attack = await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .Targeting(target)
-            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitFx("vfx/vfx_attack_lightning", ModSfx.Electricity)
             .Execute(choiceContext);
         var unblocked = attack.Results.SelectMany(hit => hit).Where(r => r.Receiver == target).Sum(r => r.UnblockedDamage);
         if (unblocked > 0 && target.IsAlive)
