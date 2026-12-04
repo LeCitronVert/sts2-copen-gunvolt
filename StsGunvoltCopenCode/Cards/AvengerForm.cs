@@ -18,11 +18,11 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. Played automatically when drawn (upgraded: also at the start of combat). Copen can absorb damage with
+/// Tags-In Copen. Upgraded: played automatically at the start of combat, or when drawn. Copen can absorb damage with
 /// Gunvolt's EP, and Gunvolt grants him a cycle of effects at the end of each turn (<see cref="AvengerFormPower"/>).
 /// If Copen is KO'd with it on, every copy leaves your deck.
 /// </summary>
-public class AvengerForm() : GvcCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+public class AvengerForm() : GvcCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;
 
@@ -46,11 +46,11 @@ public class AvengerForm() : GvcCard(1, CardType.Power, CardRarity.Rare, TargetT
 
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
-        if (card != this || CombatState == null || Pile?.Type != PileType.Hand) return;
+        if (!IsUpgraded || card != this || CombatState == null || Pile?.Type != PileType.Hand) return;
         await CardCmd.AutoPlay(choiceContext, this, null);
     }
 
-    /// <summary>Upgraded: played from the Draw Pile before the first hand is drawn.</summary>
+    /// <summary>Upgraded: played when drawn (above), or from the Draw Pile before the first hand is drawn.</summary>
     public override async Task BeforeHandDraw(Player player, PlayerChoiceContext choiceContext, ICombatState combatState)
     {
         if (!IsUpgraded || player != Owner || combatState.RoundNumber != 1 || Pile?.Type != PileType.Draw) return;

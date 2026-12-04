@@ -179,7 +179,7 @@
   "STSGUNVOLTCOPEN-PUPVOLT.title": "Pupvolt",
   "STSGUNVOLTCOPEN-PUPVOLT.description": "[gold]Tags-In[/gold] Copen.\nGunvolt can't [gold]Tag-In[/gold]: you lose if Copen is KO'd.\n[gold]Exhaust[/gold] all of Gunvolt's cards.\nCopen deals double damage.",
   "STSGUNVOLTCOPEN-AVENGER_FORM.title": "Avenger Form",
-  "STSGUNVOLTCOPEN-AVENGER_FORM.description": "[gold]Tags-In[/gold] Copen.\nPlayed automatically {IfUpgraded:show:at the start of combat, or |}when drawn.\nCopen can absorb damage with Gunvolt's [gold]EP[/gold].\nAt the end of each turn, Gunvolt grants Copen, in turn:\n- Double your [gold]Kudos[/gold] and recover {EpGain} [gold]EP[/gold].\n- {Strength} [gold]Strength[/gold] and {Dexterity} [gold]Dexterity[/gold].\n- Heal your [gold]Image Pulses[/gold] by 1 hit and gain {BlockGain} [gold]Block[/gold].\nIf Copen is KO'd while this is on, remove every Avenger Form from your deck.",
+  "STSGUNVOLTCOPEN-AVENGER_FORM.description": "[gold]Tags-In[/gold] Copen.\n{IfUpgraded:show:Played automatically at the start of combat, or when drawn.\n|}Copen can absorb damage with Gunvolt's [gold]EP[/gold].\nAt the end of each turn, Gunvolt grants Copen, in turn:\n- Double your [gold]Kudos[/gold] and recover {EpGain} [gold]EP[/gold].\n- {Strength} [gold]Strength[/gold] and {Dexterity} [gold]Dexterity[/gold].\n- Heal your [gold]Image Pulses[/gold] by 1 hit and gain {BlockGain} [gold]Block[/gold].\nIf Copen is KO'd while this is on, remove every Avenger Form from your deck.",
   "STSGUNVOLTCOPEN-BLASTER_MASTER.title": "Blaster Master",
   "STSGUNVOLTCOPEN-BLASTER_MASTER.description": "[gold]Tags-In[/gold] Copen.\nCopen's [gold]Razor[/gold] damage is doubled.",
   "STSGUNVOLTCOPEN-PHANTOM_SCYTHE.title": "Phantom Scythe",
