@@ -73,13 +73,6 @@ public static class RazorHelper
             }
         }
 
-        var multiplier = 1;
-        if (owner.GetPower<BullitDashPower>() is { } bullitDash)
-        {
-            multiplier = 2;
-            await PowerCmd.Decrement(bullitDash);
-        }
-
         // Unblocked damage per enemy, over every hit of the attack
         var unblocked = hits
             .Where(result => result.UnblockedDamage > 0)
@@ -89,7 +82,7 @@ public static class RazorHelper
 
         foreach (var (enemy, amount) in unblocked)
         {
-            await ApplyRazorSliced(choiceContext, enemy, amount * multiplier, owner, card);
+            await ApplyRazorSliced(choiceContext, enemy, amount, owner, card);
         }
     }
 
