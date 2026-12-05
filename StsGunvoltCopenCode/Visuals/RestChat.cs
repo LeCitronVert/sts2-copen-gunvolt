@@ -20,7 +20,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <list type="bullet">
 /// <item>"Fast mode rest site chats" on: one short line, in order, looping forever (the Multiplayer ones in
 /// multiplayer). Keys: "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).(fast|multi).N.speaker/.line".</item>
-/// <item>Off: a full conversation the player hasn't seen yet, the ones whose condition holds first. Keys:
+/// <item>Off: a full conversation the player hasn't seen yet, the ones whose condition holds first; once all were seen,
+/// a short line as above. Keys:
 /// "...restChat.(copen|gunvolt).full.(id).M.speaker/.line", plus optional ".portrait" (portrait key, e.g. LOLA_IDOL),
 /// ".shadow" (shown as a silhouette, named "???") and ".card" (shows that card instead of a line).</item>
 /// </list></para>

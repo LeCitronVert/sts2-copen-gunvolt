@@ -9,7 +9,7 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// <summary>
 /// The full rest site conversations (played by Talk when "Fast mode rest site chats" is off) and how one is picked:
 /// first one the player has never seen, conversations whose condition holds before the "no conditions" ones; once all
-/// were seen, the one seen the longest ago (same priority order). Seen conversations are saved locally
+/// eligible ones were seen, none (Talk plays a fast mode line instead, see <see cref="RestChat"/>). Seen conversations are saved locally
 /// (<see cref="SeenFile"/>), across runs: it's only about what this player has watched.
 /// <para>Their lines are in characters.json: "STSGUNVOLTCOPEN-COPEN_GUNVOLT.restChat.(copen|gunvolt).full.(id).M.*"
 /// (see <see cref="RestChat"/>).</para>
@@ -60,18 +60,14 @@ public static class RestConversations
 
     private static string Key(DuoMember member, string id) => $"{member}.{id}".ToLowerInvariant();
 
-    /// <summary>The conversation to play for Talk (<paramref name="member"/>), or null if there's none.</summary>
+    /// <summary>The conversation to play for Talk (<paramref name="member"/>), or null if every eligible one was seen.</summary>
     public static string? Pick(Player player, DuoMember member)
     {
         if (!Conversations.TryGetValue(member, out var all)) return null;
         var eligible = all.Where(c => c.Condition == null || c.Condition(player)).ToList();
-        if (eligible.Count == 0) return null;
-
         // Conditional ones are already first in the list
         var seen = Seen();
-        var unseen = eligible.FirstOrDefault(c => !seen.Contains(Key(member, c.Id)));
-        if (unseen != null) return unseen.Id;
-        return eligible.OrderBy(c => seen.IndexOf(Key(member, c.Id))).First().Id;
+        return eligible.FirstOrDefault(c => !seen.Contains(Key(member, c.Id)))?.Id;
     }
 
     /// <summary>The deck card that triggered conversation <paramref name="id"/>, to show before it, or null.</summary>
