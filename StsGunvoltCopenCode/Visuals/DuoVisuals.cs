@@ -44,6 +44,7 @@ public static class DuoVisualsPatch
     }
 }
 
+#if !STS2_BETA // NCreature.ToggleIsInteractable / AnimDisableUi / AnimEnableUi don't exist on the beta.
 /// <summary>The duo's HUD hides and fades with the vanilla health bar (event scenes, game over).</summary>
 [HarmonyPatch]
 public static class DuoUiVisibilityPatch
@@ -57,6 +58,7 @@ public static class DuoUiVisibilityPatch
     [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimEnableUi))]
     public static void Enable(NCreature __instance) => DuoVisuals.FadeUi(__instance, 1f);
 }
+#endif
 
 /// <summary>
 /// The duo's combat visuals, on the player creature:
