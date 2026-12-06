@@ -19,9 +19,7 @@ public static class TalkMusic
 
         StopPlayer();
         RunMusic.Pause();
-        var sound = new ModSound(Talk, ModAudio.SoundType.Music);
-        if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = true;
-        _player = ModAudio.PlaySoundInRun(sound);
+        _player = ModMusic.Play(Talk);
     }
 
     public static void Stop()
@@ -33,11 +31,7 @@ public static class TalkMusic
 
     private static void StopPlayer()
     {
-        if (_player != null && GodotObject.IsInstanceValid(_player))
-        {
-            _player.Stop();
-            _player.GetParent()?.RemoveChild(_player);
-        }
+        ModMusic.StopNow(_player);
         _player = null;
     }
 }

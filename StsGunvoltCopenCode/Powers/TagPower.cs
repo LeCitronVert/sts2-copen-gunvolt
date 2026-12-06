@@ -43,14 +43,15 @@ public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower
     }
 
     /// <summary>
-    /// Gunvolt's attacks (any attack for other characters) on this enemy: Block equal to the unblocked damage dealt.
+    /// Gunvolt's attacks on this enemy: Block equal to the unblocked damage dealt. Only the duo's Gunvolt (Tagged-In);
+    /// Copen and other characters don't get Block from Tag.
     /// </summary>
     public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
         ValueProp props, Creature? dealer, CardModel? cardSource)
     {
         if (target != Owner || result.UnblockedDamage <= 0 || !props.IsPoweredAttack()) return;
         if (dealer?.Player is not { } player || dealer != player.Creature) return;
-        if (DuoSave.IsDuo(player) && DuoSave.Active(player) != DuoMember.Gunvolt) return;
+        if (!DuoSave.IsDuo(player) || DuoSave.Active(player) != DuoMember.Gunvolt) return;
         Flash();
         await CreatureCmd.GainBlock(dealer, result.UnblockedDamage, ValueProp.Unpowered, null);
     }

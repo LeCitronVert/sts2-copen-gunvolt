@@ -213,12 +213,12 @@ public abstract class GvcCard(int cost, CardType type, CardRarity rarity, Target
             if (CutinMember is { } cutin && (ForceCutin || (chant != null && ShouldPlayCutin(play))))
             {
                 var skillName = CutinSkillName ?? TitleLocString.GetFormattedText();
-                // Cinematic mode shows each card's cut-in once per combat, except a lethal Attack's
+                // Each card's cut-in shows once per combat (per name), except a lethal Attack's
                 var repeatable = Type == CardType.Attack && LooksLethal(play);
                 if (CutinArt is { } art && DuoSave.IsDuo(Owner))
                 {
                     await CutinOverlay.PlayArt(art.Art, art.Face, art.Color, skillName, ForceCutin, chant,
-                        CutinFinalHold, CutinOverlay.CardKey(this), repeatable);
+                        CutinFinalHold, CutinOverlay.CardKey(this), repeatable, Owner);
                 }
                 else
                 {

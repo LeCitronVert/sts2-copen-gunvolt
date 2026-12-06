@@ -116,23 +116,20 @@ public static class SongMusic
         if (_muffled == muffled) return;
         _muffled = muffled;
         player.Bus = muffled ? EnsureMuffledBus() : NormalBus;
-        // Through BaseLib's volume hook, so a settings change keeps it quieter
-        var offset = muffled ? MuffledDb : 0f;
-        ModAudio.VolumeModDb[player] = val => Mathf.LinearToDb(val) + offset;
-        player.VolumeDb = Mathf.LinearToDb(MegaCrit.Sts2.Core.Saves.SaveManager.Instance.SettingsSave.VolumeBgm) + offset;
+        ModMusic.SetOffset(player, SongPath(_song!), muffled ? MuffledDb : 0f);
     }
+
+    private static string SongPath(string song) => Path.Join(MainFile.ResPath, "audio", song + ".mp3");
 
     private static bool Valid(AudioStreamPlayer? player) => player != null && GodotObject.IsInstanceValid(player);
 
     private static void Play(string song)
     {
-        var path = Path.Join(MainFile.ResPath, "audio", song + ".mp3");
+        var path = SongPath(song);
         if (!ResourceLoader.Exists(path)) return;
         StopPlayer();
         RunMusic.Pause();
-        var sound = new ModSound(path, ModAudio.SoundType.Music);
-        if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = true;
-        _player = ModAudio.PlaySoundInRun(sound);
+        _player = ModMusic.Play(path);
         _song = song;
     }
 
@@ -144,13 +141,36 @@ public static class SongMusic
         RunMusic.Resume();
     }
 
+    /// <summary>
+    /// The fight is over: the song fades out instead of being cut. Not a forced one (Vanishing World's sequence ends it).
+    /// </summary>
+    public static void FadeOutAfterCombat()
+    {
+        _early = null;
+        if (_forced || _player == null) return;
+        var player = _player;
+        _player = null;
+        _song = null;
+        _muffled = false;
+        ModMusic.FadeOut(player);
+        // BaseLib pools its players: off the muffled bus once the fade is done
+        if (Valid(player) && player.Bus != NormalBus && player.IsInsideTree())
+        {
+            player.GetTree().CreateTimer(ModMusic.FadeOutSeconds + 0.2f).Timeout += () =>
+            {
+                if (Valid(player)) player.Bus = NormalBus;
+            };
+        }
+        else if (Valid(player)) player.Bus = NormalBus;
+        RunMusic.Resume();
+    }
+
     private static void StopPlayer()
     {
         if (Valid(_player))
         {
             _player!.Bus = NormalBus; // BaseLib pools its players
-            _player.Stop();
-            _player.GetParent()?.RemoveChild(_player);
+            ModMusic.StopNow(_player);
         }
         _player = null;
         _song = null;

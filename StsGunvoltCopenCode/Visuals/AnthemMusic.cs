@@ -27,9 +27,7 @@ public static class AnthemMusic
 
         StopPlayer();
         RunMusic.Pause();
-        var sound = new ModSound(path, ModAudio.SoundType.Music);
-        if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = true;
-        _player = ModAudio.PlaySoundInRun(sound);
+        _player = ModMusic.Play(path);
     }
 
     public static void Stop()
@@ -39,13 +37,18 @@ public static class AnthemMusic
         RunMusic.Resume();
     }
 
+    /// <summary>The fight is over: the song fades out instead of being cut.</summary>
+    public static void FadeOutAfterCombat()
+    {
+        if (_player == null) return;
+        ModMusic.FadeOut(_player);
+        _player = null;
+        RunMusic.Resume();
+    }
+
     private static void StopPlayer()
     {
-        if (_player != null && GodotObject.IsInstanceValid(_player))
-        {
-            _player.Stop();
-            _player.GetParent()?.RemoveChild(_player);
-        }
+        ModMusic.StopNow(_player);
         _player = null;
     }
 }

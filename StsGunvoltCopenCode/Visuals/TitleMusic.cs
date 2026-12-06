@@ -28,9 +28,7 @@ public static class TitleMusic
         if (_player != null && GodotObject.IsInstanceValid(_player) && _player.Playing) return;
         if (!ResourceLoader.Exists(Title)) return;
         StopPlayer();
-        var sound = new ModSound(Title, ModAudio.SoundType.Music);
-        if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = true;
-        _player = ModAudio.PlaySoundGlobal(sound);
+        _player = ModMusic.Play(Title, global: true);
         if (_player != null) NAudioManager.Instance?.SetBgmVol(0f);
     }
 

@@ -45,8 +45,9 @@ public class DuoRunSingleton() : CustomSingletonModel(HookType.Run)
         {
             DuoTagIn.AfterCombat(player);
         }
-        AnthemMusic.Stop();
-        SongMusic.Stop();
+        // Songs still playing fade out rather than being cut
+        AnthemMusic.FadeOutAfterCombat();
+        SongMusic.FadeOutAfterCombat();
         return Task.CompletedTask;
     }
 

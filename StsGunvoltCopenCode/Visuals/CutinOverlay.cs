@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
@@ -108,7 +110,7 @@ public static class CutinOverlay
     /// <summary>Cut-ins already shown this run, for <see cref="CutinMode.OncePerRun"/>.</summary>
     private static readonly ConditionalWeakTable<RunState, HashSet<string>> ShownThisRun = new();
 
-    /// <summary>Cut-ins already shown this combat, for <see cref="CutinMode.Cinematic"/> (once per card ID).</summary>
+    /// <summary>Card cut-ins already shown this combat (once per card name, every mode).</summary>
     private static readonly ConditionalWeakTable<CombatState, HashSet<string>> ShownThisCombat = new();
 
     /// <summary>
@@ -120,7 +122,7 @@ public static class CutinOverlay
         bool repeatable = false)
     {
         var chant = ChantFor(card);
-        if (!force && !ShouldShow(CardKey(card), card.CombatState?.Encounter?.RoomType, repeatable)) return;
+        if (!force && !ShouldShow(CardKey(card), card.CombatState?.Encounter?.RoomType, repeatable, card.Owner)) return;
         var (art, color) = member == DuoMember.Gunvolt ? ("gunvolt", GunvoltPalette) : ("copen", CopenPalette);
         var character = card.Owner?.Character;
         if (character != null && !DuoSave.IsDuo(card.Owner) && MakeCharacterSelectArt(character.CharacterSelectBg) is { } scene)
@@ -140,13 +142,15 @@ public static class CutinOverlay
     /// cut-in setting (Kirin's cut-ins are always played). <paramref name="chant"/>: its lines (<see cref="ChantFor"/>).
     /// <paramref name="finalHold"/>: seconds the final frame (full art + name) stays on before fading out.
     /// <paramref name="key"/>: what counts as "already shown" (defaults to the art; cards pass <see cref="CardKey"/>).
-    /// <paramref name="repeatable"/>: Cinematic mode shows it even if already shown this combat (lethal Attacks).
+    /// <paramref name="repeatable"/>: shows it even if already shown this combat (lethal Attacks).
+    /// <paramref name="owner"/>: who played it (Cinematic mode skips other players' non-lethal cut-ins).
     /// </summary>
     public static async Task PlayArt(string art, Vector2 face, Color color, string title, bool always,
-        IReadOnlyList<string>? chant = null, float finalHold = 0f, string? key = null, bool repeatable = false)
+        IReadOnlyList<string>? chant = null, float finalHold = 0f, string? key = null, bool repeatable = false,
+        Player? owner = null)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;
-        if (!always && !ShouldShow(key ?? "art_" + art, roomType, repeatable)) return;
+        if (!always && !ShouldShow(key ?? "art_" + art, roomType, repeatable, owner)) return;
         if (GvcUi.LoadTexture(GvcUi.Image("cutins", art + ".png")) is not { } texture) return;
         var hasChant = HasChant(chant);
         // The tween runs sped up in Fast mode: the extra hold too
@@ -176,24 +180,36 @@ public static class CutinOverlay
         return lines.Length > 0 ? lines : null;
     }
 
-    /// <summary>A card's cut-in key: per card ID, so every copy of a card shares it.</summary>
-    public static string CardKey(CardModel card) => "skill_" + card.Id.Entry;
+    /// <summary>
+    /// A card's cut-in key: per card name (base title, no upgrade suffix), so every copy of a card, and every card
+    /// sharing its name, shares it.
+    /// </summary>
+    public static string CardKey(CardModel card) => "skill_" + card.TitleLocString.GetFormattedText();
 
     /// <summary>
-    /// Whether a cut-in shows under the cut-in setting. <paramref name="repeatable"/>: in Cinematic mode, shows even if
-    /// this key was already shown this combat (lethal Attacks).
+    /// Whether a cut-in shows under the cut-in setting. Card cut-ins (keys from <see cref="CardKey"/>) show once per
+    /// combat in every mode; <paramref name="repeatable"/> (lethal Attacks) shows even if already shown.
+    /// <paramref name="owner"/>: who played it; Cinematic mode skips other players' cut-ins unless they're lethal.
     /// </summary>
-    private static bool ShouldShow(string key, RoomType? roomType, bool repeatable = false)
+    private static bool ShouldShow(string key, RoomType? roomType, bool repeatable = false, Player? owner = null)
     {
-        switch (GvcConfig.CutinMode)
+        var mode = GvcConfig.CutinMode;
+        if (mode == CutinMode.Never) return false;
+        if (mode == CutinMode.Cinematic)
         {
-            case CutinMode.Never:
-                return false;
+            if (roomType is not (RoomType.Elite or RoomType.Boss)) return false;
+            if (owner != null && !LocalContext.IsMe(owner) && !repeatable) return false;
+        }
+        // Each card's cut-in once per combat whatever the mode (every cut-in in Cinematic); a lethal Attack still gets its
+        if ((key.StartsWith("skill_") || mode == CutinMode.Cinematic) && CombatManager.Instance.DebugOnlyGetState() is { } combat
+            && !ShownThisCombat.GetOrCreateValue(combat).Add(key) && !repeatable)
+        {
+            return false;
+        }
+        switch (mode)
+        {
             case CutinMode.Cinematic:
-                if (roomType is not (RoomType.Elite or RoomType.Boss)) return false;
-                if (CombatManager.Instance.DebugOnlyGetState() is not { } combat) return true;
-                // Once per card ID per combat; a lethal Attack still gets its cut-in
-                return ShownThisCombat.GetOrCreateValue(combat).Add(key) || repeatable;
+                return true;
             case CutinMode.OncePerRun:
                 if (RunManager.Instance.DebugOnlyGetState() is not { } run) return true;
                 return ShownThisRun.GetOrCreateValue(run).Add(key);

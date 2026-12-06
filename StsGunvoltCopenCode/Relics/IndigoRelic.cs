@@ -12,19 +12,20 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Relics;
 /// <summary>Shared logic of Indigo Duo and Indigo Destiny.</summary>
 public abstract class IndigoRelic : StsGunvoltCopenRelic, IGvcCombatStartBonus
 {
-    protected abstract int Ep { get; }
+    /// <summary>Starting EP, as a % of Gunvolt's max EP.</summary>
+    protected abstract int EpPercent { get; }
     protected abstract int Kudos { get; }
     protected abstract int ExtraRestActions { get; }
 
     /// <summary>Additional actions already taken at the current rest site.</summary>
     private int _extraActionsUsed;
 
-    public int StartingEp => Ep;
+    public int StartingEpPercent => EpPercent;
     public int StartingKudos => Kudos;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("EP", Ep),
+        new DynamicVar("EP", EpPercent),
         new DynamicVar("Kudos", Kudos),
         new DynamicVar("Actions", ExtraRestActions),
     ];

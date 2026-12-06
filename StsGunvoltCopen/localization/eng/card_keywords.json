@@ -6,7 +6,7 @@
   "STSGUNVOLTCOPEN-RAZOR.title": "Razor",
   "STSGUNVOLTCOPEN-RAZOR.description": "Razor damage applies [gold]Razor Sliced[/gold] equal to the unblocked damage dealt.",
   "STSGUNVOLTCOPEN-EP.title": "EP",
-  "STSGUNVOLTCOPEN-EP.description": "Gunvolt's energy: up to [blue]100[/blue], [blue]+20[/blue] every turn.\nConsumes that much EP. Can't be played while in [gold]Overheat[/gold]. With less EP than needed, enter [gold]Overheat[/gold] after playing.\nWhile Gunvolt is Tagged-In, unblocked attack damage spends [blue]3[/blue] EP per damage to absorb it; using up the last EP this way makes you [gold]Overheat[/gold].",
+  "STSGUNVOLTCOPEN-EP.description": "Gunvolt's energy: up to [blue]50[/blue], [blue]+20[/blue] every turn.\nConsumes that much EP. Can't be played while in [gold]Overheat[/gold]. With less EP than needed, enter [gold]Overheat[/gold] after playing.\nWhile Gunvolt is Tagged-In, unblocked attack damage spends [blue]3[/blue] EP per damage to absorb it; using up the last EP this way makes you [gold]Overheat[/gold].",
   "STSGUNVOLTCOPEN-APEX.title": "ApeX",
   "STSGUNVOLTCOPEN-APEX.description": "Requires that many [gold]Kudos[/gold] (not consumed).\nOnly Copen gains Kudos: by dealing damage, applying debuffs and gaining buffs. They are lost after taking unblocked attack damage three times.",
   "STSGUNVOLTCOPEN-SONG.title": "Song",

@@ -5,10 +5,11 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Config;
 /// <summary>When skill cut-ins play.</summary>
 public enum CutinMode
 {
-    /// <summary>Every time.</summary>
+    /// <summary>Every time (each card's cut-in, per card name, still once per combat unless it's a lethal Attack).</summary>
     Always,
     /// <summary>
-    /// Only in Elite and Boss fights, and each card's cut-in (per card ID) once per combat, unless it's a lethal Attack.
+    /// Only in Elite and Boss fights, only your own cards' cut-ins, and each card's cut-in (per card name) once per
+    /// combat; a lethal Attack's always plays, other players' included.
     /// </summary>
     Cinematic,
     /// <summary>The first time each cut-in plays in a run.</summary>

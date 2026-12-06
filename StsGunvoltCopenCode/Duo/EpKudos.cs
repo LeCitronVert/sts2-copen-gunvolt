@@ -79,7 +79,7 @@ public sealed class DuoCombatState
 /// </summary>
 public static class EpKudos
 {
-    public const int BaseMaxEp = 100;
+    public const int BaseMaxEp = 50;
     public const int EpPerTurn = 20;
     public const int KudosPerDamage = 5;
     public const int KudosPerDebuff = 20;
@@ -149,8 +149,9 @@ public static class EpKudos
         NotifyChanged(player);
     }
 
+    /// <summary>A % of max EP from the relics (Indigo Duo: 50%, Indigo Destiny: 100%).</summary>
     private static int StartingEp(Player player) =>
-        player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingEp);
+        MaxEp(player) * player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingEpPercent) / 100;
 
     private static int StartingKudos(Player player) =>
         player.Relics.OfType<IGvcCombatStartBonus>().Sum(r => r.StartingKudos)
@@ -647,6 +648,7 @@ public static class EpKudos
 /// <summary>Relics that give EP or Kudos at the start of each combat (Indigo Duo, Indigo Destiny).</summary>
 public interface IGvcCombatStartBonus
 {
-    int StartingEp { get; }
+    /// <summary>Starting EP, as a % of Gunvolt's max EP.</summary>
+    int StartingEpPercent { get; }
     int StartingKudos { get; }
 }
