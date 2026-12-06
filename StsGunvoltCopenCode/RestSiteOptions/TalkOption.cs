@@ -19,7 +19,7 @@ public class TalkOption(Player owner, DuoMember member) : CustomRestSiteOption(o
     public override string OptionId => Member == DuoMember.Gunvolt ? "GVC_TALK_GUNVOLT" : "GVC_TALK_COPEN";
 
     public override string? CustomIconPath =>
-        Path.Join(MainFile.ResPath, "images", "ui", Member == DuoMember.Gunvolt ? "head_gunvolt.png" : "head_copen.png");
+        Path.Join(MainFile.ResPath, "images", "ui", "rest", Member == DuoMember.Gunvolt ? "talk_gunvolt.png" : "talk_copen.png");
 
     public override LocString Description
     {
