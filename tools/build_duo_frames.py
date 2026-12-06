@@ -4,7 +4,8 @@
 - Idle frames are registered on the feet (their bottom rows) so the body doesn't slide left/right, and idle plays
   ping-pong.
 - Sheet frames: the first one's feet lined up with idle's, each next frame registered on the previous one.
-- die (lethal hit): the first frames of hit; holds on its last frame.
+- die (lethal hit): its own frames when the character lists a "die" animation (Copen: his old ice-blue hurt frames,
+  since his hurt is now his guard), else the first frames of hit; holds on its last frame.
 
 Usage: python3 tools/build_duo_frames.py <dir with copen_sprite_sheet.png and gunvolt_sprite_sheet.png>
 """
@@ -19,7 +20,7 @@ SCENES = ROOT / "StsGunvoltCopen" / "scenes"
 # cell: frame size of every strip. Each animation comes from an existing strip ("strip", file, frame count) or from
 # bounding boxes (x0, y0, x1, y1) in the source sheet ("sheet", [boxes], register vertically too).
 # All sources are read before anything is written, so a strip can be reused under another name (Copen's old attack
-# is his cast). die: how many of the first hit frames play on a lethal hit. idle_play: the idle frames the loop plays
+# is his cast). die: how many of the first hit (or die) frames play on a lethal hit. idle_play: the idle frames the loop plays
 # (ping-ponged), leaving out ones that pop at the turnaround (Copen's last frame hops up, GV's last two flare the cape).
 CHARACTERS = {
     "copen": dict(cell=(54, 63), die=3, idle_play=range(9), anims={
@@ -29,8 +30,11 @@ CHARACTERS = {
                              (150, 358, 188, 411), (192, 355, 230, 411), (234, 355, 272, 411), (276, 355, 314, 411),
                              (318, 355, 356, 411), (360, 354, 401, 411), (402, 354, 437, 411)], False),
         "cast": ("strip", "copen_attack.png", 4),
-        "hit": ("sheet", [(335, 4, 381, 63), (391, 3, 441, 63), (447, 3, 498, 63), (787, 3, 832, 63),
-                          (837, 8, 883, 65)], True),
+        # Hurt: his guard (arm shield up), ending on the impact flash
+        "hit": ("sheet", [(150, 358, 188, 411), (192, 356, 230, 411), (234, 356, 272, 411), (276, 356, 314, 411),
+                          (318, 355, 356, 411)], True),
+        # Lethal hit: the ice-blue frames
+        "die": ("sheet", [(335, 4, 381, 63), (391, 3, 441, 63), (447, 3, 498, 63)], True),
     }),
     "gunvolt": dict(cell=(59, 57), die=2, idle_play=range(5), anims={
         "idle": ("strip", "gunvolt_idle.png", 7),
@@ -135,7 +139,7 @@ def build(name, cfg, sheet_dir):
 
 
 def write_tres(name, w, h, counts, die, idle_play=None):
-    files = ["idle", "attack", "cast", "hit"]
+    files = ["idle", "attack", "cast", "hit"] + (["die"] if "die" in counts else [])
     subs, lines = [], []
     for i, f in enumerate(files):
         lines.append(f'[ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/{name}_{f}.png" id="{i + 1}_{f}"]')
@@ -149,7 +153,7 @@ def write_tres(name, w, h, counts, die, idle_play=None):
         if f in PING_PONG:
             order += order[-2:0:-1]
         anims[f] = [f"{f}{k}" for k in order]
-    anims["die"] = [f"hit{k}" for k in range(die)]
+    anims["die"] = [f"{'die' if 'die' in counts else 'hit'}{k}" for k in range(die)]
     blocks = []
     for anim, frames in anims.items():
         speed, loop = SPEEDS[anim]
