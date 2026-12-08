@@ -372,3 +372,9 @@ Setup
 - Temporary Strength from this mod (Lightning Assault, Muse's Kiss, Rolling Ripper, Spiral Dune, Optic Barrier's Thorns) is shared too, like the stat it lends.
 - Gunvolt Strikes count as cards that apply Tag when they have a Tag value (so not Dullahan Strike).
 - The forecast only changes cards that Tag-In the partner. It doesn't count effects that trigger on the Tag-In itself (Indigo Duet's Strength).
+
+## Batch 11 (2026-12-08): config descriptions, dropdown label
+
+- [ ] Character select, Copen & Gunvolt, CONFIG: each setting has its description written under it (what every cut-in option does, what fast mode chats change).
+- [ ] The cut-in dropdown's selected option is readable (gold text), and so are the options in the open list.
+- [ ] Mod Configuration menu (main menu): the same descriptions show as hover tips on each setting.

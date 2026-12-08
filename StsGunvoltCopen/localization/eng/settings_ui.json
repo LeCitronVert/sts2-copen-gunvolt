@@ -6,5 +6,7 @@
   "STSGUNVOLTCOPEN-CUTIN_MODE.ONCE_PER_RUN": "Once per skill and run",
   "STSGUNVOLTCOPEN-CUTIN_MODE.NEVER": "Never",
   "STSGUNVOLTCOPEN-DIALOGUE_SECTION.title": "Dialogues",
-  "STSGUNVOLTCOPEN-FAST_MODE_DIALOGUES.title": "Fast mode rest site chats"
+  "STSGUNVOLTCOPEN-FAST_MODE_DIALOGUES.title": "Fast mode rest site chats",
+  "STSGUNVOLTCOPEN-CUTIN_MODE.hover.desc": "When the skill cut-ins play: Gunvolt's for [gold]Oversurge[/gold] cards, Copen's for [gold]ApeX[/gold] and [gold]EX Skill[/gold] cards.\n[gold]Always[/gold]: in every fight. Each card's cut-in plays once per combat, every time for an Attack that looks lethal.\n[gold]Cinematic[/gold]: only in Elite and Boss fights, only your own cards, each once per combat. A lethal Attack's always plays, other players' included.\n[gold]Once per skill and run[/gold]: the first time each cut-in plays in a run.\n[gold]Never[/gold]: no cut-ins.",
+  "STSGUNVOLTCOPEN-FAST_MODE_DIALOGUES.hover.desc": "When you Talk at a rest site.\n[gold]On[/gold]: always one short line, in order (the Multiplayer lines in multiplayer).\n[gold]Off[/gold]: a full conversation you haven't seen yet, then short lines once you've seen them all."
 }

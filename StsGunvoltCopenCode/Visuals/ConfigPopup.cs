@@ -1,7 +1,11 @@
 using BaseLib.Config;
+using BaseLib.Config.UI;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using StsGunvoltCopen.StsGunvoltCopenCode.Character;
 using StsGunvoltCopen.StsGunvoltCopenCode.Config;
@@ -13,6 +17,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// slanted glowing text over a slanted pink underline), shown while Copen and Gunvolt are selected. It opens a popup
 /// with the mod's settings: BaseLib's own option controls for <see cref="GvcConfig"/> (the same as in the Mod
 /// Configuration menu), saved when the popup closes. Visual only.
+/// Each setting gets its description written under it (its "(PREFIX)-(SETTING).hover.desc" text, the Mod Configuration
+/// menu's hover tip), and the dropdowns' current option label gets its color back (see <see cref="FixDropdownLabels"/>).
 /// </summary>
 [HarmonyPatch(typeof(NCharacterSelectScreen), nameof(NCharacterSelectScreen.SelectCharacter))]
 public static class ConfigPopup
@@ -215,6 +221,8 @@ public static class ConfigPopup
         try
         {
             config.SetupConfigUI(options);
+            AddDescriptions(config, options);
+            FixDropdownLabels(options);
         }
         catch (Exception e)
         {
@@ -246,6 +254,64 @@ public static class ConfigPopup
             closed = true;
             Save(config);
         };
+    }
+
+    /// <summary>
+    /// Writes each setting's description under its row (instead of the Mod Configuration menu's hover tip, which the
+    /// popup drops so it doesn't show twice).
+    /// </summary>
+    private static void AddDescriptions(ModConfig config, Control options)
+    {
+        foreach (var row in Descendants<NConfigOptionRow>(options).ToList())
+        {
+            var key = $"{config.ModPrefix}{StringHelper.Slugify(row.Name.ToString())}.hover.desc";
+            if (LocString.GetIfExists("settings_ui", key) is not { } desc) continue;
+            row.RemoveHoverTip();
+
+            var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            margin.AddThemeConstantOverride("margin_left", 24);
+            margin.AddThemeConstantOverride("margin_right", 24);
+            margin.AddThemeConstantOverride("margin_bottom", 14);
+            var text = new RichTextLabel
+            {
+                BbcodeEnabled = true,
+                FitContent = true,
+                ScrollActive = false,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                Text = desc.GetFormattedText(),
+            };
+            text.AddThemeFontSizeOverride("normal_font_size", 20);
+            text.AddThemeFontSizeOverride("bold_font_size", 20);
+            text.AddThemeColorOverride("default_color", new Color(0.82f, 0.8f, 0.88f));
+            margin.AddChild(text);
+
+            var parent = row.GetParent();
+            parent.AddChild(margin);
+            parent.MoveChild(margin, row.GetIndex() + 1);
+        }
+    }
+
+    /// <summary>
+    /// The game's dropdown leaves its current option label's color to the theme (it's tinted gold on top): fine in the
+    /// settings screen, black under the character select screen's theme. Gives it white, so the tint shows as intended.
+    /// </summary>
+    private static void FixDropdownLabels(Control options)
+    {
+        foreach (var dropdown in Descendants<NDropdown>(options))
+        {
+            dropdown.GetNodeOrNull<Control>("%Label")?.AddThemeColorOverride("font_color", Colors.White);
+        }
+    }
+
+    private static IEnumerable<T> Descendants<T>(Node node) where T : Node
+    {
+        foreach (var child in node.GetChildren())
+        {
+            if (child is T match) yield return match;
+            foreach (var deeper in Descendants<T>(child)) yield return deeper;
+        }
     }
 
     private static void Save(ModConfig config)

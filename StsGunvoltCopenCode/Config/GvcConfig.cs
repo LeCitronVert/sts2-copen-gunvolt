@@ -17,7 +17,11 @@ public enum CutinMode
     Never,
 }
 
-/// <summary>Mod settings (Mod Configuration menu). Local to each player: they only change visuals.</summary>
+/// <summary>
+/// Mod settings (Mod Configuration menu, and the CONFIG popup on the character select screen). Local to each player:
+/// they only change visuals. Each one's description is its ".hover.desc" text in settings_ui.json.
+/// </summary>
+[ConfigHoverTipsByDefault]
 public class GvcConfig : SimpleModConfig
 {
     [ConfigSection("CutinSection")]
