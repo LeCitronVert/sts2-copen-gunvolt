@@ -280,7 +280,7 @@ public static class ConfigPopup
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                Text = desc.GetFormattedText(),
+                Text = PlainBbcode(desc.GetFormattedText()),
             };
             text.AddThemeFontSizeOverride("normal_font_size", 20);
             text.AddThemeFontSizeOverride("bold_font_size", 20);
@@ -292,6 +292,26 @@ public static class ConfigPopup
             parent.MoveChild(margin, row.GetIndex() + 1);
         }
     }
+
+    /// <summary>The game's color tags ([gold]...[/gold]) only work in its own labels: plain Godot [color] tags.</summary>
+    private static readonly Dictionary<string, string> GameColors = new()
+    {
+        ["gold"] = "efc851",
+        ["blue"] = "87ceeb",
+        ["red"] = "ff5555",
+        ["green"] = "7fff00",
+        ["purple"] = "ee82ee",
+        ["orange"] = "ffa518",
+        ["pink"] = "ff78a0",
+        ["aqua"] = "2aebbe",
+    };
+
+    private static string PlainBbcode(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"\[(/?)([a-z]+)\]", m =>
+        {
+            if (!GameColors.TryGetValue(m.Groups[2].Value, out var hex)) return m.Value;
+            return m.Groups[1].Value == "/" ? "[/color]" : $"[color=#{hex}]";
+        });
 
     /// <summary>
     /// The game's dropdown leaves its current option label's color to the theme (it's tinted gold on top): fine in the

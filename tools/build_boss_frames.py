@@ -32,14 +32,14 @@ def rng(row, a, b):
 # anim: (frames, fps, loop)
 BOSSES = {
     "nova": dict(sheet="image_pulses/nova_sprite.png", scale=4, anims={
-        "idle": (rng(0, 1, 12), 10, True),
+        "idle": (rng(1, 40, 43), 6, True),  # standing (row 0, 1-13 leans forward and back)
         "attack": (rng(0, 46, 52) + rng(1, 0, 3), 14, False),
         "attackmulti": (rng(0, 17, 24), 14, False),
         "cast": (rng(1, 21, 27), 10, False),
         "surge": (rng(1, 4, 10) + [(1, 33), (1, 34), (1, 33), (1, 34)], 10, False),
         "hit": ([(1, 31), (1, 32)], 8, False),
         "die": ([(1, 31), (1, 32)], 6, False),
-        "float": (rng(0, 14, 16), 8, True),
+        "float": ([(1, 29), (1, 30)], 6, True),  # curled up in his energy sphere (row 0, 14-16 is a dash)
     }),
     "asimov": dict(sheet="sprites/boss_asimov.png", scale=4, anims={
         # Normal (coat) form, before the transformation (cutscene only). The sheet has no idle loop for it (31-37 is

@@ -268,8 +268,8 @@ public sealed class SuperbossEvent : EventModel, BaseLib.Abstracts.ICustomModel
     /// <summary>The bosses' portraits (⚠️ face points guessed), and every party character's select screen art.</summary>
     private static void RegisterPortraits(IRunState state)
     {
-        RestChat.RegisterPortrait("NOVA", new RestChat.Portrait("boss_nova.png", new Vector2(0.45f, 0.42f), 0.8f, NovaAccent));
-        RestChat.RegisterPortrait("NOVA_SHADOWED", new RestChat.Portrait("boss_nova_shadowed.png", new Vector2(0.45f, 0.42f), 0.8f, NovaAccent));
+        RestChat.RegisterPortrait("NOVA", new RestChat.Portrait("boss_nova.png", new Vector2(0.45f, 0.42f), 0.8f, NovaAccent, Mirrored: true));
+        RestChat.RegisterPortrait("NOVA_SHADOWED", new RestChat.Portrait("boss_nova_shadowed.png", new Vector2(0.45f, 0.42f), 0.8f, NovaAccent, Mirrored: true));
         RestChat.RegisterPortrait("ASIMOV", new RestChat.Portrait("boss_asimov.png", new Vector2(0.5f, 0.35f), 0.8f, AsimovAccent, Mirrored: true));
         foreach (var player in state.Players)
         {
