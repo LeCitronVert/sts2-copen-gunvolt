@@ -603,9 +603,9 @@ public static class DuoVisuals
 
     /// <summary>
     /// EP absorbed a hit: two see-through copies of the current frame split to the left and right of the body, then merge
-    /// back into it.
+    /// back into it. Also Asimov's fully Blocked hits (Monsters/Asimov.cs).
     /// </summary>
-    private static void PlayAfterimages(NCreatureVisuals visuals)
+    internal static void PlayAfterimages(NCreatureVisuals visuals)
     {
         if (visuals.GetCurrentBody() is not AnimatedSprite2D body || body.SpriteFrames == null
             || body.GetParent() is not { } parent) return;

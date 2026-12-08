@@ -104,14 +104,15 @@ public static partial class SkillFx
 
     // ── Astrasphere: orbs orbit Gunvolt, then go through the enemies (on both sides when Surrounded) ──
 
-    public static async Task Astrasphere(Creature owner)
+    /// <param name="targets">Who the orbs fly at (default: the owner's enemies; superbosses pass the players).</param>
+    public static async Task Astrasphere(Creature owner, IEnumerable<Creature>? targets = null)
     {
         if (CenterOf(owner) is { } center)
         {
             const int count = 3;
             const float radius = 120f;
             var screen = ScreenWidth;
-            foreach (var side in EnemySides(owner, center))
+            foreach (var side in EnemySides(owner, center, targets))
             {
                 for (var i = 0; i < count; i++)
                 {
@@ -204,12 +205,13 @@ public static partial class SkillFx
 
     // ── Crashbolt: a column of electricity behind Gunvolt, then on each enemy in turn ──
 
-    public static async Task CrashboltCharge(Creature owner)
+    /// <param name="behind">Which side "behind" is: -1 left (the duo, facing right), +1 right (superbosses).</param>
+    public static async Task CrashboltCharge(Creature owner, float behind = -1f)
     {
         if (CenterOf(owner) is { } center)
         {
             var height = ScreenHeight;
-            var at = new Vector2(center.X - 60f, height / 2f);
+            var at = new Vector2(center.X + 60f * behind, height / 2f);
             if (Spawn("crashbolt", at, 20f, loop: true, 1f) is { } column)
             {
                 column.Scale = new Vector2(1.2f, height / 256f);

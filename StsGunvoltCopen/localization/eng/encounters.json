@@ -1,0 +1,6 @@
+{
+  "STSGUNVOLTCOPEN-NOVA_ENCOUNTER.title": "Nova",
+  "STSGUNVOLTCOPEN-NOVA_ENCOUNTER.loss": "{character} got {possessiveAdjective} mind turned inside-down by Nova.",
+  "STSGUNVOLTCOPEN-ASIMOV_ENCOUNTER.title": "Azure Striker Asimov",
+  "STSGUNVOLTCOPEN-ASIMOV_ENCOUNTER.loss": "{characterGender:choose(feminine):{character} was made into a new \"Queen\" by Asimov.|{character} {wasWere} struck down by Asimov.}"
+}

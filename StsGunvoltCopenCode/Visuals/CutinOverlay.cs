@@ -243,7 +243,7 @@ public static class CutinOverlay
     };
 
     /// <summary>A character's select screen background, or null if it can't be loaded.</summary>
-    private static Control? MakeCharacterSelectArt(string scenePath)
+    internal static Control? MakeCharacterSelectArt(string scenePath)
     {
         try
         {

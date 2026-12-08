@@ -8,7 +8,8 @@ using MegaCrit.Sts2.Core.Runs;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 /// <summary>
-/// Pauses and resumes the run's music around the mod's own tracks (Talk, Songs, Anthem).
+/// Pauses and resumes the run's music around the mod's own tracks (Talk, Songs, Anthem), the superbosses' included
+/// (<see cref="SuperbossMusic"/>).
 /// <para>Never <see cref="NRunMusicController.StopMusic"/>: that's the leave-the-run teardown (stops the ambience,
 /// forgets the track, unloads the act's FMOD banks). Nothing brings the music back after it, so every later fight is
 /// silent, and the campfire going out (the rest site's last action) hangs the game inside FMOD.</para>
@@ -20,6 +21,7 @@ public static class RunMusic
     /// <summary>Silences the run's music track only (what <see cref="NRunMusicController.PlayCustomMusic"/> does).</summary>
     public static void Pause()
     {
+        SuperbossMusic.Pause();
         if (NRunMusicController.Instance is not { } controller || NonInteractiveMode.IsActive) return;
         Traverse.Create(controller).Field<Node>("_proxy").Value?.Call("stop_music");
     }
@@ -30,6 +32,12 @@ public static class RunMusic
     /// </summary>
     public static void Resume()
     {
+        // A superboss's own track is the fight's music: it comes back instead of the game's
+        if (SuperbossMusic.IsActive)
+        {
+            SuperbossMusic.Resume();
+            return;
+        }
         if (NRunMusicController.Instance is not { } controller || NonInteractiveMode.IsActive) return;
         var traverse = Traverse.Create(controller);
         var proxy = traverse.Field<Node>("_proxy").Value;

@@ -45,13 +45,26 @@ public static class RestChat
     /// <summary>Opacity of the listener's last line, left up in their panel.</summary>
     private const float ListenerTextAlpha = 0.55f;
 
-    /// <summary>A portrait: its file, where the face is (fraction of the image) and how much of the image's width the oval shows.</summary>
-    private sealed record Portrait(string File, Vector2 Face, float Span, Color Accent);
+    /// <summary>
+    /// A portrait: its file, where the face is (fraction of the image) and how much of the image's width the oval shows.
+    /// <paramref name="Scene"/>: a character select background scene to show instead of the file (other characters).
+    /// <paramref name="Mirrored"/>: the art faces the other way from the duo's portraits (flipped in both slots).
+    /// </summary>
+    public sealed record Portrait(string File, Vector2 Face, float Span, Color Accent, string? Scene = null, bool Mirrored = false);
 
-    /// <summary>One line. <paramref name="Card"/>: a card ID to show instead of a line ("Game" lines).</summary>
-    private sealed record ChatLine(string Speaker, string Key, string Text, bool Shadow, string? Card);
+    /// <summary>
+    /// One line. <paramref name="Card"/>: a card ID to show instead of a line ("Game" lines). <paramref name="Narration"/>:
+    /// no speaker, the text goes in the middle. <paramref name="Action"/>: no text, the chat hides while it runs.
+    /// </summary>
+    private sealed record ChatLine(string Speaker, string Key, string Text, bool Shadow, string? Card,
+        bool Narration = false, Func<Task>? Action = null);
 
-    private static Portrait PortraitOf(string key) => key switch
+    /// <summary>Portraits registered by scripted chats (<see cref="PlayScript"/>), by key.</summary>
+    private static readonly Dictionary<string, Portrait> ExtraPortraits = new();
+
+    public static void RegisterPortrait(string key, Portrait portrait) => ExtraPortraits[key] = portrait;
+
+    private static Portrait PortraitOf(string key) => ExtraPortraits.TryGetValue(key, out var extra) ? extra : key switch
     {
         "GUNVOLT" => new Portrait("gv_portrait.png", new Vector2(0.6f, 0.3f), 0.68f, BlueAccent),
         "LUMEN" => new Portrait("lumen_portrait.png", new Vector2(0.45f, 0.32f), 0.45f, BlueAccent),
@@ -125,10 +138,39 @@ public static class RestChat
         return new ChatLine(shadow ? "???" : name, portrait, line?.GetFormattedText() ?? "", shadow, card);
     }
 
-    /// <param name="showcase">The card that triggered the conversation: flashed in the middle before the first line.</param>
-    private static void Show(List<ChatLine> lines, int seed, CardModel? showcase)
+    // ── Scripted chats (superboss cutscenes) ─────────────────────────────────
+
+    /// <summary>One line of a scripted chat: a speaker's line, narration, or an action played with the chat hidden.</summary>
+    public sealed record ScriptLine(string? Speaker, string? PortraitKey, string Text, Func<Task>? Action = null)
     {
-        if (Engine.GetMainLoop() is not SceneTree tree) return;
+        public static ScriptLine Say(string speaker, string portraitKey, string text) => new(speaker, portraitKey, text);
+        public static ScriptLine Narrate(string text) => new(null, null, text);
+        public static ScriptLine Do(Func<Task> action) => new(null, null, "", action);
+    }
+
+    /// <summary>
+    /// Plays a scripted chat in the Talk interface: no backdrop when <paramref name="transparent"/> (what's behind stays
+    /// visible), no Talk theme (the caller plays its own music). Skip runs the remaining actions at once. Completes
+    /// once the chat is closed.
+    /// </summary>
+    public static Task PlayScript(IReadOnlyList<ScriptLine> script, bool transparent, int seed = 1)
+    {
+        var lines = script.Select(l => l.Action != null
+            ? new ChatLine("", "", "", false, null, Action: l.Action)
+            : l.Speaker == null
+                ? new ChatLine("", "", l.Text, false, null, Narration: true)
+                : new ChatLine(l.Speaker, l.PortraitKey ?? l.Speaker.ToUpperInvariant(), l.Text, false, null)).ToList();
+        var done = new TaskCompletionSource();
+        if (lines.Count == 0 || !Show(lines, seed, null, transparent, talkMusic: false, () => done.TrySetResult(), defaultListener: false)) done.TrySetResult();
+        return done.Task;
+    }
+
+    /// <param name="showcase">The card that triggered the conversation: flashed in the middle before the first line.</param>
+    /// <returns>Whether the chat opened (<paramref name="onClosed"/> is called once it closes).</returns>
+    private static bool Show(List<ChatLine> lines, int seed, CardModel? showcase, bool transparent = false,
+        bool talkMusic = true, Action? onClosed = null, bool defaultListener = true)
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree) return false;
         var vp = tree.Root.GetVisibleRect().Size;
         var h = vp.Y;
 
@@ -139,11 +181,11 @@ public static class RestChat
         // ── Backdrop: navy to magenta with big faint triangles ───────────
         var backdrop = GvcUi.Rect(Colors.White, Vector2.Zero, vp);
         backdrop.Material = BackdropMaterial(vp);
-        root.AddChild(backdrop);
+        if (!transparent) root.AddChild(backdrop);
 
         // Light shards scattered around, like the example's glass fragments
         var shardRng = new Random(seed * 31 + 7);
-        for (var i = 0; i < 9; i++)
+        for (var i = 0; i < (transparent ? 0 : 9); i++)
         {
             var center = new Vector2((float)shardRng.NextDouble() * vp.X, (float)shardRng.NextDouble() * vp.Y);
             var size = h * (0.03f + (float)shardRng.NextDouble() * 0.05f);
@@ -155,15 +197,22 @@ public static class RestChat
             });
         }
 
+        // Transparent (cutscenes): a compact layout hugging the top and bottom edges, so the fighters stay visible
+        var compact = transparent;
+
         // ── Torn ink panels ───────────────────────────────────────────────
         var topBand = new Polygon2D
         {
-            Polygon = GvcUi.TornBand(new Vector2(vp.X * 0.12f, h * 0.31f), new Vector2(vp.X * 0.97f, h * 0.2f), h * 0.2f, h * 0.05f, seed),
+            Polygon = compact
+                ? GvcUi.TornBand(new Vector2(vp.X * 0.05f, h * 0.145f), new Vector2(vp.X * 0.84f, h * 0.13f), h * 0.13f, h * 0.02f, seed)
+                : GvcUi.TornBand(new Vector2(vp.X * 0.12f, h * 0.31f), new Vector2(vp.X * 0.97f, h * 0.2f), h * 0.2f, h * 0.05f, seed),
             Color = Ink,
         };
         var bottomBand = new Polygon2D
         {
-            Polygon = GvcUi.TornBand(new Vector2(vp.X * 0.04f, h * 0.77f), new Vector2(vp.X * 0.85f, h * 0.7f), h * 0.17f, h * 0.05f, seed + 1),
+            Polygon = compact
+                ? GvcUi.TornBand(new Vector2(vp.X * 0.16f, h * 0.87f), new Vector2(vp.X * 0.95f, h * 0.855f), h * 0.13f, h * 0.02f, seed + 1)
+                : GvcUi.TornBand(new Vector2(vp.X * 0.04f, h * 0.77f), new Vector2(vp.X * 0.85f, h * 0.7f), h * 0.17f, h * 0.05f, seed + 1),
             Color = Ink,
         };
         root.AddChild(bottomBand);
@@ -185,20 +234,34 @@ public static class RestChat
         streakWidth.AddPoint(new Vector2(1f, 0.6f));
         var streakGlow = new Line2D { Points = streakPoints, Width = h * 0.06f, WidthCurve = streakWidth, DefaultColor = new Color("1d3fa8", 0.8f) };
         var streak = new Line2D { Points = streakPoints, Width = h * 0.028f, WidthCurve = streakWidth, DefaultColor = new Color("3fe0c8", 0.9f) };
-        root.AddChild(streakGlow);
-        root.AddChild(streak);
+        if (!compact)
+        {
+            root.AddChild(streakGlow);
+            root.AddChild(streak);
+        }
 
         // ── Portrait slots: 0 = top left, 1 = bottom right (mirrored) ────
         var slotNodes = new[] { new Node2D(), new Node2D() };
         root.AddChild(slotNodes[1]);
         root.AddChild(slotNodes[0]);
-        var slotCenters = new[] { new Vector2(vp.X * 0.15f, h * 0.3f), new Vector2(vp.X * 0.86f, h * 0.6f) };
-        var slotRadii = new[] { new Vector2(h * 0.21f, h * 0.24f), new Vector2(h * 0.25f, h * 0.31f) };
+        var slotCenters = compact
+            ? new[] { new Vector2(vp.X * 0.07f, h * 0.14f), new Vector2(vp.X * 0.93f, h * 0.86f) }
+            : new[] { new Vector2(vp.X * 0.15f, h * 0.3f), new Vector2(vp.X * 0.86f, h * 0.6f) };
+        var slotRadii = compact
+            ? new[] { new Vector2(h * 0.1f, h * 0.115f), new Vector2(h * 0.1f, h * 0.115f) }
+            : new[] { new Vector2(h * 0.21f, h * 0.24f), new Vector2(h * 0.25f, h * 0.31f) };
 
         // ── Name and line, in the speaker's own panel, following its slant ─
-        var textPositions = new[] { new Vector2(vp.X * 0.29f, h * 0.13f), new Vector2(vp.X * 0.14f, h * 0.63f) };
-        var textSizes = new[] { new Vector2(vp.X * 0.56f, h * 0.3f), new Vector2(vp.X * 0.54f, h * 0.26f) };
-        var textRotations = new[] { -4f, -3f };
+        var textPositions = compact
+            ? new[] { new Vector2(vp.X * 0.15f, h * 0.045f), new Vector2(vp.X * 0.22f, h * 0.76f) }
+            : new[] { new Vector2(vp.X * 0.29f, h * 0.13f), new Vector2(vp.X * 0.14f, h * 0.63f) };
+        var textSizes = compact
+            ? new[] { new Vector2(vp.X * 0.62f, h * 0.2f), new Vector2(vp.X * 0.62f, h * 0.2f) }
+            : new[] { new Vector2(vp.X * 0.56f, h * 0.3f), new Vector2(vp.X * 0.54f, h * 0.26f) };
+        var textRotations = compact ? new[] { -1f, -1f } : new[] { -4f, -3f };
+        var nameSize = compact ? 26 : 34;
+        var lineSize = compact ? 26 : 38;
+        var lineTop = compact ? 34f : 52f;
         // One text box per slot: the listener's last line stays up, dimmed (ListenerTextAlpha)
         var textBoxes = new Control[2];
         var names = new Label[2];
@@ -215,21 +278,21 @@ public static class RestChat
             };
             root.AddChild(box);
 
-            var label = GvcUi.MakeLabel(34, PinkAccent, GvcUi.BoldFont(), 0);
+            var label = GvcUi.MakeLabel(nameSize, PinkAccent, GvcUi.BoldFont(), 0);
             box.AddChild(label);
 
             var text = new RichTextLabel
             {
                 BbcodeEnabled = true,
-                Position = new Vector2(0, 52f),
-                Size = new Vector2(textSizes[s].X, textSizes[s].Y - 52f),
+                Position = new Vector2(0, lineTop),
+                Size = new Vector2(textSizes[s].X, textSizes[s].Y - lineTop),
                 VisibleRatio = 0f,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             if (GvcUi.RegularFont() is { } font) text.AddThemeFontOverride("normal_font", font);
-            text.AddThemeFontSizeOverride("normal_font_size", 38);
-            text.AddThemeFontSizeOverride("italics_font_size", 38);
-            text.AddThemeConstantOverride("line_separation", 10);
+            text.AddThemeFontSizeOverride("normal_font_size", lineSize);
+            text.AddThemeFontSizeOverride("italics_font_size", lineSize);
+            text.AddThemeConstantOverride("line_separation", compact ? 6 : 10);
             box.AddChild(text);
 
             textBoxes[s] = box;
@@ -238,12 +301,35 @@ public static class RestChat
         }
         var body = bodies[0];
 
+        // Narration: no speaker, in the middle of the screen
+        var narration = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            // Compact: near the top, above the fighters
+            Position = compact ? new Vector2(vp.X * 0.2f, h * 0.06f) : new Vector2(vp.X * 0.2f, h * 0.4f),
+            Size = new Vector2(vp.X * 0.6f, h * 0.22f),
+            VisibleRatio = 0f,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = new Color(1, 1, 1, 0),
+        };
+        if (GvcUi.RegularFont() is { } narrationFont) narration.AddThemeFontOverride("normal_font", narrationFont);
+        narration.AddThemeFontSizeOverride("normal_font_size", 38);
+        narration.AddThemeFontSizeOverride("italics_font_size", 38);
+        narration.AddThemeConstantOverride("line_separation", 10);
+        narration.AddThemeConstantOverride("outline_size", 10);
+        narration.AddThemeColorOverride("font_outline_color", Ink);
+        root.AddChild(narration);
+
         root.Modulate = new Color(1, 1, 1, 0);
         tree.Root.AddChild(layer);
 
         // The Talk theme plays while the chat is open, however it goes away
-        TalkMusic.Play();
-        layer.TreeExiting += TalkMusic.Stop;
+        if (talkMusic)
+        {
+            TalkMusic.Play();
+            layer.TreeExiting += TalkMusic.Stop;
+        }
+        if (onClosed != null) layer.TreeExiting += onClosed;
 
         // ── Line sequencing ───────────────────────────────────────────────
         var index = -1;
@@ -259,11 +345,27 @@ public static class RestChat
         // Every line shown so far, for the log
         var shownLines = new List<ChatLine>();
         Tween? typing = null;
+        // An action line is running (the chat is hidden): clicks do nothing
+        var acting = false;
 
         void Close()
         {
-            if (closing || !GodotObject.IsInstanceValid(root)) return;
+            if (closing || acting || !GodotObject.IsInstanceValid(root)) return;
             closing = true;
+            // Skipped: the remaining actions still happen (a boss still has to arrive), quickly and in order
+            var pending = lines.Skip(index + 1).Where(l => l.Action != null).Select(l => l.Action!).ToList();
+            if (pending.Count > 0 && !acting)
+            {
+                root.MouseFilter = Control.MouseFilterEnum.Ignore;
+                root.Modulate = new Color(1, 1, 1, 0);
+                async Task RunPending()
+                {
+                    foreach (var action in pending) await action();
+                    layer.QueueFree();
+                }
+                MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(RunPending());
+                return;
+            }
             var fade = root.CreateTween();
             fade.TweenProperty(root, "modulate:a", 0f, 0.2f);
             fade.TweenCallback(Callable.From(layer.QueueFree));
@@ -283,20 +385,34 @@ public static class RestChat
         {
             index = i;
             var line = lines[i];
-            shownLines.Add(line);
             if (shownCard != null && GodotObject.IsInstanceValid(shownCard)) shownCard.QueueFree();
             shownCard = null;
+            if (line.Action != null)
+            {
+                RunAction(line.Action);
+                return;
+            }
+            shownLines.Add(line);
             if (line.Card != null)
             {
                 ShowCardLine(line.Card);
                 return;
             }
+            if (line.Narration)
+            {
+                ShowNarration(line);
+                return;
+            }
+            narration.CreateTween().TweenProperty(narration, "modulate:a", 0f, 0.15f);
             var previous = active;
             var arrived = -1;
-            if (i == 0)
+            if (occupants[0] == null && occupants[1] == null)
             {
                 Place(0, line.Key, i);
-                Place(1, lines.FirstOrDefault(l => l.Key != line.Key)?.Key ?? ListenerOf(line.Key), i);
+                // Scripted chats: no stand-in partner when nobody else speaks
+                var listener = lines.Skip(i).FirstOrDefault(l => l.Key != line.Key && !l.Narration && l.Action == null && l.Card == null)?.Key
+                               ?? (defaultListener ? ListenerOf(line.Key) : null);
+                if (listener != null) Place(1, listener, i);
                 active = 0;
                 arrived = 0;
             }
@@ -343,12 +459,53 @@ public static class RestChat
             name.Text = line.Speaker;
             name.AddThemeColorOverride("font_color", PortraitOf(line.Key).Accent);
             body.Text = line.Text;
+            if (compact) FitText(body, lineSize);
             body.VisibleRatio = 0f;
 
             var typeTime = Math.Max(0.3f, line.Text.Length / CharactersPerSecond);
             typing = body.CreateTween();
             typing.TweenInterval(speakerChanged ? 0.25f : 0.1f);
             typing.TweenProperty(body, "visible_ratio", 1f, typeTime);
+        }
+
+        // Narration: everyone dimmed, the text typed out in the middle
+        void ShowNarration(ChatLine line)
+        {
+            for (var s = 0; s < 2; s++)
+            {
+                if (portraits[s] is { } node) node.CreateTween().TweenProperty(node, "modulate", shadowed[s] ? ShadowTint : ListenerTint, 0.2f);
+            }
+            typing?.Kill();
+            body.VisibleRatio = 1f;
+            foreach (var box in textBoxes) box.CreateTween().TweenProperty(box, "modulate:a", 0f, 0.15f);
+            body = narration;
+            narration.Text = $"[center][i]{line.Text}[/i][/center]";
+            narration.VisibleRatio = 0f;
+            narration.CreateTween().TweenProperty(narration, "modulate:a", 1f, 0.15f);
+            typing = narration.CreateTween();
+            typing.TweenInterval(0.2f);
+            typing.TweenProperty(narration, "visible_ratio", 1f, Math.Max(0.3f, line.Text.Length / CharactersPerSecond));
+        }
+
+        // An action: the chat fades away while it plays, then comes back on the next line
+        void RunAction(Func<Task> action)
+        {
+            typing?.Kill();
+            acting = true;
+            root.MouseFilter = Control.MouseFilterEnum.Ignore;
+            var hide = root.CreateTween();
+            hide.TweenProperty(root, "modulate:a", 0f, 0.2f);
+            async Task Run()
+            {
+                await hide.ToSignal(hide, Tween.SignalName.Finished);
+                await action();
+                acting = false;
+                if (closing || !GodotObject.IsInstanceValid(root)) return;
+                root.MouseFilter = Control.MouseFilterEnum.Stop;
+                root.CreateTween().TweenProperty(root, "modulate:a", 1f, 0.2f);
+                Advance();
+            }
+            MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(Run());
         }
 
         // A "Game" line: the card pops up in the middle, everyone dimmed, no text
@@ -437,7 +594,7 @@ public static class RestChat
 
         void Advance()
         {
-            if (closing || !GodotObject.IsInstanceValid(root)) return;
+            if (closing || acting || !GodotObject.IsInstanceValid(root)) return;
             if (reveal != null)
             {
                 EndReveal();
@@ -519,6 +676,7 @@ public static class RestChat
 
         if (showcase != null) StartReveal(showcase);
         else ShowLine(0);
+        return true;
     }
 
     /// <summary>A slanted ink button with a pink border, like the Skip one.</summary>
@@ -661,8 +819,20 @@ public static class RestChat
     /// A portrait clipped to a jagged oval, with a doubled jagged outline in its accent color. <paramref name="flip"/>
     /// mirrors the picture (not the frame) so the bottom slot faces the speaker.
     /// </summary>
+    /// <summary>The compact layout's small boxes: the line's font shrinks until it fits its box.</summary>
+    private static void FitText(RichTextLabel text, int maxSize)
+    {
+        for (var size = maxSize; size >= 16; size -= 2)
+        {
+            text.AddThemeFontSizeOverride("normal_font_size", size);
+            text.AddThemeFontSizeOverride("italics_font_size", size);
+            if (text.GetContentHeight() <= text.Size.Y) return;
+        }
+    }
+
     private static Node2D MakePortrait(Portrait portrait, Vector2 center, Vector2 radius, int seed, bool flip)
     {
+        flip ^= portrait.Mirrored;
         var holder = new Node2D { Position = center };
 
         var outer = GvcUi.JaggedEllipse(Vector2.Zero, radius * 1.1f, 46, 0.05f, seed);
@@ -676,7 +846,20 @@ public static class RestChat
         };
         holder.AddChild(mask);
 
-        if (GvcUi.LoadTexture(GvcUi.Image("portraits", portrait.File)) is { } texture)
+        if (portrait.Scene != null && CutinOverlay.MakeCharacterSelectArt(portrait.Scene) is { } art
+            && Engine.GetMainLoop() is SceneTree tree)
+        {
+            // Another character's select screen art, laid out for the whole screen: its face goes in the oval
+            var screen = tree.Root.GetVisibleRect().Size;
+            art.Size = screen;
+            art.MouseFilter = Control.MouseFilterEnum.Ignore;
+            art.Position = -portrait.Face * screen;
+            var scale = radius.X * 2f / (portrait.Span * screen.X);
+            var holder2 = new Node2D { Scale = new Vector2(flip ? -scale : scale, scale) };
+            holder2.AddChild(art);
+            mask.AddChild(holder2);
+        }
+        else if (GvcUi.LoadTexture(GvcUi.Image("portraits", portrait.File)) is { } texture)
         {
             var size = texture.GetSize();
             var scale = radius.X * 2f / (portrait.Span * size.X);

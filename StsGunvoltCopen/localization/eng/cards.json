@@ -66,6 +66,7 @@
   "STSGUNVOLTCOPEN-SHADOWSTRIKER.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]EP[/gold] {EP:diff()}: The next card you play this turn is played {Times:diff()} additional {Times:plural:time|times}.",
   "STSGUNVOLTCOPEN-SEPTIMAL_SURGE.title": "Septimal Surge",
   "STSGUNVOLTCOPEN-SEPTIMAL_SURGE.description": "[gold]Tags-In[/gold] Gunvolt.\nHalve [gold]EP[/gold] consumption for {Turns:diff()} turns.",
+  "STSGUNVOLTCOPEN-SEPTIMAL_SURGE.chant": "Let this joyous song / Ring forth as a Dragon's roar / And grant the spark's gift",
   "STSGUNVOLTCOPEN-GALVANIC_PATCH.title": "Galvanic Patch",
   "STSGUNVOLTCOPEN-GALVANIC_PATCH.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]EP[/gold] All: Heal HP equal to [gold]EP[/gold]/10, plus {CalculationBase:diff()}.{InCombat:\n(Heals {HealAmount:diff()} HP)|}\nOnce used, sits out your next {Fights} fights.",
   "STSGUNVOLTCOPEN-SEPTIMAL_BURST.title": "Septimal Burst",
@@ -221,5 +222,7 @@
   "STSGUNVOLTCOPEN-IP_DRAGON_SAVIOURS.title": "IP: Dragon Saviours",
   "STSGUNVOLTCOPEN-IP_DRAGON_SAVIOURS.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]Image Pulse[/gold]: Gunvolt.\nGunvolt gains 100% more max [gold]EP[/gold], but he receives the attack damage intended for all other players.\nUnequipped when Gunvolt enters [gold]Overheat[/gold].",
   "STSGUNVOLTCOPEN-IP_KAMIZONO_FAMILY.title": "IP: Kamizono Family",
-  "STSGUNVOLTCOPEN-IP_KAMIZONO_FAMILY.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nWhen you play an [gold]EX Skill[/gold], add an [gold]Ethereal[/gold] copy of it to all other players' hands, and grant them half of your [gold]Kudos[/gold]."
+  "STSGUNVOLTCOPEN-IP_KAMIZONO_FAMILY.description": "[gold]Tags-In[/gold] Copen.\n[gold]Image Pulse[/gold]: Copen.\nWhen you play an [gold]EX Skill[/gold], add an [gold]Ethereal[/gold] copy of it to all other players' hands, and grant them half of your [gold]Kudos[/gold].",
+  "STSGUNVOLTCOPEN-PSYCHO_FUSION.title": "Psycho Fusion",
+  "STSGUNVOLTCOPEN-PSYCHO_FUSION.description": "Exhaust every [gold]Psycho Fusion[/gold] in all players' hands.\nIf this is in a player's hand at the end of the turn, Nova gains [blue]3[/blue] [gold]Strength[/gold]."
 }

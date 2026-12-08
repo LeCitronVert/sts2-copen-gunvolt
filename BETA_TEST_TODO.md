@@ -379,3 +379,20 @@ Setup
 - [ ] The cut-in dropdown's selected option is readable (gold text), and so are the options in the open list.
 - [ ] Mod Configuration menu (main menu): the same descriptions show as hover tips on each setting.
 - [ ] Image Pulses: with Kohaku (a Copen IP) up, Tag-In Gunvolt and take unblocked attack damage: Kohaku keeps all her squares. Gunvolt's IPs and IPs for both still lose one. Same the other way with a Gunvolt IP while Copen is in.
+
+## Batch 12 (2026-12-08): superbosses Nova & Asimov
+
+- [ ] Re-export the `.pck`: new `images/sprites/boss_*`, `images/portraits/boss_*`, `images/cutins/boss_*`, `images/powers/mind_melder_power.png` (+ big), `audio/{nova,asimov}_{battle,dialogue}.mp3`, `scenes/boss_{nova,asimov}.tscn` + `_frames.tres`, and the new `events.json`, `monsters.json`, `encounters.json`.
+- [ ] After the last Act 3 boss, with no death prevention used all run (Lizard Tail, Fairy in a Bottle, Anthem, Shion's Endure...; the duo's KO Tag-In doesn't count), the crossroads opens in the Architect's room instead of the Architect: the Talk chat (duo / Shion / narration) plays, then **Rush for the Architect** / **Check the ominous presence.**
+- [ ] Rush leads to the Architect as usual (the act change vote is reset so it isn't ignored as a repeat).
+- [ ] Check: heal 30% Max HP, an upgraded Rare card reward, then the cutscene (transparent Talk chat, dialogue music), then the fight with the battle music and the **STRIKE** banner instead of "Battle Start".
+- [ ] Nova (multiplayer): hidden until he floats down mid-cutscene; one line per party character (others: "(Class)..."). Asimov (singleplayer): in his normal form during the cutscene, then transforms (Crashbolt + white flash) as his battle music starts. Shion gets the normal or Berserk script, 50/50.
+- [ ] Boss: gray segment on the health bar below 33%; damage past it is reduced logarithmically; instant kills stop at the threshold; reaching it makes his next intent "???" (Septimal Surge with his cut-in and chant, Boss removed, phase 2).
+- [ ] Nova: Mind Melder first (cut-in + chant, then the card-heist animation); shared base draw split between players; a Psycho Fusion in every hand each turn (playing one exhausts all; +3 Strength per player still holding one at end of turn). Septimal Surge: Psycho Fusion +1 cost, double damage.
+- [ ] Asimov: starts with 3 Strength/Dexterity, Prevasion (+1 Dex if his Block holds through your turn), Greed Snatcher (+1 Str on unblocked damage). Charge turns: +1/+1 with a Crashbolt on him. Afterimages when he fully blocks a hit. Septimal Surge: Str/Dex doubled, Plating = their sum; phase 2 uses Astrasphere / Luxcalibur / Crashbolt with Gunvolt's cut-in chants.
+- [ ] The superboss's rewards lead to the Architect; his music fades out when the fight ends.
+- [ ] ⚠️ todo: all HP/damage/block values are first guesses (Nova 460/480 HP, Asimov 560/590) — tune.
+- [ ] ⚠️ todo: dialogue portrait face points for Nova/Asimov and for other characters' select art are guesses (`Events/SuperbossEvent.cs`).
+- [ ] Psycho Fusion art: your Nova art, cropped on his face (`card_portraits/psycho_fusion.png` + `big/`).
+- [ ] ⚠️ todo: loc left as TODO: non-skill move titles in `monsters.json`, the encounters' `loss` lines. Event title "An Ominous Presence" is mine — rename it if you want.
+- [ ] ⚠️ todo: multiplayer untested. Each client watches the cutscene at its own pace and enters the fight when its own cutscene ends.
