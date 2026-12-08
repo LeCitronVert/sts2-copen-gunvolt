@@ -203,6 +203,8 @@ public abstract class ImagePulsePower : StsGunvoltCopenPower, IDuoSharedPower
     {
         if (target != Owner || result.UnblockedDamage <= 0 || !props.IsPoweredAttack()) return;
         if (!CombatManager.Instance.IsInProgress) return;
+        // Only the active IPs take the hit: one restricted to the Tagged-out partner is out of harm's way
+        if (!IsActive) return;
         HitsTaken++;
         Changed?.Invoke(this);
         if (HitsTaken >= Health) await Destroy();

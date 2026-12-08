@@ -378,3 +378,4 @@ Setup
 - [ ] Character select, Copen & Gunvolt, CONFIG: each setting has its description written under it (what every cut-in option does, what fast mode chats change).
 - [ ] The cut-in dropdown's selected option is readable (gold text), and so are the options in the open list.
 - [ ] Mod Configuration menu (main menu): the same descriptions show as hover tips on each setting.
+- [ ] Image Pulses: with Kohaku (a Copen IP) up, Tag-In Gunvolt and take unblocked attack damage: Kohaku keeps all her squares. Gunvolt's IPs and IPs for both still lose one. Same the other way with a Gunvolt IP while Copen is in.
