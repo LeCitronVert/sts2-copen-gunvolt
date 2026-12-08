@@ -22,7 +22,7 @@ public class Luxcalibur() : OversurgeCard(2, CardType.Attack, CardRarity.Common,
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        await SkillFx.Luxcalibur(Owner.Creature);
+        await SkillFx.Luxcalibur(Owner.Creature, play.Target);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
             .Targeting(play.Target)

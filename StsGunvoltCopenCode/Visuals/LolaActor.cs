@@ -40,7 +40,7 @@ public sealed class LolaActor
     public Vector2 RestPosition { get; set; }
 
     /// <summary>Her place by the character: where she came from, and goes back to at the end.</summary>
-    public Vector2 HomePosition { get; }
+    public Vector2 HomePosition { get; set; }
 
     // Bookkeeping for LolaFx
     internal int Uses;

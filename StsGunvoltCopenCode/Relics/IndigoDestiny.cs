@@ -9,12 +9,12 @@ using StsGunvoltCopen.StsGunvoltCopenCode.RestSiteOptions;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Relics;
 
-/// <summary>Indigo Duo, upgraded: 100% of max EP, 300 Kudos, 4 additional rest site actions.</summary>
+/// <summary>Indigo Duo, upgraded: 100% of max EP, 300 Kudos, 2 additional rest site actions.</summary>
 public class IndigoDestiny : IndigoRelic
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
 
     protected override int EpPercent => 100;
     protected override int Kudos => 300;
-    protected override int ExtraRestActions => 4;
+    protected override int ExtraRestActions => 2;
 }

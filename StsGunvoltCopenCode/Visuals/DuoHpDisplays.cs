@@ -14,8 +14,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 /// The duo's HP outside the combat HUD: on the top bar, the heart icon becomes the Tagged-In character's head, with the
 /// partner's head and HP right after the HP in a smaller size, before the Gold. On the character select screen, the
 /// partner's head and HP are under the HP instead. In multiplayer, the player
-/// list on the left shows the Tagged-In character's head as the big icon, with the partner's head and HP under each duo's
-/// health bar. Visual only.
+/// list on the left shows the Tagged-In character's head as the big icon, with the partner's head and health bar under
+/// each duo's health bar. Visual only.
 /// </summary>
 public static class DuoHpDisplays
 {
@@ -190,6 +190,18 @@ public static class DuoHpDisplays
         private const float RowTop = 58f;    // The health bar spans y 41-56 in the entry
         private const float RowLeft = 63f;   // Lined up with the health bar
         private const float HeadSize = 20f;
+        private const float BarHeight = 14f;
+
+        // Same width rule as the entry's own health bar (175 px at 80 max HP)
+        private const float RefMaxHp = 80f;
+        private const float RefWidth = 175f;
+        private const float MinBarWidth = 40f;
+
+        private static readonly Color BarBack = new(0.08f, 0.05f, 0.06f, 0.85f);
+        private static readonly Color BarBorder = new(0f, 0f, 0f, 0.9f);
+        private static readonly Color BarFill = new("c8303a");
+        private static readonly Color BarFillTop = new("ef5a5f");
+        private static readonly Color KoRed = new("ff4a4a");
 
         [HarmonyPostfix]
         public static void Postfix(NMultiplayerPlayerState __instance)
@@ -212,9 +224,44 @@ public static class DuoHpDisplays
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             row.AddChild(head);
-            var hp = GvcUi.MakeLabel(15, Colors.White, GvcUi.BoldFont(), 4);
-            hp.Position = new Vector2(HeadSize + 4f, (HeadSize - 22f) / 2f);
-            row.AddChild(hp);
+
+            // The partner's health bar, after their head: a smaller take on the entry's own
+            var bar = new Panel
+            {
+                Name = "Bar",
+                Position = new Vector2(HeadSize + 4f, (HeadSize - BarHeight) / 2f),
+                Size = new Vector2(RefWidth, BarHeight),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+            {
+                BgColor = BarBack,
+                BorderColor = BarBorder,
+                BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
+                CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3,
+            });
+            var fill = new ColorRect
+            {
+                Name = "Fill",
+                Color = BarFill,
+                Position = new Vector2(2f, 2f),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            bar.AddChild(fill);
+            var shine = new ColorRect
+            {
+                Name = "Shine",
+                Color = BarFillTop,
+                Position = Vector2.Zero,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            fill.AddChild(shine);
+            var hp = GvcUi.MakeLabel(13, Colors.White, GvcUi.BoldFont(), 4);
+            hp.HorizontalAlignment = HorizontalAlignment.Center;
+            hp.VerticalAlignment = VerticalAlignment.Center;
+            hp.MouseFilter = Control.MouseFilterEnum.Ignore;
+            bar.AddChild(hp);
+            row.AddChild(bar);
             __instance.AddChild(row);
 
             // The big icon shows whoever is Tagged-In instead of the duo's icon
@@ -238,8 +285,18 @@ public static class DuoHpDisplays
                 var (partnerHp, partnerMax) = DuoSave.GetHp(player, partner);
                 head.Texture = GvcUi.Head(partner);
                 head.Modulate = partnerHp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;
+
+                var width = Math.Max(MinBarWidth, partnerMax / RefMaxHp * RefWidth);
+                bar.Size = new Vector2(width, BarHeight);
+                var inner = new Vector2(width - 4f, BarHeight - 4f);
+                var ratio = partnerMax <= 0 ? 0f : Math.Clamp((float)partnerHp / partnerMax, 0f, 1f);
+                fill.Size = new Vector2(inner.X * ratio, inner.Y);
+                shine.Size = new Vector2(fill.Size.X, Math.Max(1f, inner.Y * 0.35f));
+                fill.Visible = partnerHp > 0;
+                hp.Size = bar.Size;
+                hp.Position = new Vector2(0f, -1f);
                 hp.Text = partnerHp <= 0 ? "KO" : $"{partnerHp}/{partnerMax}";
-                hp.AddThemeColorOverride("font_color", partnerHp <= 0 ? new Color("ff4a4a") : new Color("ff8f8f"));
+                hp.AddThemeColorOverride("font_color", partnerHp <= 0 ? KoRed : Colors.White);
             }
 
             // Tag-In and partner HP changes (also the remote players') show up within a quarter second

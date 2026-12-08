@@ -176,7 +176,17 @@ public sealed class PowerFxController
         };
         _node.Visuals.AddChild(_songLola);
         _songLola.Play("idle");
-        Teleport(_songLola, appearing: true);
+        // The Lola already out for them (Optic Barrier) sings: no second one
+        if (LolaFx.SyncResident(_creature, _node.Visuals)) Bob(_songLola);
+        else Teleport(_songLola, appearing: true);
+    }
+
+    private static void Bob(AnimatedSprite2D sprite)
+    {
+        if (!GodotObject.IsInstanceValid(sprite)) return;
+        var bob = sprite.CreateTween().SetLoops();
+        bob.TweenProperty(sprite, "position:y", sprite.Position.Y - 8f, 0.7f).SetTrans(Tween.TransitionType.Sine);
+        bob.TweenProperty(sprite, "position:y", sprite.Position.Y, 0.7f).SetTrans(Tween.TransitionType.Sine);
     }
 
     private static void Teleport(AnimatedSprite2D sprite, bool appearing)
@@ -190,13 +200,7 @@ public sealed class PowerFxController
             sprite.Modulate = new Color(4f, 4f, 4f);
             tween.TweenProperty(sprite, "scale", full, 0.14).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
             tween.TweenProperty(sprite, "modulate", Colors.White, 0.25);
-            tween.Chain().TweenCallback(Callable.From(() =>
-            {
-                if (!GodotObject.IsInstanceValid(sprite)) return;
-                var bob = sprite.CreateTween().SetLoops();
-                bob.TweenProperty(sprite, "position:y", sprite.Position.Y - 8f, 0.7f).SetTrans(Tween.TransitionType.Sine);
-                bob.TweenProperty(sprite, "position:y", sprite.Position.Y, 0.7f).SetTrans(Tween.TransitionType.Sine);
-            }));
+            tween.Chain().TweenCallback(Callable.From(() => Bob(sprite)));
         }
         else
         {

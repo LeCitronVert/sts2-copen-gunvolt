@@ -89,7 +89,20 @@ public static partial class SkillFx
         if (CenterOf(target) is { } at) Spawn(name, at, fps, loop: false, scale);
     }
 
-    // ── Astrasphere: orbs orbit Gunvolt, then go through the enemies ─────────
+    /// <summary>
+    /// The directions (+1 right, -1 left) of the <paramref name="targets"/> (default: all of
+    /// <paramref name="owner"/>'s enemies): both when they're on each side (Surrounded), else the one they're on (right
+    /// by default).
+    /// </summary>
+    private static IReadOnlyList<float> EnemySides(Creature owner, Vector2 center, IEnumerable<Creature>? targets = null)
+    {
+        var xs = (targets ?? owner.CombatState?.HittableEnemies ?? []).Select(CenterOf).OfType<Vector2>().Select(v => v.X).ToList() ?? [];
+        var left = xs.Any(x => x < center.X);
+        var right = xs.Any(x => x >= center.X);
+        return left && right ? [1f, -1f] : left ? [-1f] : [1f];
+    }
+
+    // ── Astrasphere: orbs orbit Gunvolt, then go through the enemies (on both sides when Surrounded) ──
 
     public static async Task Astrasphere(Creature owner)
     {
@@ -98,43 +111,52 @@ public static partial class SkillFx
             const int count = 3;
             const float radius = 120f;
             var screen = ScreenWidth;
-            for (var i = 0; i < count; i++)
+            foreach (var side in EnemySides(owner, center))
             {
-                if (Spawn("astrasphere_orb", center, 12f, loop: true, 0.45f) is not { } orb) continue;
-                var start = Mathf.Tau * i / count;
-                var tween = orb.CreateTween();
-                // Two thirds of a turn around him, then straight through the enemies and off screen
-                tween.TweenMethod(Callable.From<float>(angle =>
+                for (var i = 0; i < count; i++)
                 {
-                    if (GodotObject.IsInstanceValid(orb)) orb.GlobalPosition = center + Vector2.FromAngle(angle) * radius;
-                }), start, start + Mathf.Tau * 0.66f, 0.5f);
-                tween.TweenProperty(orb, "global_position:x", screen + 200f, 0.35f).SetTrans(Tween.TransitionType.Quad)
-                    .SetEase(Tween.EaseType.In);
-                tween.TweenCallback(Callable.From(orb.QueueFree));
+                    if (Spawn("astrasphere_orb", center, 12f, loop: true, 0.45f) is not { } orb) continue;
+                    // The second side's orbs fill the gaps between the first's
+                    var start = Mathf.Tau * (i + (side < 0f ? 0.5f : 0f)) / count;
+                    var tween = orb.CreateTween();
+                    // Two thirds of a turn around him, then straight through the enemies and off screen
+                    tween.TweenMethod(Callable.From<float>(angle =>
+                    {
+                        if (GodotObject.IsInstanceValid(orb)) orb.GlobalPosition = center + Vector2.FromAngle(angle) * radius;
+                    }), start, start + Mathf.Tau * 0.66f, 0.5f);
+                    tween.TweenProperty(orb, "global_position:x", side > 0f ? screen + 200f : -200f, 0.35f)
+                        .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                    tween.TweenCallback(Callable.From(orb.QueueFree));
+                }
             }
         }
         await Cmd.CustomScaledWait(0.35f, 0.75f);
     }
 
-    // ── Luxcalibur / Grand Strizer: a blade appears in front of Gunvolt and slices to the right ──
+    // ── Luxcalibur / Grand Strizer: a blade appears in front of Gunvolt and slices through the target ──
+    // (behind him when Surrounded and the target is there)
 
-    public static Task Luxcalibur(Creature owner) => Blade(owner, "luxcalibur_burst", "luxcalibur_blade", 1.4f);
+    public static Task Luxcalibur(Creature owner, Creature target) =>
+        Blade(owner, [target], "luxcalibur_burst", "luxcalibur_blade", 1.4f);
 
-    public static Task GrandStrizer(Creature owner) => Blade(owner, "grand_strizer_burst", "grand_strizer_blade", 1.6f);
+    public static Task GrandStrizer(Creature owner, Creature target) =>
+        Blade(owner, [target], "grand_strizer_burst", "grand_strizer_blade", 1.6f);
 
-    private static async Task Blade(Creature owner, string burst, string blade, float scale)
+    private static async Task Blade(Creature owner, IEnumerable<Creature> targets, string burst, string blade, float scale)
     {
         if (CenterOf(owner) is { } center)
         {
-            var front = center + new Vector2(160f, 0f);
-            Spawn(burst, front, 16f, loop: false, scale);
-            if (Spawn(blade, front, 14f, loop: true, scale) is { } sword)
+            foreach (var side in EnemySides(owner, center, targets))
             {
+                var front = center + new Vector2(160f * side, 0f);
+                if (Spawn(burst, front, 16f, loop: false, scale) is { } flash) flash.FlipH = side < 0f;
+                if (Spawn(blade, front, 14f, loop: true, scale) is not { } sword) continue;
+                sword.FlipH = side < 0f;
                 sword.Modulate = new Color(1f, 1f, 1f, 0f);
                 var tween = sword.CreateTween();
                 tween.TweenProperty(sword, "modulate:a", 1f, 0.15f);
                 tween.TweenInterval(0.15f);
-                tween.TweenProperty(sword, "global_position:x", ScreenWidth + 300f, 0.4f)
+                tween.TweenProperty(sword, "global_position:x", side > 0f ? ScreenWidth + 300f : -300f, 0.4f)
                     .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
                 tween.TweenCallback(Callable.From(sword.QueueFree));
             }

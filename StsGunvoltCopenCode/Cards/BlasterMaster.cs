@@ -17,7 +17,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Copen. Copen's Razor damage is doubled. 2 (1) cost.</summary>
+/// <summary>Tags-In Copen. The first card dealing Copen's Razor damage each turn has its Razor damage doubled. 2 (1) cost.</summary>
 public class BlasterMaster() : GvcCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Copen;

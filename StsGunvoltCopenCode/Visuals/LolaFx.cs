@@ -145,6 +145,31 @@ public static class LolaFx
         }
     }
 
+    /// <summary>
+    /// A Lola started floating by <paramref name="owner"/> (a song's Lola, the HUD's changing form) while another is
+    /// already out acting for them (Optic Barrier, an animation): rather than showing both, the one acting takes the new
+    /// one's place and form, and goes back there when done. True if she did (the new one is hidden meanwhile).
+    /// </summary>
+    public static bool SyncResident(Creature owner, Node visuals)
+    {
+        try
+        {
+            if (!Active.TryGetValue(owner, out var actor) || !actor.IsValid) return false;
+            if (FindResident(visuals) is not var (resident, form) || resident == actor.Resident) return false;
+            if (actor.Resident is { } old && GodotObject.IsInstanceValid(old)) old.Modulate = old.Modulate with { A = 1f };
+            resident.Modulate = resident.Modulate with { A = 0f };
+            actor.Resident = resident;
+            actor.ResidentForm = form;
+            if (resident is Node2D node) actor.HomePosition = node.GlobalPosition;
+            return true;
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Error($"Lola visuals failed: {e}");
+            return false;
+        }
+    }
+
     private static void Forget(Creature owner, LolaActor actor)
     {
         if (Active.TryGetValue(owner, out var current) && current == actor) Active.Remove(owner);

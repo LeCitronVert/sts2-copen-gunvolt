@@ -12,22 +12,18 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Tags-In Copen. ApeX 100: deal 3 (6) damage. Put a random Tag-In: Copen card from your Draw Pile into your hand;
+/// Tags-In Copen. Deal 3 (6) damage. Put a random Tag-In: Copen card from your Draw Pile into your hand;
 /// it costs 1 less this combat. Played by another character, any card of the Draw Pile qualifies.
 /// </summary>
 public class BullitDash() : GvcCard(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
-    /// <summary>No skill cut-in: the one ApeX skill without a cut-in.</summary>
-    public override DuoMember? CutinMember => null;
-
-    public override DuoMember? TagsIn => DuoMember.Copen;
+        public override DuoMember? TagsIn => DuoMember.Copen;
 
     protected override IEnumerable<CardKeyword> CardKeywords => [GvcKeywords.Razor];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(3M, ValueProp.Move),
-        new DynamicVar(ApexVar, 100M),
     ];
 
     protected override async Task OnPlayEffect(PlayerChoiceContext choiceContext, CardPlay play)

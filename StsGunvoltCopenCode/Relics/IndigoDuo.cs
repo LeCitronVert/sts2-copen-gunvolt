@@ -10,7 +10,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.RestSiteOptions;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Relics;
 
 /// <summary>
-/// Starter relic. Gunvolt starts battles with 50% of his max EP, Copen with 100 Kudos. 2 additional actions at rest sites, where
+/// Starter relic. Gunvolt starts battles with 50% of his max EP, Copen with 100 Kudos. 1 additional action at rest sites, where
 /// you can also Talk with Gunvolt or Copen (<see cref="TalkOption"/>).
 /// </summary>
 public class IndigoDuo : IndigoRelic
@@ -19,7 +19,7 @@ public class IndigoDuo : IndigoRelic
 
     protected override int EpPercent => 50;
     protected override int Kudos => 100;
-    protected override int ExtraRestActions => 2;
+    protected override int ExtraRestActions => 1;
 
     public override RelicModel GetUpgradeReplacement() => ModelDb.Relic<IndigoDestiny>();
 }

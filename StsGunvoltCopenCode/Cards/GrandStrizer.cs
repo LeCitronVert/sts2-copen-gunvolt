@@ -50,7 +50,7 @@ public class GrandStrizer() : OversurgeCard(3, CardType.Attack, CardRarity.Rare,
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var damage = DynamicVars.CalculationBase.BaseValue + Bonus(EpSpent);
-        await SkillFx.GrandStrizer(Owner.Creature);
+        await SkillFx.GrandStrizer(Owner.Creature, play.Target);
         await DamageCmd.Attack(damage)
             .FromCard(this, play)
             .Targeting(play.Target)

@@ -519,6 +519,8 @@ public static class DuoVisuals
             _lolaIdol.Visible = (anthem || _creature.HasPower<IndigoDuetPower>() || _creature.HasPower<CychroniclePower>())
                                 && active == DuoMember.Copen && !darkness;
             _lola.Visible = active == DuoMember.Copen && !_lolaIdol.Visible && !darkness;
+            // A Lola out acting (Optic Barrier...) takes the new form's place rather than a second Lola showing
+            LolaFx.SyncResident(_creature, _visuals);
             SetLumen(LumenSings(active) && _creature.IsAlive);
 
             // Gunvolt behind Copen: one form at a time (puppy, dog, then himself)

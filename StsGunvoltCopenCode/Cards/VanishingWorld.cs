@@ -23,6 +23,10 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public class VanishingWorld() : GvcCard(0, CardType.Status, CardRarity.Status, TargetType.None)
 {
+    // Only ever created by their own effect: never offered by random generation
+    public override bool CanBeGeneratedInCombat => false;
+    public override bool CanBeGeneratedByModifiers => false;
+
     protected override bool HasUpgrade => false;
 
     // Never played by hand, only auto-played (the Unplayable keyword would stop the auto-play too)

@@ -11,11 +11,10 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
 /// <summary>
-/// Oversurge. Tags-In Gunvolt. EP 20: gain 7 Block, apply 1 Tag to ALL enemies. If not in Overheat after playing it,
-/// it returns to your hand (<see cref="Singletons.DuoCombatSingleton.ModifyCardPlayResultLocation"/>).
+/// Oversurge. Tags-In Gunvolt. EP 20: gain 7 Block, apply 1 Tag to ALL enemies.
 /// Each Oversurge level: +2 Block and +2 EP.
 /// </summary>
-public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetType.Self), IReturnsToHandUnlessOverheated
+public class Flashfield() : GvcCard(0, CardType.Skill, CardRarity.Basic, TargetType.Self)
 {
     /// <summary>No skill cut-in: the one Oversurge skill without a cut-in.</summary>
     public override DuoMember? CutinMember => null;

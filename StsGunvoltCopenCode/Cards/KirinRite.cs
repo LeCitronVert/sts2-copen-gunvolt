@@ -20,6 +20,10 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public abstract class KirinRite(int damage, int upgrade) : GvcCard(0, CardType.Attack, CardRarity.Token, TargetType.AllEnemies)
 {
+    // Only ever created by their own effect: never offered by random generation
+    public override bool CanBeGeneratedInCombat => false;
+    public override bool CanBeGeneratedByModifiers => false;
+
     protected override IEnumerable<CardKeyword> CardKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(damage, ValueProp.Move)];

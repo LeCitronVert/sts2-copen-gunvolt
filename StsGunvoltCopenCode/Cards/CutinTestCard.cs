@@ -11,6 +11,10 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// </summary>
 public abstract class CutinTestCard() : GvcCard(0, CardType.Skill, CardRarity.Token, TargetType.Self)
 {
+    // Only ever created by their own effect: never offered by random generation
+    public override bool CanBeGeneratedInCombat => false;
+    public override bool CanBeGeneratedByModifiers => false;
+
     public override bool ForceCutin => true;
 
     // No art of their own: the mod's placeholder portrait
