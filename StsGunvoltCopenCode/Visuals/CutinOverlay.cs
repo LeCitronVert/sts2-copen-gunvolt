@@ -159,6 +159,22 @@ public static class CutinOverlay
         await Cmd.CustomScaledWait(DurationFast(hasChant) + finalHold, Duration(hasChant) + finalHold);
     }
 
+    /// <summary>Gunvolt and Copen together: Gunvolt's blue grid and banner inside Copen's crimson frame.</summary>
+    private static readonly Palette DuoPalette = new(
+        new Color("e8264f"), new Color("0b2a66"), new Color("0b2a66"), new Color(1f, 0.35f, 0.5f, 0.35f),
+        new Color(0.02f, 0.08f, 0.25f, 0.88f), new Color("2f8bff"));
+
+    /// <summary>
+    /// The Act 4 (ShionTheBruiser) finale's "Final X-Shredder" cut-in: both of them (images/cutins/copen_gunvolt.png),
+    /// in blue and red. Always shown.
+    /// </summary>
+    public static async Task PlayDuoFinale(string title)
+    {
+        if (GvcUi.LoadTexture(GvcUi.Image("cutins", "copen_gunvolt.png")) is not { } texture) return;
+        Show(MakeTextureArt(texture), texture.GetSize(), new Vector2(0.5f, 0.38f), title, DuoPalette, null, 0.4f);
+        await Cmd.CustomScaledWait(DurationFast(false) + 0.4f, Duration(false) + 0.4f);
+    }
+
     public static async Task PlayAnthem(DuoMember revived)
     {
         var roomType = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.RoomType;

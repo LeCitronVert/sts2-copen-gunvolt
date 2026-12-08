@@ -236,6 +236,7 @@ public static partial class SkillFx
                 lola.SetForm(LolaForm.Darkness, flash: true);
                 await Cmd.Wait(0.45f);
             }
+            CopenDash(mover.Body, owner);
             await ExitScreen(mover, lola);
 
             var sources = new List<(AnimatedSprite2D, Color)>();
@@ -250,7 +251,7 @@ public static partial class SkillFx
                 // Every other pass the other way round
                 var forward = i % 2 == 0;
                 var pass = Math.Max(0.09f, 0.16f - i * 0.015f);
-                _ = CreatureCmd.TriggerAnim(owner, "Attack", 0f);
+                CopenDash(mover.Body, owner);
                 mover.Face(forward);
                 mover.Visuals.GlobalPosition = forward ? copenFrom : copenTo;
                 mover.Move(forward ? copenTo : copenFrom, pass, Tween.TransitionType.Linear);
@@ -284,6 +285,8 @@ public static partial class SkillFx
                     Tween.EaseType.Out);
             }
             await Cmd.Wait(0.14f);
+            CopenDashEnd(mover.Body);
+            _ = CreatureCmd.TriggerAnim(owner, "Attack", 0f);
             trail?.Kill();
             trail = null;
             if (Container is { } fx)
@@ -301,10 +304,31 @@ public static partial class SkillFx
         }
         finally
         {
+            CopenDashEnd(mover.Body);
             trail?.Kill();
             mover.Restore();
             LolaFx.Release(owner, lola);
         }
+    }
+
+    /// <summary>
+    /// Copen's dash: his "dash" animation (looping while he moves; copen_frames.tres), otherwise his attack.
+    /// </summary>
+    internal static void CopenDash(AnimatedSprite2D? body, Creature? owner)
+    {
+        if (body != null && GodotObject.IsInstanceValid(body) && body.SpriteFrames?.HasAnimation("dash") == true)
+        {
+            body.Play("dash");
+            return;
+        }
+        if (owner != null) _ = CreatureCmd.TriggerAnim(owner, "Attack", 0f);
+        else if (body != null && GodotObject.IsInstanceValid(body) && body.SpriteFrames?.HasAnimation("attack") == true) body.Play("attack");
+    }
+
+    /// <summary>Back to idle after <see cref="CopenDash"/>.</summary>
+    internal static void CopenDashEnd(AnimatedSprite2D? body)
+    {
+        if (body != null && GodotObject.IsInstanceValid(body) && body.Animation == "dash" && body.SpriteFrames.HasAnimation("idle")) body.Play("idle");
     }
 
     /// <summary>Copen runs off the left of the screen, Lola flies off the top.</summary>

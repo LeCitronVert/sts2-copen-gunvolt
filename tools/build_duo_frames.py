@@ -11,14 +11,14 @@ Usage: python3 tools/build_duo_frames.py <dir with copen_sprite_sheet.png and gu
 """
 import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "StsGunvoltCopen" / "images" / "sprites"
 SCENES = ROOT / "StsGunvoltCopen" / "scenes"
 
 # cell: frame size of every strip. Each animation comes from an existing strip ("strip", file, frame count) or from
-# bounding boxes (x0, y0, x1, y1) in the source sheet ("sheet", [boxes], register vertically too).
+# bounding boxes (x0, y0, x1, y1) in the source sheet ("sheet", [boxes], register vertically too[, mirror]).
 # All sources are read before anything is written, so a strip can be reused under another name (Copen's old attack
 # is his cast). die: how many of the first hit (or die) frames play on a lethal hit. idle_play: the idle frames the loop plays
 # (ping-ponged), leaving out ones that pop at the turnaround (Copen's last frame hops up, GV's last two flare the cape).
@@ -29,7 +29,11 @@ CHARACTERS = {
                              (569, 196, 616, 245), (619, 196, 666, 245), (666, 196, 710, 245),
                              (150, 358, 188, 411), (192, 355, 230, 411), (234, 355, 272, 411), (276, 355, 314, 411),
                              (318, 355, 356, 411), (360, 354, 401, 411), (402, 354, 437, 411)], False),
-        "cast": ("strip", "copen_attack.png", 4),
+        # His old attack strip (copen_cast.png since the first run: copen_attack.png is now the sheet attack)
+        "cast": ("strip", "copen_cast.png", 4),
+        # Dash (Colossal Maelstrom, Final X-Shredder): his low jet dash, mirrored (it faces left on the sheet)
+        "dash": ("sheet", [(696, 418, 744, 463), (748, 419, 794, 463), (798, 419, 844, 463), (845, 417, 886, 458),
+                           (887, 417, 928, 458), (931, 414, 970, 455), (974, 414, 1012, 454)], False, True),
         # Hurt: his guard (arm shield up), ending on the impact flash
         "hit": ("sheet", [(150, 358, 188, 411), (192, 356, 230, 411), (234, 356, 272, 411), (276, 356, 314, 411),
                           (318, 355, 356, 411)], True),
@@ -46,7 +50,7 @@ CHARACTERS = {
 }
 
 # fps, loop. Idle plays forward then back (ping-pong): its frames don't loop back to the first one on their own.
-SPEEDS = {"idle": (8.0, True), "attack": (16.0, False), "cast": (10.0, False), "hit": (10.0, False), "die": (8.0, False)}
+SPEEDS = {"dash": (14.0, True), "idle": (8.0, True), "attack": (16.0, False), "cast": (10.0, False), "hit": (10.0, False), "die": (8.0, False)}
 PING_PONG = {"idle"}
 
 
@@ -71,7 +75,7 @@ def split(strip, w, h, count):
     return [strip.crop((0, i * h, w, (i + 1) * h)) for i in range(count)]
 
 
-def from_sheet(sheet, boxes, vertical, w, h, idle0):
+def from_sheet(sheet, boxes, vertical, w, h, idle0, mirror=False):
     """Frames cut from the sheet: the first one's feet on idle's, each next one registered on the previous one."""
     baseline = idle0.getbbox()[3]  # feet row (exclusive)
     feet = [x for x, y in alpha_set(idle0) if y >= baseline - 6]
@@ -80,6 +84,8 @@ def from_sheet(sheet, boxes, vertical, w, h, idle0):
     for box in boxes:
         crop = sheet.crop(box)
         crop = crop.crop(crop.getbbox())
+        if mirror:
+            crop = ImageOps.mirror(crop)
         if crop.width > w or crop.height > h:
             raise SystemExit(f"sheet frame {box} ({crop.size}) doesn't fit the {w}x{h} cell")
         if pos is None:
@@ -127,7 +133,7 @@ def build(name, cfg, sheet_dir):
     sheet = Image.open(Path(sheet_dir) / f"{name}_sprite_sheet.png").convert("RGBA")
     for anim, src in anims.items():
         if src[0] == "sheet":
-            strips[anim] = from_sheet(sheet, src[1], src[2], w, h, strips["idle"][0])
+            strips[anim] = from_sheet(sheet, src[1], src[2], w, h, strips["idle"][0], *src[3:])
 
     for anim, frames in strips.items():
         out = Image.new("RGBA", (w, h * len(frames)))
@@ -139,7 +145,7 @@ def build(name, cfg, sheet_dir):
 
 
 def write_tres(name, w, h, counts, die, idle_play=None):
-    files = ["idle", "attack", "cast", "hit"] + (["die"] if "die" in counts else [])
+    files = ["idle", "attack", "cast", "hit"] + [f for f in ("die", "dash") if f in counts]
     subs, lines = [], []
     for i, f in enumerate(files):
         lines.append(f'[ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/{name}_{f}.png" id="{i + 1}_{f}"]')

@@ -75,7 +75,7 @@
   "STSGUNVOLTCOPEN-LOCK_ON_FLASHFIELD.title": "Lock-On Flashfield",
   "STSGUNVOLTCOPEN-LOCK_ON_FLASHFIELD.description": "[gold]Tags-In[/gold] Gunvolt.\n[gold]EP[/gold] {EP:diff()}: Gain {Block:diff()} [gold]Block[/gold]. Apply {Tags:diff()} [gold]Tag[/gold] to ALL enemies.\nWhen you upgrade another [gold]Oversurge[/gold] card, upgrade this card.",
   "STSGUNVOLTCOPEN-SEPTIMAL_SHIELD.title": "Septimal Shield",
-  "STSGUNVOLTCOPEN-SEPTIMAL_SHIELD.description": "[gold]Tags-In[/gold] Gunvolt.\nCopen and Gunvolt gain {BufferPower:diff()} [gold]Buffer[/gold] each.",
+  "STSGUNVOLTCOPEN-SEPTIMAL_SHIELD.description": "[gold]Tags-In[/gold] Gunvolt.\nGain {BufferPower:diff()} [gold]Buffer[/gold].",
   "STSGUNVOLTCOPEN-HANDMADE_NECKLACE.title": "Handmade Necklace",
   "STSGUNVOLTCOPEN-HANDMADE_NECKLACE.description": "[gold]Tags-In[/gold] Gunvolt.\nReduce incoming damage by [blue]1[/blue], and [blue]1[/blue] further for each [gold]Tagged[/gold] enemy.",
   "STSGUNVOLTCOPEN-BEYOND_THE_BLUE.title": "Beyond the Blue",

@@ -13,7 +13,7 @@ using StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 
-/// <summary>Tags-In Gunvolt. Copen and Gunvolt gain 2 (3) Buffer each.</summary>
+/// <summary>Tags-In Gunvolt. Gain 2 (3) Buffer (shared by Copen and Gunvolt, like every normal buff).</summary>
 public class SeptimalShield() : GvcCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override DuoMember? TagsIn => DuoMember.Gunvolt;
@@ -26,7 +26,6 @@ public class SeptimalShield() : GvcCard(1, CardType.Power, CardRarity.Rare, Targ
     {
         var amount = DynamicVars["BufferPower"].BaseValue;
         await PowerCmd.Apply<BufferPower>(choiceContext, Owner.Creature, amount, Owner.Creature, this);
-        await DuoTagIn.ApplyToPartner<BufferPower>(choiceContext, Owner, amount, this);
     }
 
     protected override void OnUpgrade() => DynamicVars["BufferPower"].UpgradeValueBy(1M);

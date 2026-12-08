@@ -674,6 +674,29 @@ public static class DuoVisuals
         MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
+    /// <summary>
+    /// Spawned duo visuals (the Shion mod's Act 4 finale, for a duo who isn't in the party) shown as berserk Gunvolt, like
+    /// a Tagged-In Gunvolt with Fateful Reincarnation: his berserk frame, floating and bobbing, facing left. Marked with
+    /// <see cref="SpawnedBerserkMeta"/> for <see cref="SkillFx.FinalXShredder(NCreatureVisuals, Creature, Func{Task})"/>.
+    /// </summary>
+    internal static bool MakeSpawnedBerserk(NCreatureVisuals visuals)
+    {
+        if (!GodotObject.IsInstanceValid(visuals) || visuals.GetCurrentBody() is not AnimatedSprite2D body) return false;
+        if (!ResourceLoader.Exists(GunvoltFrames)) return false;
+        body.SpriteFrames = BerserkFrames(ResourceLoader.Load<SpriteFrames>(GunvoltFrames));
+        body.FlipH = true;
+        var offset = body.Offset;
+        body.Offset = offset + new Vector2(0f, -10f);
+        var bob = body.CreateTween().SetLoops();
+        bob.TweenProperty(body, "offset:y", offset.Y - 14f, 0.8f).SetTrans(Tween.TransitionType.Sine);
+        bob.TweenProperty(body, "offset:y", offset.Y - 10f, 0.8f).SetTrans(Tween.TransitionType.Sine);
+        body.Play("idle");
+        visuals.SetMeta(SpawnedBerserkMeta, true);
+        return true;
+    }
+
+    internal const string SpawnedBerserkMeta = "gvc_finale_berserk";
+
     private static SpriteFrames? _berserkFrames;
 
     /// <summary>Every animation of Gunvolt's frames, as his single berserk frame (Fateful Reincarnation).</summary>

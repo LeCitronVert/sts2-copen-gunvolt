@@ -306,3 +306,69 @@ New images (re-export the `.pck`): `images/fx/flashfield_(1|2|3).png` (the first
 - [ ] **Spiral Dune**: sand and wind whirling around each affected enemy, which shakes a little left/right until it wears off. Now counts **every debuff stack** (2 Weak + 3 Vulnerable = 5; negative Strength counts; Muse's Kiss / Spiral Dune's own trackers don't, they mirror a Strength loss already counted).
 - [ ] **Phantom Scythe**: giant slash in green.
 - [ ] **Neon Ray**: Lola comes down in front of Copen, turns left and fires a blue laser off screen; per hit it comes back from the right edge into the enemy.
+
+## Batch 6 (2026-12-08): Shion mod's Architect finale
+
+- [ ] With ShionTheBruiser installed, reach the Act 4 finale as Copen & Gunvolt and play Final X-Shredder: blue then red "Final X-Shredder" cut-ins, Lumen's cut-in, Lola fires 3 Neon Rays, Voltaic Chains, Astrasphere 3 times, Twin Shredder dash with a hit stop, then 30 slashes. Lola and Copen end back in place.
+- [ ] Without ShionTheBruiser: nothing changes (Visuals/StrifeFinaleInterop.cs is only called from that mod).
+
+Later change (2026-12-08): Final X-Shredder redone to follow the spec (Visuals/SkillFxFinale.cs)
+- [ ] One cut-in with both of them (copen_gunvolt.png): Copen's crimson frame around Gunvolt's blue grid and banner, "Final X-Shredder".
+- [ ] Lumen, Lola, Copen and Gunvolt (the one not Tagged-In shown next to the other) appear together; Copen and Gunvolt run off the left of the screen.
+- [ ] Lumen sings (rings of light) and the Architect is pulled to the middle of the screen.
+- [ ] Lola teleports to 4 spots around the screen, firing a Neon Ray at him from each.
+- [ ] Gunvolt appears under him and casts; 8 giant Voltaic Chains shoot in from off screen and light up; a ring of 9 big Astraspheres orbits in and out of him 3 times (a hit each time), then flies off.
+- [ ] Copen (from the left) and Lola Idol (from the right) dash through him: a black impact frame with a white slash and a hit stop; they stop past him while 30 slashes (blue/red flashes) hit him; then everyone goes back to their place, Lola back to normal.
+- [ ] 12 damage numbers in all.
+- [ ] Not a player in the run (the Shion mod spawns the duo for the finale): the full Final X-Shredder still plays, with whoever its visuals show as Tagged-In, the other one next to them, and a Lola summoned with a teleport (she teleports away after).
+
+
+## Batch 7 (2026-12-08): Final X-Shredder fixes
+
+- [ ] Duo not in the party (spawned by the Shion mod): Gunvolt is the one who appears below the Architect and casts (it was Copen: every sprite path contains "StsGunvoltCopen", so the Tagged-In check always read "Gunvolt").
+- [ ] Same for a player's duo, whichever is Tagged-In.
+- [ ] Last part: Copen and Lola do their Colossal Maelstrom. Lola reappears, takes her Darkness Trigger form, then they tear through the Architect from both sides 6 times, faster each pass, with afterimages, and end with the big purple slash and hit stop.
+- [ ] The damage numbers still add up (12 hits in all); everyone goes back to their place afterwards.
+
+**Decisions I made**
+- The Maelstrom replaces the Idol dash, the impact frame and the 30 slashes (the impact-frame helper is left unused).
+
+## Batch 8 (2026-12-08): Copen's dash, Lola's teleports
+
+Setup
+- [ ] Re-export the pck (new images/sprites/copen_dash.png; scenes/copen_frames.tres has a "dash" animation).
+
+- [ ] Copen has a dash animation: his low jet dash from his sprite sheet, 7 frames, looping, facing right.
+- [ ] Colossal Maelstrom: he dashes off the screen and through the enemies in his dash pose, then attacks on the final hit.
+- [ ] Final X-Shredder: Copen dashes off screen with his dash pose, and dashes through the Architect with it during the Maelstrom part (attack on the true hit).
+- [ ] Final X-Shredder, Neon Rays: Lola's teleports are visible (blue flash where she leaves and where she lands, a bit slower), drawn above everything.
+
+**Decisions I made**
+- Dash frames: the 7 low jet-dash poses on copen_sprite_sheet.png (x 696-1012, y 414-463), mirrored; stray specks from neighboring sprites erased.
+- tools/build_duo_frames.py now builds "dash" too and reads cast from copen_cast.png (it read copen_attack.png, which its own first run had replaced). Re-running it leaves every other strip identical (checked pixel by pixel).
+
+## Batch 9 (2026-12-08): Act 4 Tag-In, spawned Berserk Gunvolt
+
+- [ ] Shion mod's Act 4 Architect fight, in Super Form: Tag-In to the member who started tagged out. Super Form, Rings (and later the Finish This power) stay on, and the music stays on the Architect fight track instead of going back to the Act 4 music.
+- [ ] Tag back and forth a few times: Rings count and Super Form unchanged; your other buffs still swap as before.
+- [ ] Finish This finale with the duo not in the party: about half the time the spawned duo shows Berserk Gunvolt (berserk frames, bobbing), and he's the one under the Architect for Final X-Shredder.
+
+**Decisions I made**
+- Every power from the Shion mod's Act 4 (its Strife namespace) is shared between the two members, like IDuoSharedPower, matched by namespace so there's still no hard dependency.
+
+## Batch 10 (2026-12-08): shared normal buffs, Tag wears off, partner damage forecast
+
+- [ ] Gain Strength / Dexterity / Thorns / Vigor (e.g. a potion or Lightning Assault), then Tag-In: they stay on the incoming character.
+- [ ] Named buffs still swap: Blaster Master, Anthem, Memoria of He, Beyond the Blue, Fateful Reincarnation, Darkness Trigger, Avenger Form... leave with their character and come back on Tag-In. Shared Songs (Cychronicle, Indigo Duet, Djinn's Wish) and Image Pulses behave as before.
+- [ ] Septimal Shield: "Gain 2 (3) Buffer", once; the Buffer is shared, so it stays through Tag-Ins.
+- [ ] Gunvolt hits a Tagged enemy with a card that doesn't apply Tag (e.g. Dullahan Strike, an Oversurge card with Angelic Adept): Block as before, then the enemy loses 1 Tag per hit. Multi-hit cards lose 1 per hit that gives Block.
+- [ ] Cards that apply Tag (Gunvolt Strikes with Tag, Flashfield, Lock-On Flashfield, Crashbolt) don't remove Tags when they give Block.
+- [ ] Tag's tooltip mentions the Tag loss.
+- [ ] Damage forecast: with Copen in, a "Tags-In Gunvolt" attack shows Gunvolt's damage (doubled by Fateful Reincarnation, Memoria of He on Strikes, his Lv. bonus) and ignores Copen's Blaster Master. Same the other way: a "Tags-In Copen" Razor attack with Blaster Master on Copen shows the boost while Gunvolt is in.
+- [ ] Hover an enemy and an all-enemies card: the numbers match what is actually dealt after the Tag-In.
+
+**Decisions I made**
+- "Named" buffs = this mod's own buff powers that aren't IDuoSharedPower. Everything else (game buffs, other mods' powers, including the Shion mod's Act 4 ones) is shared, so the Strife namespace special case is gone.
+- Temporary Strength from this mod (Lightning Assault, Muse's Kiss, Rolling Ripper, Spiral Dune, Optic Barrier's Thorns) is shared too, like the stat it lends.
+- Gunvolt Strikes count as cards that apply Tag when they have a Tag value (so not Dullahan Strike).
+- The forecast only changes cards that Tag-In the partner. It doesn't count effects that trigger on the Tag-In itself (Indigo Duet's Strength).

@@ -16,9 +16,11 @@ public interface IDuoSharedPower;
 /// Tag-In: the player creature switches to the other character.
 /// <list type="bullet">
 /// <item>HP and max HP swap with the partner's (<see cref="DuoSave.PartnerHp"/>).</item>
-/// <item>Buffs swap too: the outgoing character's buffs are taken off as they are (same instances, same amounts) and
-/// the incoming character's come back. Anthem is lost on Tag out.</item>
-/// <item>Block, debuffs and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
+/// <item>Each member's own named buffs (<see cref="IsMemberBuff"/>: Blaster Master, Memoria of He, Fateful Reincarnation...)
+/// swap too: the outgoing character's are taken off as they are (same instances, same amounts) and the incoming
+/// character's come back. Anthem is lost on Tag out.</item>
+/// <item>Block, debuffs, normal buffs (Strength, Dexterity, Thorns..., any other mod's powers, like the Shion mod's Act 4
+/// Rings and Super Form) and <see cref="IDuoSharedPower"/>s stay: they're shared.</item>
 /// </list>
 /// KO: when the Tagged-In character would die, they're knocked out (<see cref="DuoKoFx"/>), then Anthem may revive them (10% per Talk with them since its last proc), else the partner
 /// Tags-In immediately if alive, else the run ends. Out of combat (events) there's no Anthem roll and no KO animation:
@@ -112,6 +114,14 @@ public static class DuoTagIn
         Swap(player);
     }
 
+    /// <summary>
+    /// Buffs kept per member: this mod's named buffs (Blaster Master, member Songs, Anthem...), except
+    /// <see cref="IDuoSharedPower"/>s (shared Songs, Image Pulses, which already know their member, temporary Strength...).
+    /// Normal buffs (the game's, other mods' like the Shion mod's Act 4 powers) are shared.
+    /// </summary>
+    public static bool IsMemberBuff(PowerModel power) =>
+        power.Type == PowerType.Buff && power is StsGunvoltCopenPower && power is not IDuoSharedPower;
+
     /// <summary>The swap itself. Synchronous on purpose: nothing can run in the middle of it.</summary>
     /// <param name="silent">A back-and-forth swap (<see cref="ApplyToPartner{T}"/>): no Kudos hand-over, no visuals.</param>
     private static void Swap(Player player, bool silent = false)
@@ -123,7 +133,7 @@ public static class DuoTagIn
         try
         {
             var outgoing = creature.Powers
-                .Where(p => p.Type == PowerType.Buff && p is not IDuoSharedPower)
+                .Where(IsMemberBuff)
                 .ToList();
             foreach (var power in outgoing) power.RemoveInternal();
             // Anthem only lasts until its character is Tagged out

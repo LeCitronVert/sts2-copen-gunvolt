@@ -17,9 +17,9 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 /// <summary>
 /// Gives (or takes, <see cref="IsPositive"/> false) <c>Amount</c> of <typeparamref name="T"/> until the end of the
 /// owner's turn (or its <see cref="Turns"/>th turn), like the game's temporary Strength powers. Stacking it again
-/// starts the count over.
+/// starts the count over. Shared by the duo, like the stat it lends (<see cref="IDuoSharedPower"/>).
 /// </summary>
-public abstract class GvcTemporaryPower<T> : StsGunvoltCopenPower where T : PowerModel
+public abstract class GvcTemporaryPower<T> : StsGunvoltCopenPower, IDuoSharedPower where T : PowerModel
 {
     protected virtual bool IsPositive => true;
     private int Sign => IsPositive ? 1 : -1;

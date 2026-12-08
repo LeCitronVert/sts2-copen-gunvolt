@@ -1,10 +1,11 @@
-[gd_resource type="SpriteFrames" load_steps=42 format=3]
+[gd_resource type="SpriteFrames" load_steps=50 format=3]
 
 [ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_idle.png" id="1_idle"]
 [ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_attack.png" id="2_attack"]
 [ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_cast.png" id="3_cast"]
 [ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_hit.png" id="4_hit"]
 [ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_die.png" id="5_die"]
+[ext_resource type="Texture2D" path="res://StsGunvoltCopen/images/sprites/copen_dash.png" id="6_dash"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle0"]
 atlas = ExtResource("1_idle")
@@ -149,6 +150,34 @@ region = Rect2(0, 63, 54, 63)
 [sub_resource type="AtlasTexture" id="AtlasTexture_die2"]
 atlas = ExtResource("5_die")
 region = Rect2(0, 126, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash0"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 0, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash1"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 63, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash2"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 126, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash3"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 189, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash4"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 252, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash5"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 315, 54, 63)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dash6"]
+atlas = ExtResource("6_dash")
+region = Rect2(0, 378, 54, 63)
 
 [resource]
 animations = [{
@@ -302,4 +331,30 @@ animations = [{
 "loop": false,
 "name": &"die",
 "speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dash6")
+}],
+"loop": true,
+"name": &"dash",
+"speed": 14.0
 }]

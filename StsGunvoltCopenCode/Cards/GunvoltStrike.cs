@@ -26,6 +26,8 @@ public abstract class GunvoltStrike(int cost, CardRarity rarity, TargetType targ
     /// <summary>How many Tags the card applies ("Tag X."), 0 for none.</summary>
     protected virtual decimal TagCount => 1M;
 
+    public override bool AppliesTags => TagCount > 0;
+
     protected override IEnumerable<IHoverTip> CardHoverTips =>
         TagCount > 0 ? [HoverTipFactory.FromPower<TagPower>()] : [];
 

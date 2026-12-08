@@ -11,7 +11,8 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Powers;
 
 /// <summary>
 /// Gunvolt's Tag: Tagged enemies deal 1 less attack damage per Tag, up to <see cref="MaxTags"/> Tags, and Gunvolt's attacks
-/// on them give Block equal to the unblocked damage dealt (<see cref="AfterDamageReceived"/>).
+/// on them give Block equal to the unblocked damage dealt (<see cref="AfterDamageReceived"/>); when that hit isn't from a
+/// card that applies Tags (<see cref="Cards.GvcCard.AppliesTags"/>), the enemy then loses 1 Tag.
 /// Playing an Oversurge Attack or Skill consumes every Tag (<see cref="Singletons.DuoCombatSingleton.BeforeCardPlayed"/>),
 /// except those that apply Tags, and unless its owner has Angelic Adept, which also makes each Tag lower the damage by 10% per stack.
 /// Loses 1 at the start of the enemy's turn unless the enemy got Razor Sliced or Tag that turn (<see cref="IDecayingEnemyPower"/>).
@@ -44,7 +45,7 @@ public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower
 
     /// <summary>
     /// Gunvolt's attacks on this enemy: Block equal to the unblocked damage dealt. Only the duo's Gunvolt (Tagged-In);
-    /// Copen and other characters don't get Block from Tag.
+    /// Copen and other characters don't get Block from Tag. A hit from a card that doesn't apply Tags costs 1 Tag.
     /// </summary>
     public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
         ValueProp props, Creature? dealer, CardModel? cardSource)
@@ -54,6 +55,7 @@ public class TagPower : StsGunvoltCopenPower, IDecayingEnemyPower
         if (!DuoSave.IsDuo(player) || DuoSave.Active(player) != DuoMember.Gunvolt) return;
         Flash();
         await CreatureCmd.GainBlock(dealer, result.UnblockedDamage, ValueProp.Unpowered, null);
+        if (cardSource is not Cards.GvcCard { AppliesTags: true }) await PowerCmd.Decrement(this);
     }
 
     /// <summary>Caps the Tags at <see cref="MaxTags"/>.</summary>

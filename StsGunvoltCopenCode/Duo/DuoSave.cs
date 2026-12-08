@@ -69,7 +69,23 @@ public static class DuoSave
 
     public static bool IsDuo(Player? player) => player?.Character is CopenGunvolt;
 
-    public static DuoMember Active(Player player) => GunvoltActive[player] ? DuoMember.Gunvolt : DuoMember.Copen;
+    /// <summary>
+    /// Who's Tagged-In. While <see cref="DuoDamagePreviewPatch"/> forecasts a "Tags-In" card's damage, the member that card
+    /// Tags-In (local and read-only: nothing is swapped).
+    /// </summary>
+    public static DuoMember Active(Player player) =>
+        player == _previewPlayer ? _previewMember
+        : GunvoltActive[player] ? DuoMember.Gunvolt : DuoMember.Copen;
+
+    [ThreadStatic] private static Player? _previewPlayer;
+    [ThreadStatic] private static DuoMember _previewMember;
+
+    /// <summary>Makes <see cref="Active"/> answer <paramref name="member"/> for that player (null player: back to normal).</summary>
+    internal static void SetPreviewActive(Player? player, DuoMember member)
+    {
+        _previewPlayer = player;
+        _previewMember = member;
+    }
 
     public static int TalkCount(Player player, DuoMember member) =>
         member == DuoMember.Gunvolt ? TalkGunvolt[player] : TalkCopen[player];
