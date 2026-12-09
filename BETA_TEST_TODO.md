@@ -396,3 +396,11 @@ Setup
 - [ ] Psycho Fusion art: your Nova art, cropped on his face (`card_portraits/psycho_fusion.png` + `big/`).
 - [ ] ⚠️ todo: loc left as TODO: non-skill move titles in `monsters.json`, the encounters' `loss` lines. Event title "An Ominous Presence" is mine — rename it if you want.
 - [ ] ⚠️ todo: multiplayer untested. Each client watches the cutscene at its own pace and enters the fight when its own cutscene ends.
+- [ ] Nova's Mind Melder heist: the flying cards are each player's real cards (top of draw pile, then discard, then hand), small; card backs only if a player has none.
+
+## Batch 13 (2026-12-09): vanilla event/relic support
+
+- [ ] Re-export the `.pck` (new keys in `events.json` and `relics.json`).
+- [ ] Colorful Philosophers can offer **Indigo**: obtain Copen & Gunvolt cards (not offered while playing them, like the vanilla pools).
+- [ ] Sea Glass from Orobas can roll Copen & Gunvolt: its text names "Copen & Gunvolt".
+- [ ] ⚠️ todo: Sea Glass's name for them (`SEA_GLASS.STSGUNVOLTCOPEN-COPEN_GUNVOLT.title` in `relics.json`) is TODO; Shion's are "Tough Glass", "Quirky Glass", etc.

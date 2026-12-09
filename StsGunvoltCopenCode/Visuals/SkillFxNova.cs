@@ -1,6 +1,11 @@
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 
 namespace StsGunvoltCopen.StsGunvoltCopenCode.Visuals;
 
@@ -11,9 +16,14 @@ public static partial class SkillFx
     private const int HeistCardsPerPlayer = 5;
     private static readonly Vector2 HeistCardSize = new(64f, 90f);
 
+    /// <summary>Scale of the real cards he steals (a full card is <see cref="NCard.defaultSize"/>).</summary>
+    private const float HeistCardScale = 0.3f;
+
     /// <summary>
-    /// After Mind Melder: card backs (in each player's colour) fly out of every player to Nova, gather around him in a
-    /// psychic swirl, then burst out in every direction and off the screen. Visual only.
+    /// After Mind Melder: each player's actual cards (the top of their draw pile, the ones about to be shared, then
+    /// their discard pile and hand) fly out of them to Nova, gather around him in a psychic swirl, then burst out in
+    /// every direction and off the screen. A player with no cards at all gives card backs in their colour instead.
+    /// Visual only: the cards stay where they are.
     /// </summary>
     public static async Task NovaCardHeist(Creature nova, IReadOnlyList<Creature> players)
     {
@@ -25,9 +35,10 @@ public static partial class SkillFx
         {
             if (CenterOf(player) is not { } from) continue;
             var color = player.Player?.Character.NameColor ?? new Color("b45cff");
+            var stolen = player.Player is { } owner ? HeistCards(owner) : [];
             for (var i = 0; i < HeistCardsPerPlayer; i++)
             {
-                var card = MakeCardBack(color);
+                var card = i < stolen.Count && MakeStolenCard(stolen[i]) is { } real ? real : MakeCardBack(color);
                 container.AddChild(card);
                 card.GlobalPosition = from + new Vector2((float)rng.NextDouble() * 40f - 20f, (float)rng.NextDouble() * 40f - 20f);
                 card.Scale = Vector2.One * 0.2f;
@@ -83,9 +94,36 @@ public static partial class SkillFx
             tween.TweenProperty(card, "global_position", target, 0.7f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
             tween.TweenProperty(card, "rotation", card.Rotation + ((float)rng.NextDouble() * 2f - 1f) * Mathf.Tau * 2f, 0.7f);
             tween.TweenProperty(card, "modulate:a", 0f, 0.7f).SetDelay(0.2f);
-            tween.Chain().TweenCallback(Callable.From(card.QueueFree));
+            tween.Chain().TweenCallback(Callable.From(() => FreeHeistCard(card)));
         }
         await Cmd.CustomScaledWait(0.3f, 0.6f);
+    }
+
+    /// <summary>Up to <see cref="HeistCardsPerPlayer"/> of the player's cards: draw pile from the top, then discard pile, then hand.</summary>
+    private static List<CardModel> HeistCards(Player player) =>
+        new[] { PileType.Draw, PileType.Discard, PileType.Hand }
+            .SelectMany(pile => pile.GetPile(player).Cards)
+            .Take(HeistCardsPerPlayer)
+            .ToList();
+
+    /// <summary>The card itself, small, centred on a holder the heist tweens move around.</summary>
+    private static Node2D? MakeStolenCard(CardModel model)
+    {
+        if (NCard.Create(model) is not { } card) return null;
+        var holder = new Node2D { ZIndex = 10 };
+        holder.AddChild(card);
+        card.Position = Vector2.Zero;
+        card.Scale = Vector2.One * HeistCardScale;
+        card.UpdateVisuals(PileType.Deck, CardPreviewMode.Normal);
+        return holder;
+    }
+
+    /// <summary>Frees a heist card, handing a real card node back to the game's pool.</summary>
+    private static void FreeHeistCard(Node2D holder)
+    {
+        if (!GodotObject.IsInstanceValid(holder)) return;
+        foreach (var card in holder.GetChildren().OfType<NCard>().ToList()) card.QueueFreeSafely();
+        holder.QueueFree();
     }
 
     /// <summary>A card back: a dark rounded card in the player's colour, with a light frame and a diamond in the middle.</summary>

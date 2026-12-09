@@ -1,4 +1,6 @@
 {
+  "SEA_GLASS.STSGUNVOLTCOPEN-COPEN_GUNVOLT.title": "TODO",
+  "SEA_GLASS.STSGUNVOLTCOPEN-COPEN_GUNVOLT.character": "Copen & Gunvolt",
   "STSGUNVOLTCOPEN-INDIGO_DUO.title": "Indigo Duo",
   "STSGUNVOLTCOPEN-INDIGO_DUO.description": "Gunvolt starts battles with {EP:diff()}% of his max [gold]EP[/gold].\nCopen starts battles with {Kudos:diff()} [gold]Kudos[/gold].\nYou can take {Actions:diff()} additional {Actions:plural:action|actions} at rest sites.",
   "STSGUNVOLTCOPEN-INDIGO_DUO.flavor": "The combination between the strongest Adept and the strongest Minos is one to be fearful of!",
