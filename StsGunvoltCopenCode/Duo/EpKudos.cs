@@ -323,10 +323,11 @@ public static class EpKudos
     }
 
     /// <summary>
-    /// Real damage only (<see cref="Singletons.DuoCombatSingleton.ModifyHpLostAfterOsty"/>): spends the EP (Mistic Noct's
+    /// Real damage (<see cref="Singletons.DuoCombatSingleton.ModifyHpLostAfterOsty"/>): spends the EP (Mistic Noct's
     /// own first, while Copen is Tagged-In), returns the damage absorbed. Overheat and the visual follow in <see cref="AfterAbsorb"/>.
+    /// With <paramref name="preview"/> (a damage preview, beta): only how much would be absorbed, nothing spent.
     /// </summary>
-    public static int AbsorbDamage(Player player, int damage)
+    public static int AbsorbDamage(Player player, int damage, bool preview = false)
     {
         var state = Get(player);
         var rate = AbsorbRate(player);
@@ -336,7 +337,12 @@ public static class EpKudos
         if (CanAbsorbNoct(player))
         {
             var (absorbed, spent) = AbsorbCost(NoctEp(player), damage, rate);
-            if (absorbed > 0)
+            if (absorbed > 0 && preview)
+            {
+                total += absorbed;
+                damage -= absorbed;
+            }
+            else if (absorbed > 0)
             {
                 state.NoctSpentPending += spent;
                 state.AbsorbPending = true;
@@ -349,7 +355,12 @@ public static class EpKudos
         if (damage > 0 && CanAbsorbGift(player))
         {
             var (absorbed, spent) = AbsorbCost(GiftEp(player), damage, rate);
-            if (absorbed > 0)
+            if (absorbed > 0 && preview)
+            {
+                total += absorbed;
+                damage -= absorbed;
+            }
+            else if (absorbed > 0)
             {
                 state.GiftSpentPending += spent;
                 state.AbsorbPending = true;
@@ -362,7 +373,11 @@ public static class EpKudos
         if (damage > 0 && CanAbsorb(player))
         {
             var (absorbed, spent) = AbsorbCost(state.Ep, damage, rate);
-            if (absorbed > 0)
+            if (absorbed > 0 && preview)
+            {
+                total += absorbed;
+            }
+            else if (absorbed > 0)
             {
                 state.Ep -= spent;
                 state.AbsorbPending = true;
@@ -371,7 +386,7 @@ public static class EpKudos
             }
         }
 
-        if (total > 0) NotifyChanged(player);
+        if (total > 0 && !preview) NotifyChanged(player);
         return total;
     }
 

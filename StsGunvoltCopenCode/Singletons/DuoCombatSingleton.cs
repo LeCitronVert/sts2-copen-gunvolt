@@ -65,12 +65,21 @@ public class DuoCombatSingleton() : CustomSingletonModel(HookType.Combat)
     /// Gunvolt Tagged-In: EP absorbs unblocked attack damage (<see cref="EpKudos.AbsorbDamage"/>). The game only calls
     /// this for real damage, never for previews, so spending EP here is safe.
     /// </summary>
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (!CombatManager.Instance.IsInProgress || amount < 1m || !props.IsPoweredAttack()) return amount;
         if (target.Player is not { } player || target != player.Creature || dealer == target) return amount;
-        return amount - EpKudos.AbsorbDamage(player, (int)amount);
+        // Damage previews (beta) run this too: they show the absorption without spending EP
+#if STS2_BETA
+        var preview = timing != DamagePreviewTiming.None;
+#else
+        const bool preview = false;
+#endif
+        return amount - EpKudos.AbsorbDamage(player, (int)amount, preview);
     }
 
     public override async Task AfterModifyingHpLostAfterOsty()

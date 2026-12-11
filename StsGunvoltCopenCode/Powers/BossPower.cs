@@ -36,8 +36,11 @@ public class BossPower : StsGunvoltCopenPower
     /// <summary>The HP the reduction starts at.</summary>
     public static int Threshold(Creature creature) => (int)Math.Ceiling(creature.MaxHp * ThresholdFraction);
 
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner || amount <= 0m) return amount;
         var hp = (double)Owner.CurrentHp;

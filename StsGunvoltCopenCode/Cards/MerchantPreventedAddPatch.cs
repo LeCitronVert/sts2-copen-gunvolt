@@ -15,7 +15,11 @@ namespace StsGunvoltCopen.StsGunvoltCopenCode.Cards;
 /// <see cref="Singletons.DuoRunSingleton.ShouldAddToDeck"/>). The merchant reads the prevented add as "no space",
 /// refusing the sale while the effect was already given for free. Count it as a purchase.
 /// </summary>
+#if STS2_BETA
+[HarmonyPatch(typeof(MerchantCardEntry), "OnTryPurchaseInternal")] // renamed on beta; purchases synced by MerchantSynchronizer
+#else
 [HarmonyPatch(typeof(MerchantCardEntry), "OnTryPurchase")]
+#endif
 public static class MerchantPreventedAddPatch
 {
     private static readonly AccessTools.FieldRef<MerchantEntry, Player> PlayerRef =
@@ -43,8 +47,11 @@ public static class MerchantPreventedAddPatch
         {
             await PlayerCmd.LoseGold(cost, player, GoldLossType.Spent);
         }
+#if !STS2_BETA
+        // Beta: the MerchantSynchronizer syncs the whole purchase instead
         RunManager.Instance.RewardSynchronizer.SyncLocalGoldLost(cost);
         RunManager.Instance.RewardSynchronizer.SyncLocalObtainedCard(card);
+#endif
         if (card.Pool is ColorlessCardPool)
         {
             player.RunState.CurrentMapPointHistoryEntry?.GetEntry(player.NetId).BoughtColorless.Add(card.Id);

@@ -30,8 +30,12 @@ public class FatefulReincarnationPower : StsGunvoltCopenPower
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
         dealer == Owner && target != Owner ? 2m : 1m;
 
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource) =>
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
+        =>
         CombatManager.Instance.IsInProgress && target == Owner ? 0m : amount;
 
     public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource,
