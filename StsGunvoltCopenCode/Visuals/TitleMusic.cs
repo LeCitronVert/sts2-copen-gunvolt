@@ -78,8 +78,10 @@ public static class TitleMusic
     public static class SelectPatch
     {
         [HarmonyPostfix]
-        public static void Postfix(NCharacterSelectButton charSelectButton, CharacterModel characterModel)
+        public static void Postfix(NCharacterSelectButton charSelectButton)
         {
+            // From the button: beta dropped SelectCharacter's characterModel parameter (on live it's the same model)
+            var characterModel = charSelectButton.Character;
             if (IsDuo(characterModel) && !charSelectButton.IsLocked) Play();
             else Stop();
         }

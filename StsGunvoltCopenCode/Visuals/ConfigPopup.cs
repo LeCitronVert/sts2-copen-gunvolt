@@ -32,9 +32,10 @@ public static class ConfigPopup
     private const float PanelMaxHeight = 640f;
 
     [HarmonyPostfix]
-    public static void Postfix(NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton,
-        CharacterModel characterModel)
+    public static void Postfix(NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton)
     {
+        // From the button: beta dropped SelectCharacter's characterModel parameter (on live it's the same model)
+        var characterModel = charSelectButton.Character;
         try
         {
             var isDuo = characterModel is CopenGunvolt && !charSelectButton.IsLocked && !charSelectButton.IsRandom;

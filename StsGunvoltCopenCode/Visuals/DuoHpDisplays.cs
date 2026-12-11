@@ -313,9 +313,10 @@ public static class DuoHpDisplays
     public static class CharacterSelectPatch
     {
         [HarmonyPostfix]
-        public static void Postfix(NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton,
-            CharacterModel characterModel)
+        public static void Postfix(NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton)
         {
+            // From the button: beta dropped SelectCharacter's characterModel parameter (on live it's the same model)
+            var characterModel = charSelectButton.Character;
             var isDuo = characterModel is CopenGunvolt && !charSelectButton.IsLocked && !charSelectButton.IsRandom;
 
             if (__instance.GetNodeOrNull("InfoPanel/VBoxContainer/HpGoldSpacer/HpGold/Hp") is { } hpNode &&
