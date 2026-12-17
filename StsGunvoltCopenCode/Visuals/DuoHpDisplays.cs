@@ -272,6 +272,16 @@ public static class DuoHpDisplays
                 icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
             }
 
+            // Beta only (null on live): the outline behind the icon follows the head too
+            var outline = __instance.GetNodeOrNull<TextureRect>("%CharacterOutline");
+            if (outline != null)
+            {
+                outline.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+                outline.AnchorLeft = outline.AnchorTop = -GvcUi.HeadOutlineMargin;
+                outline.AnchorRight = outline.AnchorBottom = 1f + GvcUi.HeadOutlineMargin;
+                outline.OffsetLeft = outline.OffsetTop = outline.OffsetRight = outline.OffsetBottom = 0f;
+            }
+
             // The list is a VBoxContainer: a taller entry pushes the next players down
             __instance.CustomMinimumSize += new Vector2(0f, HeadSize + 2f);
 
@@ -282,6 +292,8 @@ public static class DuoHpDisplays
                 var partner = active.Other();
                 if (icon != null && GodotObject.IsInstanceValid(icon) && GvcUi.Head(active) is { } activeHead)
                     icon.Texture = activeHead;
+                if (outline != null && GodotObject.IsInstanceValid(outline) && GvcUi.HeadOutline(active) is { } activeOutline)
+                    outline.Texture = activeOutline;
                 var (partnerHp, partnerMax) = DuoSave.GetHp(player, partner);
                 head.Texture = GvcUi.Head(partner);
                 head.Modulate = partnerHp <= 0 ? new Color(0.4f, 0.4f, 0.4f) : Colors.White;

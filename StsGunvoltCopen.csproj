@@ -55,15 +55,15 @@
         </Reference>
     </ItemGroup>
 
-    <ItemGroup Condition="False"> <!--Allows access to originally private/protected members but may (unlikely to) cause errors.-->
-        <Publicize Include="sts2" IncludeVirtualMembers="false" IncludeCompilerGeneratedMembers="false" />
-    </ItemGroup>
-
     <ItemGroup>
         <!-- Pinned to the Workshop's BaseLib: the manifest's min_version follows this package (UpdateDependencyVersions).
              Back to "*" once the Workshop has the newer one. -->
         <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.8" PrivateAssets="All" />
-        <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="All" />
+        <!-- To access private game members, add this back together with at least one publicized member:
+               <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="All"/>
+               <Publicize Include="sts2:Namespace.Class._member"/>
+             With nothing to publicize it writes IgnoresAccessChecksTo(""), and the runtime then fails every access to a
+             protected member of another assembly (classes directly on Control/Node, generated regexes...). -->
         <PackageReference Include="Alchyr.Sts2.ModAnalyzers" Version="*" />
         <!-- Generates a .pck file when building if only using simple assets. May not work on all setups. Uncomment to test. -->
         <!-- <PackageReference Include="BSchneppe.StS2.PckPacker" Version="0.1.1" PrivateAssets="All" /> -->

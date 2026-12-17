@@ -18,6 +18,13 @@ public static class GvcUi
     public static Texture2D? Head(DuoMember member) =>
         LoadTexture(Image("ui", member == DuoMember.Gunvolt ? "head_gunvolt.png" : "head_copen.png"));
 
+    /// <summary>The white silhouette behind <see cref="Head"/>, a bit larger than it (<see cref="HeadOutlineMargin"/>).</summary>
+    public static Texture2D? HeadOutline(DuoMember member) =>
+        LoadTexture(Image("ui", member == DuoMember.Gunvolt ? "head_gunvolt_outline.png" : "head_copen_outline.png"));
+
+    /// <summary>How far the outline goes past the head on each side, relative to the head's size (tools/build_icon_outlines.py).</summary>
+    public const float HeadOutlineMargin = 3f / 66f;
+
     public static Font? BoldFont() => LoadFont(BoldFontPath);
     public static Font? RegularFont() => LoadFont(RegularFontPath);
 

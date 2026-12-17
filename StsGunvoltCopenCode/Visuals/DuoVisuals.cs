@@ -44,11 +44,36 @@ public static class DuoVisualsPatch
     }
 }
 
-#if !STS2_BETA // NCreature.ToggleIsInteractable / AnimDisableUi / AnimEnableUi don't exist on the beta.
-/// <summary>The duo's HUD hides and fades with the vanilla health bar (event scenes, game over).</summary>
+/// <summary>The duo's HUD hides and fades with the vanilla health bar (event scenes, deaths, game over).</summary>
 [HarmonyPatch]
 public static class DuoUiVisibilityPatch
 {
+#if STS2_BETA
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature), "SetIsInteractableInternal")]
+    public static void Toggle(NCreature __instance, bool on, bool changeVisibilityImmediately)
+    {
+        // Otherwise the game animates the health bar itself: the patches below follow it
+        if (changeVisibilityImmediately) DuoVisuals.SetUiShown(__instance, on);
+    }
+
+    /// <summary>An event scene turning into a fight (superboss, Punch Off...): the health bar was hidden until now.</summary>
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimateInStateDisplayForCombatStart))]
+    public static void CombatStart(NCreature __instance) => DuoVisuals.SetUiShown(__instance, true);
+
+    // On the health bar rather than the creature: deaths and revives animate it directly
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreatureStateDisplay), nameof(NCreatureStateDisplay.AnimateOutSimple))]
+    public static void Disable(NCreatureStateDisplay __instance) => Fade(__instance, 0f);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreatureStateDisplay), nameof(NCreatureStateDisplay.AnimateInSimple))]
+    public static void Enable(NCreatureStateDisplay __instance) => Fade(__instance, 1f);
+
+    private static void Fade(NCreatureStateDisplay display, float alpha)
+    {
+        Node? node = display;
+        while (node != null && node is not NCreature) node = node.GetParent();
+        if (node is NCreature creature) DuoVisuals.FadeUi(creature, alpha);
+    }
+#else
     [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.ToggleIsInteractable))]
     public static void Toggle(NCreature __instance, bool on) => DuoVisuals.SetUiShown(__instance, on);
 
@@ -57,8 +82,8 @@ public static class DuoUiVisibilityPatch
 
     [HarmonyPostfix, HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimEnableUi))]
     public static void Enable(NCreature __instance) => DuoVisuals.FadeUi(__instance, 1f);
-}
 #endif
+}
 
 /// <summary>
 /// The duo's combat visuals, on the player creature:
@@ -194,13 +219,13 @@ public static class DuoVisuals
         return root;
     }
 
-    /// <summary>Shows or hides the duo's HUD with the creature's health bar (<see cref="NCreature.ToggleIsInteractable"/>).</summary>
+    /// <summary>Shows or hides the duo's HUD with the creature's health bar (<see cref="DuoUiVisibilityPatch"/>).</summary>
     public static void SetUiShown(NCreature node, bool shown)
     {
         if (UiRoots.TryGetValue(node, out var root) && GodotObject.IsInstanceValid(root)) root.Visible = shown;
     }
 
-    /// <summary>Fades the duo's HUD like the health bar (<see cref="NCreature.AnimDisableUi"/>/<see cref="NCreature.AnimEnableUi"/>).</summary>
+    /// <summary>Fades the duo's HUD like the health bar (<see cref="DuoUiVisibilityPatch"/>).</summary>
     public static void FadeUi(NCreature node, float alpha)
     {
         if (!UiRoots.TryGetValue(node, out var root) || !GodotObject.IsInstanceValid(root)) return;

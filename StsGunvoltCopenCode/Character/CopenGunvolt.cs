@@ -94,6 +94,7 @@ public class CopenGunvolt : PlaceholderCharacterModel
     }
 
     public override string CustomIconTexturePath => "character_icon_copen_gunvolt.png".CharacterUiPath();
+    public override string CustomIconOutlineTexturePath => "character_icon_copen_gunvolt_outline.png".CharacterUiPath();
     public override string CustomCharacterSelectIconPath => "char_select_copen_gunvolt.png".CharacterUiPath();
     public override string CustomCharacterSelectLockedIconPath => "char_select_copen_gunvolt_locked.png".CharacterUiPath();
     public override string CustomMapMarkerPath => "map_marker_copen_gunvolt.png".CharacterUiPath();
