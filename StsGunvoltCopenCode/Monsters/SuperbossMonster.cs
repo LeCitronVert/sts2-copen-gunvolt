@@ -54,6 +54,8 @@ public abstract class SuperbossMonster : CustomMonsterModel
     {
         if (_surgePending || _surged) return;
         _surgePending = true;
+        // Reached during his own turn (Thorns...), the next move roll would otherwise skip to the surge's follow-up
+        SurgeState.MustPerformOnceBeforeTransitioning = true;
         SetMoveImmediate(SurgeState, forceTransition: true);
     }
 
